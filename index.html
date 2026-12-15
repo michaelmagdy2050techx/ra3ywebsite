@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>معمل الراعي الصالح للتحاليل الطبية – الكشح</title>
+  <meta name="description" content="معمل الراعي الصالح للتحاليل الطبية بالكشح: تحاليل دم وهرمونات وسكر وفيروسات، سحب منزلي، ونتائج على واتساب.">
+  <meta name="theme-color" content="#0F4C52">
+  <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Readex+Pro:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <a class="skip" href="#main" data-i18n="skip">تخطي إلى المحتوى</a>
+
+  <header class="topbar">
+    <div class="wrap topbar__inner">
+      <a class="brand" href="#top" aria-label="الراعي الصالح">
+        <img src="images/logo.svg" alt="" width="40" height="40">
+        <span class="brand__text">
+          <strong data-i18n="brand.name">معمل الراعي الصالح</strong>
+          <small data-i18n="brand.sub">للتحاليل الطبية – الكشح</small>
+        </span>
+      </a>
+      <nav class="nav" id="nav" aria-label="Main">
+        <a href="#services" data-i18n="nav.services">الخدمات</a>
+        <a href="#packages" data-i18n="nav.packages">الباقات والأسعار</a>
+        <a href="#gallery" data-i18n="nav.gallery">صور المعمل</a>
+        <a href="#contact" data-i18n="nav.contact">تواصل معنا</a>
+      </nav>
+      <div class="topbar__actions">
+        <button class="lang" id="langToggle" type="button" aria-label="Switch language">English</button>
+        <button class="menu" id="menuToggle" type="button" aria-expanded="false" aria-controls="nav">
+          <span></span><span></span><span></span>
+          <span class="sr" data-i18n="menu">القائمة</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- HERO -->
+    <section class="hero" id="top">
+      <div class="wrap hero__grid">
+        <div class="hero__copy">
+          <h1 data-i18n="hero.title">تحاليل دقيقة، بنتيجة تقدر تعتمد عليها</h1>
+          <p class="hero__lead" data-i18n="hero.lead">معمل الراعي الصالح في الكشح. أجهزة حديثة، فريق متخصص، وسحب عينات من البيت لو مش قادر تيجي.</p>
+          <div class="hero__cta">
+            <a class="btn btn--primary" data-config-href="tel" href="#" data-i18n="cta.call">اتصل بالمعمل</a>
+            <a class="btn btn--wa" data-config-href="whatsapp" href="#" target="_blank" rel="noopener" data-i18n="cta.whatsapp">احجز على واتساب</a>
+          </div>
+          <ul class="hero__facts">
+            <li data-i18n="fact.home">سحب منزلي في الكشح والقرى المجاورة</li>
+            <li data-i18n="fact.results">النتيجة توصلك على واتساب</li>
+            <li data-i18n="fact.fasting">أغلب التحاليل جاهزة في نفس اليوم</li>
+          </ul>
+        </div>
+
+        <figure class="rack" aria-labelledby="rackCap">
+          <div class="rack__tubes">
+            <a class="tube" href="#cat-hematology" style="--cap: var(--lavender)"><span class="tube__body"></span><span class="tube__label" data-i18n="cat.hematology.short">صورة الدم</span></a>
+            <a class="tube" href="#cat-chemistry" style="--cap: var(--gold)"><span class="tube__body"></span><span class="tube__label" data-i18n="cat.chemistry.short">كبد وكلى</span></a>
+            <a class="tube" href="#cat-diabetes" style="--cap: var(--grey)"><span class="tube__body"></span><span class="tube__label" data-i18n="cat.diabetes.short">السكر</span></a>
+            <a class="tube" href="#cat-hormones" style="--cap: var(--red)"><span class="tube__body"></span><span class="tube__label" data-i18n="cat.hormones.short">الهرمونات</span></a>
+            <a class="tube" href="#cat-immunology" style="--cap: var(--green)"><span class="tube__body"></span><span class="tube__label" data-i18n="cat.immunology.short">الفيروسات</span></a>
+            <a class="tube" href="#cat-coagulation" style="--cap: var(--blue)"><span class="tube__body"></span><span class="tube__label" data-i18n="cat.coagulation.short">السيولة</span></a>
+          </div>
+          <div class="rack__base"></div>
+          <figcaption id="rackCap" data-i18n="rack.caption">كل لون غطاء أنبوبة يدل على نوع التحليل. اضغط على أي أنبوبة لتعرف تحاليلها.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- SERVICES -->
+    <section class="section" id="services">
+      <div class="wrap">
+        <header class="section__head">
+          <h2 data-i18n="services.title">خدمات المعمل</h2>
+          <p data-i18n="services.lead">نعمل أغلب التحاليل الروتينية والمتخصصة. لو التحليل اللي بتدور عليه مش موجود في القائمة، كلمنا ونقولك.</p>
+        </header>
+
+        <div class="cats">
+          <article class="cat" id="cat-hematology" style="--cap: var(--lavender)">
+            <h3 data-i18n="cat.hematology">أمراض الدم</h3>
+            <ul>
+              <li data-i18n="t.cbc">صورة دم كاملة CBC</li>
+              <li data-i18n="t.esr">سرعة الترسيب ESR</li>
+              <li data-i18n="t.group">فصيلة الدم</li>
+              <li data-i18n="t.retic">الخلايا الشبكية</li>
+            </ul>
+          </article>
+          <article class="cat" id="cat-chemistry" style="--cap: var(--gold)">
+            <h3 data-i18n="cat.chemistry">الكيمياء الحيوية</h3>
+            <ul>
+              <li data-i18n="t.liver">وظائف كبد</li>
+              <li data-i18n="t.kidney">وظائف كلى</li>
+              <li data-i18n="t.lipid">دهون الدم والكوليسترول</li>
+              <li data-i18n="t.uric">حمض اليوريك</li>
+              <li data-i18n="t.iron">مخزون الحديد</li>
+            </ul>
+          </article>
+          <article class="cat" id="cat-diabetes" style="--cap: var(--grey)">
+            <h3 data-i18n="cat.diabetes">السكر</h3>
+            <ul>
+              <li data-i18n="t.fbs">سكر صائم</li>
+              <li data-i18n="t.pp">سكر فاطر</li>
+              <li data-i18n="t.rbs">سكر عشوائي</li>
+              <li data-i18n="t.hba1c">السكر التراكمي HbA1c</li>
+            </ul>
+          </article>
+          <article class="cat" id="cat-hormones" style="--cap: var(--red)">
+            <h3 data-i18n="cat.hormones">الهرمونات</h3>
+            <ul>
+              <li data-i18n="t.thyroid">الغدة الدرقية TSH, T3, T4</li>
+              <li data-i18n="t.preg">اختبار الحمل في الدم</li>
+              <li data-i18n="t.fert">هرمونات الخصوبة</li>
+              <li data-i18n="t.vitd">فيتامين د وفيتامين ب12</li>
+            </ul>
+          </article>
+          <article class="cat" id="cat-immunology" style="--cap: var(--green)">
+            <h3 data-i18n="cat.immunology">المناعة والفيروسات</h3>
+            <ul>
+              <li data-i18n="t.hcv">فيروس سي HCV</li>
+              <li data-i18n="t.hbv">فيروس بي HBsAg</li>
+              <li data-i18n="t.crp">CRP و ASOT و RF</li>
+              <li data-i18n="t.widal">تيفويد ومالطية</li>
+            </ul>
+          </article>
+          <article class="cat" id="cat-coagulation" style="--cap: var(--blue)">
+            <h3 data-i18n="cat.coagulation">السيولة والتجلط</h3>
+            <ul>
+              <li data-i18n="t.pt">زمن البروثرومبين PT و INR</li>
+              <li data-i18n="t.ptt">PTT</li>
+              <li data-i18n="t.ddimer">D-Dimer</li>
+            </ul>
+          </article>
+          <article class="cat" id="cat-urine" style="--cap: var(--amber)">
+            <h3 data-i18n="cat.urine">البول والبراز</h3>
+            <ul>
+              <li data-i18n="t.urine">تحليل بول كامل</li>
+              <li data-i18n="t.stool">تحليل براز كامل</li>
+              <li data-i18n="t.occult">دم خفي في البراز</li>
+              <li data-i18n="t.hpylori">جرثومة المعدة H. pylori</li>
+            </ul>
+          </article>
+        </div>
+
+        <div class="extras">
+          <div class="extra">
+            <h3 data-i18n="extra.home.title">سحب العينة من البيت</h3>
+            <p data-i18n="extra.home.text">لكبار السن والمرضى والأطفال. ابعت لنا على واتساب العنوان والتحاليل المطلوبة، ونحدد معاك ميعاد.</p>
+          </div>
+          <div class="extra">
+            <h3 data-i18n="extra.results.title">النتيجة على موبايلك</h3>
+            <p data-i18n="extra.results.text">بنبعت النتيجة PDF على واتساب أول ما تجهز، وتقدر تستلم نسخة مطبوعة من المعمل.</p>
+          </div>
+          <div class="extra">
+            <h3 data-i18n="extra.prep.title">قبل ما تيجي</h3>
+            <p data-i18n="extra.prep.text">تحاليل السكر الصائم والدهون محتاجة صيام من ٨ لـ ١٢ ساعة. المية مسموحة. لو مش متأكد، اسألنا الأول.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PACKAGES -->
+    <section class="section section--tint" id="packages">
+      <div class="wrap">
+        <header class="section__head">
+          <h2 data-i18n="packages.title">الباقات والأسعار</h2>
+          <p data-i18n="packages.lead">باقات تحاليل مجمّعة بسعر أقل من سعر كل تحليل لوحده. الأسعار بالجنيه المصري.</p>
+        </header>
+
+        <div class="packages" id="packageList"><!-- filled from js/config.js --></div>
+
+        <h3 class="prices__title" data-i18n="prices.title">أسعار التحاليل الفردية</h3>
+        <div class="prices">
+          <table>
+            <thead>
+              <tr><th scope="col" data-i18n="prices.test">التحليل</th><th scope="col" data-i18n="prices.price">السعر</th></tr>
+            </thead>
+            <tbody id="priceList"><!-- filled from js/config.js --></tbody>
+          </table>
+        </div>
+        <p class="note" data-i18n="prices.note">الأسعار قابلة للتغيير. اسأل عن خصومات التأمين والنقابات والعائلات.</p>
+      </div>
+    </section>
+
+    <!-- GALLERY -->
+    <section class="section" id="gallery">
+      <div class="wrap">
+        <header class="section__head">
+          <h2 data-i18n="gallery.title">صور المعمل</h2>
+          <p data-i18n="gallery.lead">جولة سريعة في المعمل من الاستقبال لحد غرفة الأجهزة.</p>
+        </header>
+        <div class="gallery" id="galleryList"><!-- filled from js/config.js --></div>
+      </div>
+    </section>
+
+    <!-- CONTACT -->
+    <section class="section section--ink" id="contact">
+      <div class="wrap contact">
+        <div class="contact__info">
+          <h2 data-i18n="contact.title">تواصل معنا</h2>
+          <p data-i18n="contact.lead">اتصل أو ابعت رسالة واتساب للحجز أو لأي استفسار عن التحاليل.</p>
+
+          <dl class="contact__list">
+            <div><dt data-i18n="contact.phone">التليفون</dt><dd><a data-config-href="tel" data-config="phone" href="#" dir="ltr"></a></dd></div>
+            <div><dt data-i18n="contact.whatsapp">واتساب</dt><dd><a data-config-href="whatsapp" data-config="whatsappDisplay" href="#" target="_blank" rel="noopener" dir="ltr"></a></dd></div>
+            <div><dt data-i18n="contact.address">العنوان</dt><dd data-config-i18n="address"></dd></div>
+            <div><dt data-i18n="contact.facebook">فيسبوك</dt><dd><a data-config-href="facebook" href="#" target="_blank" rel="noopener" data-i18n="contact.facebookLink">صفحة المعمل</a></dd></div>
+          </dl>
+
+          <h3 data-i18n="hours.title">مواعيد العمل</h3>
+          <table class="hours" id="hoursList"></table>
+        </div>
+        <div class="contact__map">
+          <iframe id="mapFrame" title="Map" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+          <a class="btn btn--light" data-config-href="maps" href="#" target="_blank" rel="noopener" data-i18n="contact.directions">افتح الاتجاهات في خرائط جوجل</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer__inner">
+      <p><span data-i18n="brand.name">معمل الراعي الصالح</span> – <span data-i18n="footer.place">الكشح، سوهاج</span></p>
+      <p>© <span id="year"></span> <span data-i18n="footer.rights">جميع الحقوق محفوظة</span></p>
+    </div>
+  </footer>
+
+  <a class="wa-float" data-config-href="whatsapp" href="#" target="_blank" rel="noopener" aria-label="WhatsApp">
+    <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><path fill="currentColor" d="M16 3a13 13 0 0 0-11.2 19.6L3 29l6.6-1.7A13 13 0 1 0 16 3Zm0 23.6a10.6 10.6 0 0 1-5.4-1.5l-.4-.2-3.9 1 1-3.8-.2-.4A10.6 10.6 0 1 1 16 26.6Zm5.8-7.9c-.3-.2-1.9-.9-2.2-1s-.5-.2-.7.2-.8 1-1 1.2-.4.2-.7 0a8.7 8.7 0 0 1-4.3-3.8c-.3-.6.3-.5.9-1.7.1-.2 0-.4 0-.5l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6a1.2 1.2 0 0 0-.9.4 3.6 3.6 0 0 0-1.1 2.7 6.3 6.3 0 0 0 1.3 3.3 14.4 14.4 0 0 0 5.5 4.9c2 .9 2.8.9 3.9.8a3.3 3.3 0 0 0 2.1-1.5 2.7 2.7 0 0 0 .2-1.5c0-.2-.3-.3-.6-.4Z"/></svg>
+  </a>
+
+  <dialog class="lightbox" id="lightbox">
+    <img id="lightboxImg" alt="">
+    <p id="lightboxCap"></p>
+    <form method="dialog"><button class="lightbox__close" data-i18n-aria="close" aria-label="إغلاق">×</button></form>
+  </dialog>
+
+  <script src="js/config.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

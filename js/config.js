@@ -1,0 +1,103 @@
+/*
+ * بيانات المعمل — عدّل هنا فقط
+ * Lab details — edit this file only.
+ *
+ * كل القيم الحالية أمثلة (placeholders). استبدلها بالبيانات الحقيقية.
+ * All values below are placeholders. Replace them with the real ones.
+ */
+window.LAB = {
+  // رقم التليفون كما يظهر، ورقم الاتصال الدولي
+  phone: "0100 000 0000",
+  phoneIntl: "+201000000000",
+
+  // رقم واتساب بالصيغة الدولية بدون + أو مسافات
+  whatsapp: "201000000000",
+  whatsappDisplay: "+20 100 000 0000",
+  whatsappMessage: {
+    ar: "مرحباً، أريد الاستفسار عن تحليل في معمل الراعي الصالح",
+    en: "Hello, I'd like to ask about a test at Good Shepherd Lab"
+  },
+
+  facebook: "https://facebook.com/",
+
+  address: {
+    ar: "شارع الكنيسة، الكشح، مركز دار السلام، سوهاج",
+    en: "Church Street, El Kosheh, Dar El Salam, Sohag"
+  },
+
+  // رابط خرائط جوجل للاتجاهات، وعنوان البحث للخريطة المضمّنة
+  maps: "https://maps.google.com/?q=El+Kosheh+Sohag",
+  mapEmbedQuery: "El Kosheh, Sohag, Egypt",
+
+  hours: [
+    { day: { ar: "السبت – الخميس", en: "Saturday – Thursday" }, time: { ar: "٨ صباحاً – ١٠ مساءً", en: "8 am – 10 pm" } },
+    { day: { ar: "الجمعة", en: "Friday" }, time: { ar: "٢ ظهراً – ١٠ مساءً", en: "2 pm – 10 pm" } },
+    { day: { ar: "الأحد", en: "Sunday" }, time: { ar: "١٢ ظهراً – ١٠ مساءً", en: "12 pm – 10 pm" } }
+  ],
+
+  // الباقات — featured: true تظهر مميزة
+  currency: { ar: "ج.م", en: "EGP" },
+  packages: [
+    {
+      name: { ar: "باقة الفحص الشامل", en: "Full check-up" },
+      for: { ar: "للاطمئنان العام مرة في السنة", en: "A yearly general check" },
+      price: 950, oldPrice: 1300,
+      featured: true,
+      tests: {
+        ar: ["صورة دم كاملة", "وظائف كبد", "وظائف كلى", "دهون الدم", "سكر صائم وتراكمي", "الغدة الدرقية TSH", "تحليل بول كامل"],
+        en: ["CBC", "Liver function", "Kidney function", "Lipid profile", "Fasting sugar & HbA1c", "Thyroid TSH", "Urine analysis"]
+      }
+    },
+    {
+      name: { ar: "باقة متابعة السكر", en: "Diabetes follow-up" },
+      for: { ar: "لمرضى السكر كل ٣ شهور", en: "For diabetics, every 3 months" },
+      price: 380, oldPrice: 500,
+      tests: {
+        ar: ["سكر صائم", "سكر فاطر", "السكر التراكمي HbA1c", "وظائف كلى", "زلال في البول"],
+        en: ["Fasting sugar", "Post-meal sugar", "HbA1c", "Kidney function", "Urine albumin"]
+      }
+    },
+    {
+      name: { ar: "باقة ما قبل الزواج", en: "Pre-marriage" },
+      for: { ar: "للعروسين قبل كتب الكتاب", en: "For couples before marriage" },
+      price: 700, oldPrice: 900,
+      tests: {
+        ar: ["صورة دم كاملة", "فصيلة الدم", "فيروس سي", "فيروس بي", "HIV", "سكر عشوائي"],
+        en: ["CBC", "Blood group", "HCV", "HBsAg", "HIV", "Random sugar"]
+      }
+    },
+    {
+      name: { ar: "باقة الحامل", en: "Pregnancy" },
+      for: { ar: "متابعة أول الحمل", en: "Early pregnancy follow-up" },
+      price: 550, oldPrice: 720,
+      tests: {
+        ar: ["صورة دم كاملة", "فصيلة الدم", "سكر عشوائي", "تحليل بول كامل", "فيروس بي", "الغدة الدرقية TSH"],
+        en: ["CBC", "Blood group", "Random sugar", "Urine analysis", "HBsAg", "Thyroid TSH"]
+      }
+    }
+  ],
+
+  prices: [
+    { name: { ar: "صورة دم كاملة CBC", en: "Complete blood count (CBC)" }, price: 120 },
+    { name: { ar: "سكر صائم أو فاطر", en: "Fasting or post-meal sugar" }, price: 40 },
+    { name: { ar: "السكر التراكمي HbA1c", en: "HbA1c" }, price: 180 },
+    { name: { ar: "وظائف كبد", en: "Liver function" }, price: 220 },
+    { name: { ar: "وظائف كلى", en: "Kidney function" }, price: 180 },
+    { name: { ar: "دهون الدم", en: "Lipid profile" }, price: 250 },
+    { name: { ar: "الغدة الدرقية TSH", en: "Thyroid TSH" }, price: 200 },
+    { name: { ar: "فيتامين د", en: "Vitamin D" }, price: 450 },
+    { name: { ar: "فيروس سي HCV", en: "HCV antibody" }, price: 150 },
+    { name: { ar: "تحليل بول كامل", en: "Urine analysis" }, price: 50 },
+    { name: { ar: "سحب منزلي", en: "Home sample collection" }, price: 75 }
+  ],
+
+  // صور المعمل — ضع الصور في مجلد images/gallery واكتب أسماءها هنا
+  gallery: [
+    { src: "images/gallery/reception.svg", caption: { ar: "الاستقبال", en: "Reception" } },
+    { src: "images/gallery/sampling.svg", caption: { ar: "غرفة سحب العينات", en: "Sample collection room" } },
+    { src: "images/gallery/analyzers.svg", caption: { ar: "أجهزة التحليل", en: "Analyzers" } },
+    { src: "images/gallery/microscope.svg", caption: { ar: "الفحص الميكروسكوبي", en: "Microscopy" } },
+    { src: "images/gallery/team.svg", caption: { ar: "فريق المعمل", en: "Our team" } },
+    { src: "images/gallery/waiting.svg", caption: { ar: "صالة الانتظار", en: "Waiting area" } }
+  ]
+};
