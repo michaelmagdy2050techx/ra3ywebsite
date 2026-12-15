@@ -101,7 +101,7 @@
     document.querySelectorAll("[data-i18n-aria]").forEach(function (n) { n.setAttribute("aria-label", t(n.dataset.i18nAria, lang)); });
     document.querySelectorAll("[data-config-i18n]").forEach(function (n) { n.textContent = LAB[n.dataset.configI18n][lang]; });
     document.querySelectorAll('[data-config-href="whatsapp"]').forEach(function (a) { a.href = waLink(LAB.whatsappMessage[lang]); });
-    document.title = lang === "ar" ? "معمل الراعي الصالح للتحاليل الطبية – الكشح" : "Good Shepherd Medical Lab – El Kosheh";
+    document.title = lang === "ar" ? "معمل الراعي الصالح للتحاليل الطبية – دقة تستحق الثقة" : "Good Shepherd Medical Lab – Accuracy you can trust";
     document.getElementById("langToggle").textContent = lang === "ar" ? "English" : "العربية";
     renderPackages(lang); renderPrices(lang); renderHours(lang); renderGallery(lang);
     try { localStorage.setItem("lab-lang", lang); } catch (e) {}
@@ -112,6 +112,7 @@
   document.querySelectorAll('[data-config-href="tel"]').forEach(function (a) { a.href = "tel:" + LAB.phoneIntl; });
   document.querySelectorAll('[data-config-href="maps"]').forEach(function (a) { a.href = LAB.maps; });
   document.querySelectorAll('[data-config-href="facebook"]').forEach(function (a) { a.href = LAB.facebook; });
+  document.querySelectorAll("[data-config-show]").forEach(function (n) { if (!LAB[n.dataset.configShow]) n.hidden = true; });
   document.getElementById("mapFrame").src = "https://maps.google.com/maps?q=" + encodeURIComponent(LAB.mapEmbedQuery) + "&z=15&output=embed";
   document.getElementById("year").textContent = new Date().getFullYear();
 

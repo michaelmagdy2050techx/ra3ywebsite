@@ -3,10 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>معمل الراعي الصالح للتحاليل الطبية – الكشح</title>
-  <meta name="description" content="معمل الراعي الصالح للتحاليل الطبية بالكشح: تحاليل دم وهرمونات وسكر وفيروسات، سحب منزلي، ونتائج على واتساب.">
-  <meta name="theme-color" content="#0F4C52">
-  <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
+  <title>معمل الراعي الصالح للتحاليل الطبية – دقة تستحق الثقة</title>
+  <meta name="description" content="معمل الراعي الصالح للتحاليل الطبية بالكشح – د. ناني شمشوم متري. تحاليل الدم والكيمياء الحيوية والميكروبيولوجي والهرمونات ودلالات الأورام.">
+  <meta name="theme-color" content="#12707C">
+  <meta property="og:title" content="معمل الراعي الصالح – دقة تستحق الثقة">
+  <meta property="og:description" content="تحاليل الدم والكيمياء والميكروبيولوجي والهرمونات ودلالات الأورام في الكشح.">
+  <meta property="og:image" content="images/brand/banner.jpg">
+  <link rel="icon" href="images/favicon.png" type="image/png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Readex+Pro:wght@400;600;700&display=swap" rel="stylesheet">
@@ -18,13 +21,14 @@
   <header class="topbar">
     <div class="wrap topbar__inner">
       <a class="brand" href="#top" aria-label="الراعي الصالح">
-        <img src="images/logo.svg" alt="" width="40" height="40">
+        <img src="images/brand/emblem.png" alt="" width="48" height="48">
         <span class="brand__text">
           <strong data-i18n="brand.name">معمل الراعي الصالح</strong>
-          <small data-i18n="brand.sub">للتحاليل الطبية – الكشح</small>
+          <small data-i18n="brand.sub">دقة تستحق الثقة</small>
         </span>
       </a>
       <nav class="nav" id="nav" aria-label="Main">
+        <a href="#about" data-i18n="nav.about">عن المعمل</a>
         <a href="#services" data-i18n="nav.services">الخدمات</a>
         <a href="#packages" data-i18n="nav.packages">الباقات والأسعار</a>
         <a href="#gallery" data-i18n="nav.gallery">صور المعمل</a>
@@ -45,8 +49,8 @@
     <section class="hero" id="top">
       <div class="wrap hero__grid">
         <div class="hero__copy">
-          <h1 data-i18n="hero.title">تحاليل دقيقة، بنتيجة تقدر تعتمد عليها</h1>
-          <p class="hero__lead" data-i18n="hero.lead">معمل الراعي الصالح في الكشح. أجهزة حديثة، فريق متخصص، وسحب عينات من البيت لو مش قادر تيجي.</p>
+          <h1 data-i18n="hero.title">دقة تستحق الثقة</h1>
+          <p class="hero__lead" data-i18n="hero.lead">معمل الراعي الصالح للتحاليل الطبية في الكشح، تحت إشراف د. ناني شمشوم متري. تحاليل الدم والكيمياء والميكروبيولوجي والهرمونات ودلالات الأورام.</p>
           <div class="hero__cta">
             <a class="btn btn--primary" data-config-href="tel" href="#" data-i18n="cta.call">اتصل بالمعمل</a>
             <a class="btn btn--wa" data-config-href="whatsapp" href="#" target="_blank" rel="noopener" data-i18n="cta.whatsapp">احجز على واتساب</a>
@@ -63,13 +67,40 @@
             <a class="tube" href="#cat-hematology" style="--cap: var(--lavender)"><span class="tube__body"></span><span class="tube__label" data-i18n="cat.hematology.short">صورة الدم</span></a>
             <a class="tube" href="#cat-chemistry" style="--cap: var(--gold)"><span class="tube__body"></span><span class="tube__label" data-i18n="cat.chemistry.short">كبد وكلى</span></a>
             <a class="tube" href="#cat-diabetes" style="--cap: var(--grey)"><span class="tube__body"></span><span class="tube__label" data-i18n="cat.diabetes.short">السكر</span></a>
-            <a class="tube" href="#cat-hormones" style="--cap: var(--red)"><span class="tube__body"></span><span class="tube__label" data-i18n="cat.hormones.short">الهرمونات</span></a>
+            <a class="tube" href="#cat-hormones" style="--cap: var(--red)"><span class="tube__body"></span><span class="tube__label" data-i18n="cat.hormones.short">هرمونات وأورام</span></a>
             <a class="tube" href="#cat-immunology" style="--cap: var(--green)"><span class="tube__body"></span><span class="tube__label" data-i18n="cat.immunology.short">الفيروسات</span></a>
-            <a class="tube" href="#cat-coagulation" style="--cap: var(--blue)"><span class="tube__body"></span><span class="tube__label" data-i18n="cat.coagulation.short">السيولة</span></a>
+            <a class="tube" href="#cat-micro" style="--cap: var(--blue)"><span class="tube__body"></span><span class="tube__label" data-i18n="cat.micro.short">مزارع</span></a>
           </div>
           <div class="rack__base"></div>
           <figcaption id="rackCap" data-i18n="rack.caption">كل لون غطاء أنبوبة يدل على نوع التحليل. اضغط على أي أنبوبة لتعرف تحاليلها.</figcaption>
         </figure>
+      </div>
+    </section>
+
+    <!-- ABOUT -->
+    <section class="section about" id="about">
+      <div class="wrap about__grid">
+        <div class="about__media">
+          <video src="images/brand/logo-anim.mp4" poster="images/brand/logo-anim-poster.jpg" autoplay muted loop playsinline aria-hidden="true"></video>
+        </div>
+        <div class="about__copy">
+          <h2 data-i18n="about.title">عن المعمل</h2>
+          <p data-i18n="about.text">معمل الراعي الصالح بيقدم تحاليل طبية دقيقة لأهل الكشح والقرى المجاورة. كل نتيجة بتتراجع قبل ما تطلع، لأن قرار الدكتور المعالج بيعتمد عليها.</p>
+          <div class="doctor">
+            <h3 data-i18n="about.name">د. ناني شمشوم متري</h3>
+            <ul>
+              <li data-i18n="about.c1">أخصائية التحاليل الطبية</li>
+              <li data-i18n="about.c2">دبلومة الكيمياء الحيوية</li>
+              <li data-i18n="about.c3">دبلومة الميكروبيولوجيا التطبيقية</li>
+            </ul>
+          </div>
+          <ul class="pillars">
+            <li data-i18n="pillar.blood">تحاليل الدم ومشتقاته</li>
+            <li data-i18n="pillar.chem">التحاليل الكيميائية والميكروبيولوجي</li>
+            <li data-i18n="pillar.horm">تحاليل الهرمونات والأورام</li>
+            <li data-i18n="pillar.quality">جودة عالية ومصداقية</li>
+          </ul>
+        </div>
       </div>
     </section>
 
@@ -111,12 +142,13 @@
             </ul>
           </article>
           <article class="cat" id="cat-hormones" style="--cap: var(--red)">
-            <h3 data-i18n="cat.hormones">الهرمونات</h3>
+            <h3 data-i18n="cat.hormones">الهرمونات ودلالات الأورام</h3>
             <ul>
               <li data-i18n="t.thyroid">الغدة الدرقية TSH, T3, T4</li>
               <li data-i18n="t.preg">اختبار الحمل في الدم</li>
               <li data-i18n="t.fert">هرمونات الخصوبة</li>
               <li data-i18n="t.vitd">فيتامين د وفيتامين ب12</li>
+              <li data-i18n="t.tumor">دلالات الأورام PSA, CEA, CA-125, AFP</li>
             </ul>
           </article>
           <article class="cat" id="cat-immunology" style="--cap: var(--green)">
@@ -128,7 +160,17 @@
               <li data-i18n="t.widal">تيفويد ومالطية</li>
             </ul>
           </article>
-          <article class="cat" id="cat-coagulation" style="--cap: var(--blue)">
+          <article class="cat" id="cat-micro" style="--cap: var(--blue)">
+            <h3 data-i18n="cat.micro">الميكروبيولوجي والمزارع</h3>
+            <ul>
+              <li data-i18n="t.uculture">مزرعة بول وحساسية</li>
+              <li data-i18n="t.sculture">مزرعة براز</li>
+              <li data-i18n="t.bculture">مزرعة دم</li>
+              <li data-i18n="t.swab">مزرعة مسحات وصديد</li>
+              <li data-i18n="t.semen">تحليل سائل منوي</li>
+            </ul>
+          </article>
+          <article class="cat" id="cat-coagulation" style="--cap: var(--sky)">
             <h3 data-i18n="cat.coagulation">السيولة والتجلط</h3>
             <ul>
               <li data-i18n="t.pt">زمن البروثرومبين PT و INR</li>
@@ -209,7 +251,7 @@
             <div><dt data-i18n="contact.phone">التليفون</dt><dd><a data-config-href="tel" data-config="phone" href="#" dir="ltr"></a></dd></div>
             <div><dt data-i18n="contact.whatsapp">واتساب</dt><dd><a data-config-href="whatsapp" data-config="whatsappDisplay" href="#" target="_blank" rel="noopener" dir="ltr"></a></dd></div>
             <div><dt data-i18n="contact.address">العنوان</dt><dd data-config-i18n="address"></dd></div>
-            <div><dt data-i18n="contact.facebook">فيسبوك</dt><dd><a data-config-href="facebook" href="#" target="_blank" rel="noopener" data-i18n="contact.facebookLink">صفحة المعمل</a></dd></div>
+            <div data-config-show="facebook"><dt data-i18n="contact.facebook">فيسبوك</dt><dd><a data-config-href="facebook" href="#" target="_blank" rel="noopener" data-i18n="contact.facebookLink">صفحة المعمل</a></dd></div>
           </dl>
 
           <h3 data-i18n="hours.title">مواعيد العمل</h3>
@@ -225,7 +267,7 @@
 
   <footer class="footer">
     <div class="wrap footer__inner">
-      <p><span data-i18n="brand.name">معمل الراعي الصالح</span> – <span data-i18n="footer.place">الكشح، سوهاج</span></p>
+      <p><span data-i18n="brand.name">معمل الراعي الصالح</span> – <span data-i18n="footer.place">الكشح، سوهاج</span> – <span data-i18n="about.name">د. ناني شمشوم متري</span></p>
       <p>© <span id="year"></span> <span data-i18n="footer.rights">جميع الحقوق محفوظة</span></p>
     </div>
   </footer>

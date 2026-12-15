@@ -2,32 +2,35 @@
  * بيانات المعمل — عدّل هنا فقط
  * Lab details — edit this file only.
  *
- * كل القيم الحالية أمثلة (placeholders). استبدلها بالبيانات الحقيقية.
- * All values below are placeholders. Replace them with the real ones.
+ * التليفون والعنوان حقيقيين (من الفلاير).
+ * المواعيد والباقات والأسعار والصور لسه أمثلة — لازم تتغير.
  */
 window.LAB = {
-  // رقم التليفون كما يظهر، ورقم الاتصال الدولي
-  phone: "0100 000 0000",
-  phoneIntl: "+201000000000",
+  // رقم التليفون كما يظهر، ورقم الاتصال الدولي (من الفلاير)
+  phone: "0100 579 4363",
+  phoneIntl: "+201005794363",
 
   // رقم واتساب بالصيغة الدولية بدون + أو مسافات
-  whatsapp: "201000000000",
-  whatsappDisplay: "+20 100 000 0000",
+  // (نفس رقم التليفون — غيّره لو رقم الواتساب مختلف)
+  whatsapp: "201005794363",
+  whatsappDisplay: "0100 579 4363",
   whatsappMessage: {
     ar: "مرحباً، أريد الاستفسار عن تحليل في معمل الراعي الصالح",
     en: "Hello, I'd like to ask about a test at Good Shepherd Lab"
   },
 
-  facebook: "https://facebook.com/",
+  // رابط صفحة الفيسبوك — لو فاضي، سطر الفيسبوك مش هيظهر
+  facebook: "",
 
   address: {
-    ar: "شارع الكنيسة، الكشح، مركز دار السلام، سوهاج",
-    en: "Church Street, El Kosheh, Dar El Salam, Sohag"
+    ar: "الكشح – بجوار الوحدة الصحية القديمة – أعلى صيدلية د. مدحت النجار",
+    en: "El Kosheh, next to the old health unit, above Dr. Medhat El Naggar Pharmacy"
   },
 
   // رابط خرائط جوجل للاتجاهات، وعنوان البحث للخريطة المضمّنة
-  maps: "https://maps.google.com/?q=El+Kosheh+Sohag",
-  mapEmbedQuery: "El Kosheh, Sohag, Egypt",
+  // الأفضل: افتح موقع المعمل في خرائط جوجل ← مشاركة ← انسخ الرابط وحطه هنا
+  maps: "https://maps.google.com/?q=El+Kosheh,+Dar+El+Salam,+Sohag",
+  mapEmbedQuery: "El Kosheh, Dar El Salam, Sohag, Egypt",
 
   hours: [
     { day: { ar: "السبت – الخميس", en: "Saturday – Thursday" }, time: { ar: "٨ صباحاً – ١٠ مساءً", en: "8 am – 10 pm" } },
