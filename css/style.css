@@ -21,8 +21,8 @@
   --amber: #C9A227;
   --wa: #1FA855;
 
-  --display: "Readex Pro", "IBM Plex Sans Arabic", system-ui, sans-serif;
-  --body: "IBM Plex Sans Arabic", "Readex Pro", system-ui, sans-serif;
+  --display: "Cairo", system-ui, sans-serif;
+  --body: "Cairo", system-ui, sans-serif;
   --wrap: 1160px;
   --r-sm: 6px;
   --r-lg: 14px;
@@ -55,7 +55,7 @@ p { margin: 0; }
 /* ---------- buttons ---------- */
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-  font: 600 1rem/1 var(--display);
+  font: 700 1rem/1 var(--display);
   padding: 15px 24px; border-radius: var(--r-sm);
   text-decoration: none; border: 2px solid transparent;
   transition: background-color .15s, color .15s, border-color .15s;
@@ -80,7 +80,7 @@ p { margin: 0; }
 .nav a { text-decoration: none; padding: 8px 12px; border-radius: var(--r-sm); font-weight: 500; }
 .nav a:hover { background: var(--mist); color: var(--teal); }
 .topbar__actions { display: flex; align-items: center; gap: 8px; }
-.lang { font: 600 .9rem var(--display); background: none; border: 1.5px solid var(--line); color: var(--teal); padding: 8px 14px; border-radius: 999px; cursor: pointer; }
+.lang { font: 700 .9rem var(--display); background: none; border: 1.5px solid var(--line); color: var(--teal); padding: 8px 14px; border-radius: 999px; cursor: pointer; }
 .lang:hover { border-color: var(--teal); }
 .menu { display: none; width: 44px; height: 44px; background: none; border: 0; cursor: pointer; flex-direction: column; justify-content: center; align-items: center; gap: 5px; }
 .menu span:not(.sr) { display: block; width: 22px; height: 2px; background: var(--ink); }
@@ -88,7 +88,7 @@ p { margin: 0; }
 /* ---------- hero ---------- */
 .hero { background: linear-gradient(180deg, var(--mist), #fff 85%); padding: 72px 0 40px; overflow: hidden; }
 .hero__grid { display: grid; grid-template-columns: 1.05fr 1fr; gap: 56px; align-items: center; }
-.hero h1 { font-size: clamp(2.6rem, 6vw, 4.6rem); font-weight: 700; color: var(--teal); max-width: 12ch; line-height: 1.15; }
+.hero h1 { font-size: clamp(2.6rem, 6vw, 4.6rem); font-weight: 800; color: var(--teal); max-width: 12ch; line-height: 1.15; }
 .hero h1::after { content: ""; display: block; width: 96px; height: 5px; margin-top: 18px; border-radius: 3px; background: linear-gradient(90deg, var(--brand-gold), #E6BE5A); }
 html[lang="en"] .hero h1 { letter-spacing: -.02em; }
 .hero__lead { margin-top: 20px; font-size: 1.2rem; color: var(--muted); max-width: 42ch; }
@@ -199,7 +199,7 @@ html[dir="rtl"] .pkg__tests li::before { transform: translateY(-50%) rotate(45de
 .prices th, .prices td { padding: 13px 20px; text-align: start; }
 .prices thead th { background: var(--teal); color: #fff; font: 600 .95rem var(--display); }
 .prices tbody tr:nth-child(even) { background: #F7FAFA; }
-.prices td.num { text-align: end; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.prices td.num { text-align: end; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .prices thead th:last-child { text-align: end; }
 .note { margin-top: 14px; color: var(--muted); font-size: .95rem; }
 
