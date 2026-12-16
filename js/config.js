@@ -3,7 +3,7 @@
  * Lab details — edit this file only.
  *
  * التليفون والعنوان حقيقيين (من الفلاير).
- * المواعيد والباقات والأسعار والصور لسه أمثلة — لازم تتغير.
+ * المواعيد حقيقية. الباقات والأسعار والصور لسه أمثلة — لازم تتغير.
  */
 window.LAB = {
   // رقم التليفون كما يظهر، ورقم الاتصال الدولي (من الفلاير)
@@ -33,9 +33,8 @@ window.LAB = {
   mapEmbedQuery: "El Kosheh, Dar El Salam, Sohag, Egypt",
 
   hours: [
-    { day: { ar: "السبت – الخميس", en: "Saturday – Thursday" }, time: { ar: "٨ صباحاً – ١٠ مساءً", en: "8 am – 10 pm" } },
-    { day: { ar: "الجمعة", en: "Friday" }, time: { ar: "٢ ظهراً – ١٠ مساءً", en: "2 pm – 10 pm" } },
-    { day: { ar: "الأحد", en: "Sunday" }, time: { ar: "١٢ ظهراً – ١٠ مساءً", en: "12 pm – 10 pm" } }
+    { day: { ar: "الإثنين – السبت", en: "Monday – Saturday" }, time: { ar: "٩ صباحاً – ٩ مساءً", en: "9 am – 9 pm" } },
+    { day: { ar: "الأحد", en: "Sunday" }, time: { ar: "إجازة", en: "Closed" } }
   ],
 
   // الباقات — featured: true تظهر مميزة
