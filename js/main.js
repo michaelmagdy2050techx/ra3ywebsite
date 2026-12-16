@@ -5,7 +5,13 @@
   var EN = window.I18N_EN;
   var root = document.documentElement;
   // Arabic text is read from the page on load; these strings only exist in JS.
-  var AR = { "packages.book": "احجز الباقة", "packages.save": "توفير", "packages.popular": "الأكثر طلباً" };
+  var AR = {
+    "packages.book": "احجز الباقة", "packages.save": "توفير", "packages.popular": "الأكثر طلباً",
+    "home.priceRow": "سحب منزلي",
+    "visit.msg.title": "طلب سحب منزلي", "visit.msg.name": "الاسم", "visit.msg.phone": "الموبايل",
+    "visit.msg.address": "العنوان", "visit.msg.tests": "التحاليل", "visit.msg.time": "الوقت المناسب",
+    "visit.msg.none": "لم تُحدد"
+  };
 
   var arDigits = "٠١٢٣٤٥٦٧٨٩";
   function num(n, lang) {
@@ -23,6 +29,7 @@
 
   document.querySelectorAll("[data-i18n]").forEach(function (n) { AR[n.dataset.i18n] = n.textContent; });
   document.querySelectorAll("[data-i18n-aria]").forEach(function (n) { AR[n.dataset.i18nAria] = n.getAttribute("aria-label"); });
+  document.querySelectorAll("[data-i18n-ph]").forEach(function (n) { AR[n.dataset.i18nPh] = n.getAttribute("placeholder"); });
 
   function t(key, lang) { return (lang === "en" ? EN[key] : AR[key]) || AR[key] || key; }
 
@@ -65,6 +72,10 @@
       tr.appendChild(el("td", "num", money(p.price, lang)));
       body.appendChild(tr);
     });
+    var visit = el("tr");
+    visit.appendChild(el("td", null, t("home.priceRow", lang)));
+    visit.appendChild(el("td", "num", money(LAB.homeVisitFee, lang)));
+    body.appendChild(visit);
   }
 
   function renderHours(lang) {
@@ -99,6 +110,8 @@
     root.dir = lang === "ar" ? "rtl" : "ltr";
     document.querySelectorAll("[data-i18n]").forEach(function (n) { n.textContent = t(n.dataset.i18n, lang); });
     document.querySelectorAll("[data-i18n-aria]").forEach(function (n) { n.setAttribute("aria-label", t(n.dataset.i18nAria, lang)); });
+    document.querySelectorAll("[data-i18n-ph]").forEach(function (n) { n.setAttribute("placeholder", t(n.dataset.i18nPh, lang)); });
+    document.getElementById("visitFee").textContent = money(LAB.homeVisitFee, lang);
     document.querySelectorAll("[data-config-i18n]").forEach(function (n) { n.textContent = LAB[n.dataset.configI18n][lang]; });
     document.querySelectorAll('[data-config-href="whatsapp"]').forEach(function (a) { a.href = waLink(LAB.whatsappMessage[lang]); });
     document.title = lang === "ar" ? "معمل الراعي الصالح للتحاليل الطبية – دقة تستحق الثقة" : "Good Shepherd Medical Lab – Accuracy you can trust";
@@ -144,6 +157,35 @@
       void target.offsetWidth;
       target.classList.add("is-flash");
     });
+  });
+
+  /* ---------- home visit request → WhatsApp ---------- */
+  var form = document.getElementById("visitForm");
+  var formError = document.getElementById("visitError");
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var lang = root.lang;
+    var f = form.elements;
+    var missing = ["name", "phone", "address"].filter(function (k) { return !f[k].value.trim(); });
+    ["name", "phone", "address"].forEach(function (k) {
+      f[k].setAttribute("aria-invalid", missing.indexOf(k) >= 0 ? "true" : "false");
+    });
+    if (missing.length) {
+      formError.hidden = false;
+      f[missing[0]].focus();
+      return;
+    }
+    formError.hidden = true;
+    var timeText = f.time.options[f.time.selectedIndex].textContent;
+    var lines = [
+      t("visit.msg.title", lang),
+      t("visit.msg.name", lang) + ": " + f.name.value.trim(),
+      t("visit.msg.phone", lang) + ": " + f.phone.value.trim(),
+      t("visit.msg.address", lang) + ": " + f.address.value.trim(),
+      t("visit.msg.tests", lang) + ": " + (f.tests.value.trim() || t("visit.msg.none", lang)),
+      t("visit.msg.time", lang) + ": " + timeText
+    ];
+    window.open(waLink(lines.join("\n")), "_blank", "noopener");
   });
 
   /* ---------- lightbox ---------- */

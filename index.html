@@ -30,6 +30,7 @@
       <nav class="nav" id="nav" aria-label="Main">
         <a href="#about" data-i18n="nav.about">عن المعمل</a>
         <a href="#services" data-i18n="nav.services">الخدمات</a>
+        <a href="#home-visit" data-i18n="nav.home">السحب المنزلي</a>
         <a href="#packages" data-i18n="nav.packages">الباقات والأسعار</a>
         <a href="#gallery" data-i18n="nav.gallery">صور المعمل</a>
         <a href="#contact" data-i18n="nav.contact">تواصل معنا</a>
@@ -56,7 +57,7 @@
             <a class="btn btn--wa" data-config-href="whatsapp" href="#" target="_blank" rel="noopener" data-i18n="cta.whatsapp">احجز على واتساب</a>
           </div>
           <ul class="hero__facts">
-            <li data-i18n="fact.home">سحب منزلي في الكشح والقرى المجاورة</li>
+            <li><a href="#home-visit" data-i18n="fact.home">سحب منزلي في الكشح والقرى المجاورة</a></li>
             <li data-i18n="fact.results">النتيجة توصلك على واتساب</li>
             <li data-i18n="fact.fasting">أغلب التحاليل جاهزة في نفس اليوم</li>
           </ul>
@@ -191,10 +192,6 @@
 
         <div class="extras">
           <div class="extra">
-            <h3 data-i18n="extra.home.title">سحب العينة من البيت</h3>
-            <p data-i18n="extra.home.text">لكبار السن والمرضى والأطفال. ابعت لنا على واتساب العنوان والتحاليل المطلوبة، ونحدد معاك ميعاد.</p>
-          </div>
-          <div class="extra">
             <h3 data-i18n="extra.results.title">النتيجة على موبايلك</h3>
             <p data-i18n="extra.results.text">بنبعت النتيجة PDF على واتساب أول ما تجهز، وتقدر تستلم نسخة مطبوعة من المعمل.</p>
           </div>
@@ -203,6 +200,75 @@
             <p data-i18n="extra.prep.text">تحاليل السكر الصائم والدهون محتاجة صيام من ٨ لـ ١٢ ساعة. المية مسموحة. لو مش متأكد، اسألنا الأول.</p>
           </div>
         </div>
+      </div>
+    </section>
+
+    <!-- HOME VISIT -->
+    <section class="section visit" id="home-visit">
+      <div class="wrap visit__grid">
+        <div class="visit__copy">
+          <header class="section__head">
+            <h2 data-i18n="visit.title">السحب المنزلي</h2>
+            <p data-i18n="visit.lead">مش لازم تيجي المعمل. بنيجي لحد عندك في البيت، نسحب العينة، وتوصلك النتيجة على واتساب.</p>
+          </header>
+
+          <ol class="steps">
+            <li>
+              <h3 data-i18n="visit.s1.title">ابعت الطلب</h3>
+              <p data-i18n="visit.s1.text">املا الفورم أو كلمنا على واتساب بالعنوان والتحاليل المطلوبة.</p>
+            </li>
+            <li>
+              <h3 data-i18n="visit.s2.title">نأكد الميعاد</h3>
+              <p data-i18n="visit.s2.text">هنكلمك نأكد العنوان والميعاد، ونقولك لو التحليل محتاج صيام.</p>
+            </li>
+            <li>
+              <h3 data-i18n="visit.s3.title">نيجي لحد عندك</h3>
+              <p data-i18n="visit.s3.text">نسحب العينة في البيت بأدوات معقمة تُستخدم مرة واحدة.</p>
+            </li>
+            <li>
+              <h3 data-i18n="visit.s4.title">النتيجة على موبايلك</h3>
+              <p data-i18n="visit.s4.text">بنبعت النتيجة على واتساب أول ما تجهز.</p>
+            </li>
+          </ol>
+
+          <dl class="visit__facts">
+            <div><dt data-i18n="visit.for">مناسب لـ</dt><dd data-i18n="visit.forText">كبار السن، والمرضى، والحوامل، والأطفال، وأي حد مش قادر ييجي</dd></div>
+            <div><dt data-i18n="visit.area">المنطقة</dt><dd data-config-i18n="homeVisitArea"></dd></div>
+            <div><dt data-i18n="visit.when">المواعيد</dt><dd data-i18n="visit.whenText">خلال مواعيد العمل، من ٩ الصبح لـ ٩ بالليل، ما عدا الأحد</dd></div>
+            <div><dt data-i18n="visit.fee">رسوم الزيارة</dt><dd id="visitFee"></dd></div>
+          </dl>
+        </div>
+
+        <form class="visit__form" id="visitForm" novalidate>
+          <h3 data-i18n="visit.form.title">اطلب سحب منزلي</h3>
+          <label>
+            <span data-i18n="visit.f.name">اسم المريض</span>
+            <input name="name" type="text" autocomplete="name" required>
+          </label>
+          <label>
+            <span data-i18n="visit.f.phone">رقم الموبايل</span>
+            <input name="phone" type="tel" inputmode="tel" autocomplete="tel" dir="ltr" required>
+          </label>
+          <label>
+            <span data-i18n="visit.f.address">العنوان</span>
+            <input name="address" type="text" autocomplete="street-address" data-i18n-ph="visit.f.addressPh" placeholder="القرية أو الشارع وأقرب علامة مميزة" required>
+          </label>
+          <label>
+            <span data-i18n="visit.f.tests">التحاليل المطلوبة</span>
+            <textarea name="tests" rows="3" data-i18n-ph="visit.f.testsPh" placeholder="اكتبها، أو اكتب &quot;هبعت صورة الروشتة&quot;"></textarea>
+          </label>
+          <label>
+            <span data-i18n="visit.f.time">الوقت المناسب</span>
+            <select name="time">
+              <option value="morning" data-i18n="visit.t.morning">الصبح (٩ – ١٢)</option>
+              <option value="noon" data-i18n="visit.t.noon">الضهر (١٢ – ٤)</option>
+              <option value="evening" data-i18n="visit.t.evening">بالليل (٤ – ٩)</option>
+            </select>
+          </label>
+          <p class="visit__error" id="visitError" role="alert" hidden data-i18n="visit.error">اكتب اسم المريض ورقم الموبايل والعنوان عشان نقدر نوصلك.</p>
+          <button class="btn btn--wa" type="submit" data-i18n="visit.submit">ابعت الطلب على واتساب</button>
+          <p class="visit__hint" data-i18n="visit.hint">هيفتح واتساب برسالة جاهزة فيها بياناتك. اضغط إرسال هناك.</p>
+        </form>
       </div>
     </section>
 

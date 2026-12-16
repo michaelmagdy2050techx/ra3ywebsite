@@ -37,6 +37,13 @@ window.LAB = {
     { day: { ar: "الأحد", en: "Sunday" }, time: { ar: "إجازة", en: "Closed" } }
   ],
 
+  // السحب المنزلي — رسوم الزيارة والمنطقة اللي بتغطوها
+  homeVisitFee: 75,
+  homeVisitArea: {
+    ar: "الكشح والقرى المجاورة",
+    en: "El Kosheh and nearby villages"
+  },
+
   // الباقات — featured: true تظهر مميزة
   currency: { ar: "ج.م", en: "EGP" },
   packages: [
@@ -89,8 +96,7 @@ window.LAB = {
     { name: { ar: "الغدة الدرقية TSH", en: "Thyroid TSH" }, price: 200 },
     { name: { ar: "فيتامين د", en: "Vitamin D" }, price: 450 },
     { name: { ar: "فيروس سي HCV", en: "HCV antibody" }, price: 150 },
-    { name: { ar: "تحليل بول كامل", en: "Urine analysis" }, price: 50 },
-    { name: { ar: "سحب منزلي", en: "Home sample collection" }, price: 75 }
+    { name: { ar: "تحليل بول كامل", en: "Urine analysis" }, price: 50 }
   ],
 
   // صور المعمل — ضع الصور في مجلد images/gallery واكتب أسماءها هنا
