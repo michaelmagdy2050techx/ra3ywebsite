@@ -48,7 +48,7 @@
       var ul = el("ul", "pkg__tests");
       p.tests[lang].forEach(function (x) { ul.appendChild(el("li", null, x)); });
       card.appendChild(ul);
-      var a = el("a", "btn " + (p.featured ? "btn--primary" : "btn--outline"), t("packages.book", lang));
+      var a = el("a", "btn " + (p.featured ? "btn--solid" : "btn--outline"), t("packages.book", lang));
       a.href = waLink(LAB.whatsappMessage[lang] + " – " + p.name[lang]);
       a.target = "_blank"; a.rel = "noopener";
       card.appendChild(a);
