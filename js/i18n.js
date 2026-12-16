@@ -19,6 +19,8 @@ window.I18N_EN = {
   "fact.home": "Home sample collection in El Kosheh",
   "fact.results": "Results sent to you on WhatsApp",
   "fact.fasting": "Most results ready the same day",
+  "hero.photoAlt": "Dr. Nani Shamshoum Metry at Good Shepherd Lab",
+  "tubes.title": "Choose a test type",
   "rack.caption": "Each tube cap colour stands for a type of test. Tap a tube to see its tests.",
 
   "about.title": "About the lab",

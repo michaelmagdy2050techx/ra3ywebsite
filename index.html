@@ -8,7 +8,7 @@
   <meta name="theme-color" content="#0C7581">
   <meta property="og:title" content="معمل الراعي الصالح – دقة تستحق الثقة">
   <meta property="og:description" content="تحاليل الدم والكيمياء والميكروبيولوجي والهرمونات ودلالات الأورام في الكشح.">
-  <meta property="og:image" content="images/brand/banner.jpg">
+  <meta property="og:image" content="images/brand/dr-nani-1100.jpg">
   <link rel="icon" href="images/favicon.png" type="image/png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -63,7 +63,29 @@
           </ul>
         </div>
 
-        <figure class="rack" aria-labelledby="rackCap">
+        <figure class="hero__photo">
+          <img src="images/brand/dr-nani-1100.jpg"
+               srcset="images/brand/dr-nani-640.jpg 640w, images/brand/dr-nani-1100.jpg 1100w"
+               sizes="(max-width: 900px) 92vw, 540px"
+               width="1100" height="1100" fetchpriority="high"
+               data-i18n-alt="hero.photoAlt" alt="د. ناني شمشوم متري في معمل الراعي الصالح">
+          <figcaption class="hero__badge">
+            <strong data-i18n="about.name">د. ناني شمشوم متري</strong>
+            <span data-i18n="about.c1">أخصائية التحاليل الطبية</span>
+          </figcaption>
+        </figure>
+
+      </div>
+    </section>
+
+    <!-- TEST TUBES -->
+    <section class="section tubes" id="tests">
+      <div class="wrap tubes__grid">
+        <header class="section__head">
+          <h2 data-i18n="tubes.title">اختار نوع التحليل</h2>
+          <p data-i18n="rack.caption">كل لون غطاء أنبوبة يدل على نوع التحليل. اضغط على أي أنبوبة لتعرف تحاليلها.</p>
+        </header>
+        <figure class="rack" id="rack">
           <div class="rack__tubes">
             <a class="tube" href="#cat-hematology" style="--cap: var(--lavender)"><span class="tube__body"></span><span class="tube__label" data-i18n="cat.hematology.short">صورة الدم</span></a>
             <a class="tube" href="#cat-chemistry" style="--cap: var(--gold)"><span class="tube__body"></span><span class="tube__label" data-i18n="cat.chemistry.short">كبد وكلى</span></a>
@@ -73,7 +95,6 @@
             <a class="tube" href="#cat-micro" style="--cap: var(--blue)"><span class="tube__body"></span><span class="tube__label" data-i18n="cat.micro.short">مزارع</span></a>
           </div>
           <div class="rack__base"></div>
-          <figcaption id="rackCap" data-i18n="rack.caption">كل لون غطاء أنبوبة يدل على نوع التحليل. اضغط على أي أنبوبة لتعرف تحاليلها.</figcaption>
         </figure>
       </div>
     </section>

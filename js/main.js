@@ -29,6 +29,7 @@
   document.querySelectorAll("[data-i18n]").forEach(function (n) { AR[n.dataset.i18n] = n.textContent; });
   document.querySelectorAll("[data-i18n-aria]").forEach(function (n) { AR[n.dataset.i18nAria] = n.getAttribute("aria-label"); });
   document.querySelectorAll("[data-i18n-ph]").forEach(function (n) { AR[n.dataset.i18nPh] = n.getAttribute("placeholder"); });
+  document.querySelectorAll("[data-i18n-alt]").forEach(function (n) { AR[n.dataset.i18nAlt] = n.getAttribute("alt"); });
 
   function t(key, lang) { return (lang === "en" ? EN[key] : AR[key]) || AR[key] || key; }
 
@@ -106,6 +107,7 @@
     document.querySelectorAll("[data-i18n]").forEach(function (n) { n.textContent = t(n.dataset.i18n, lang); });
     document.querySelectorAll("[data-i18n-aria]").forEach(function (n) { n.setAttribute("aria-label", t(n.dataset.i18nAria, lang)); });
     document.querySelectorAll("[data-i18n-ph]").forEach(function (n) { n.setAttribute("placeholder", t(n.dataset.i18nPh, lang)); });
+    document.querySelectorAll("[data-i18n-alt]").forEach(function (n) { n.setAttribute("alt", t(n.dataset.i18nAlt, lang)); });
     document.querySelectorAll("[data-config-i18n]").forEach(function (n) { n.textContent = LAB[n.dataset.configI18n][lang]; });
     document.querySelectorAll('[data-config-href="whatsapp"]').forEach(function (a) { a.href = waLink(LAB.whatsappMessage[lang]); });
     document.title = lang === "ar" ? "معمل الراعي الصالح للتحاليل الطبية – دقة تستحق الثقة" : "Good Shepherd Medical Lab – Accuracy you can trust";
@@ -141,6 +143,18 @@
   nav.addEventListener("click", function (e) {
     if (e.target.tagName === "A") { nav.classList.remove("is-open"); menuBtn.setAttribute("aria-expanded", "false"); }
   });
+
+  /* ---------- tubes drop into the rack when it scrolls into view ---------- */
+  var rack = document.getElementById("rack");
+  if ("IntersectionObserver" in window) {
+    root.classList.add("js-reveal");
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (en.isIntersecting) { rack.classList.add("is-in"); io.disconnect(); }
+      });
+    }, { threshold: 0.35 });
+    io.observe(rack);
+  }
 
   /* ---------- tube → category highlight ---------- */
   document.querySelectorAll(".tube").forEach(function (tube) {
