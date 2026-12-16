@@ -36,6 +36,7 @@
   /* ---------- dynamic sections ---------- */
   function renderPackages(lang) {
     var box = document.getElementById("packageList");
+    if (!box) return;
     box.textContent = "";
     LAB.packages.forEach(function (p) {
       var card = el("article", "pkg" + (p.featured ? " pkg--featured" : ""));
@@ -65,6 +66,7 @@
 
   function renderPrices(lang) {
     var body = document.getElementById("priceList");
+    if (!body) return;
     body.textContent = "";
     LAB.prices.forEach(function (p) {
       var tr = el("tr");
@@ -76,6 +78,7 @@
 
   function renderHours(lang) {
     var tbl = document.getElementById("hoursList");
+    if (!tbl) return;
     tbl.textContent = "";
     LAB.hours.forEach(function (h) {
       var tr = el("tr");
@@ -87,6 +90,7 @@
 
   function renderGallery(lang) {
     var box = document.getElementById("galleryList");
+    if (!box) return;
     box.textContent = "";
     LAB.gallery.forEach(function (g, i) {
       var b = el("button", "shot" + (i === 0 ? " shot--wide" : ""));
@@ -110,11 +114,18 @@
     document.querySelectorAll("[data-i18n-alt]").forEach(function (n) { n.setAttribute("alt", t(n.dataset.i18nAlt, lang)); });
     document.querySelectorAll("[data-config-i18n]").forEach(function (n) { n.textContent = LAB[n.dataset.configI18n][lang]; });
     document.querySelectorAll('[data-config-href="whatsapp"]').forEach(function (a) { a.href = waLink(LAB.whatsappMessage[lang]); });
-    document.title = lang === "ar" ? "معمل الراعي الصالح للتحاليل الطبية – دقة تستحق الثقة" : "Good Shepherd Medical Lab – Accuracy you can trust";
+    var titles = document.body.classList.contains("page-tests")
+      ? { ar: "دليل التحاليل – معمل الراعي الصالح", en: "Test guide – Good Shepherd Medical Lab" }
+      : { ar: "معمل الراعي الصالح للتحاليل الطبية – دقة تستحق الثقة", en: "Good Shepherd Medical Lab – Accuracy you can trust" };
+    document.title = titles[lang];
     document.getElementById("langToggle").textContent = lang === "ar" ? "English" : "العربية";
     renderPackages(lang); renderPrices(lang); renderHours(lang); renderGallery(lang);
     try { localStorage.setItem("lab-lang", lang); } catch (e) {}
+    document.dispatchEvent(new CustomEvent("langchange", { detail: lang }));
   }
+
+  // shared with js/tests.js
+  window.LabSite = { t: t, waLink: waLink, num: num, money: money, el: el, lang: function () { return root.lang; } };
 
   /* ---------- static config ---------- */
   document.querySelectorAll("[data-config]").forEach(function (n) { n.textContent = LAB[n.dataset.config]; });
@@ -122,7 +133,8 @@
   document.querySelectorAll('[data-config-href="maps"]').forEach(function (a) { a.href = LAB.maps; });
   document.querySelectorAll('[data-config-href="facebook"]').forEach(function (a) { a.href = LAB.facebook; });
   document.querySelectorAll("[data-config-show]").forEach(function (n) { if (!LAB[n.dataset.configShow]) n.hidden = true; });
-  document.getElementById("mapFrame").src = "https://maps.google.com/maps?q=" + encodeURIComponent(LAB.mapEmbedQuery) + "&z=15&output=embed";
+  var mapFrame = document.getElementById("mapFrame");
+  if (mapFrame) mapFrame.src = "https://maps.google.com/maps?q=" + encodeURIComponent(LAB.mapEmbedQuery) + "&z=15&output=embed";
   document.getElementById("year").textContent = new Date().getFullYear();
 
   var saved = null;
@@ -146,7 +158,7 @@
 
   /* ---------- tubes drop into the rack when it scrolls into view ---------- */
   var rack = document.getElementById("rack");
-  if ("IntersectionObserver" in window) {
+  if (rack && "IntersectionObserver" in window) {
     root.classList.add("js-reveal");
     var io = new IntersectionObserver(function (entries) {
       entries.forEach(function (en) {
@@ -170,6 +182,12 @@
   /* ---------- home visit request → WhatsApp ---------- */
   var form = document.getElementById("visitForm");
   var formError = document.getElementById("visitError");
+  if (form) {
+  // tests picked in the test guide arrive here
+  try {
+    var picked = localStorage.getItem("lab-visit-tests");
+    if (picked) { form.elements.tests.value = picked; localStorage.removeItem("lab-visit-tests"); }
+  } catch (e) {}
   form.addEventListener("submit", function (e) {
     e.preventDefault();
     var lang = root.lang;
@@ -195,14 +213,16 @@
     ];
     window.open(waLink(lines.join("\n")), "_blank", "noopener");
   });
+  }
 
   /* ---------- lightbox ---------- */
   var box = document.getElementById("lightbox");
   function openLightbox(src, cap) {
+    if (!box) return;
     document.getElementById("lightboxImg").src = src;
     document.getElementById("lightboxImg").alt = cap;
     document.getElementById("lightboxCap").textContent = cap;
     if (box.showModal) box.showModal();
   }
-  box.addEventListener("click", function (e) { if (e.target === box) box.close(); });
+  if (box) box.addEventListener("click", function (e) { if (e.target === box) box.close(); });
 })();
