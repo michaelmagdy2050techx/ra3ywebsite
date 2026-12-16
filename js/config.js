@@ -37,11 +37,15 @@ window.LAB = {
     { day: { ar: "الأحد", en: "Sunday" }, time: { ar: "إجازة", en: "Closed" } }
   ],
 
-  // السحب المنزلي — رسوم الزيارة والمنطقة اللي بتغطوها
-  homeVisitFee: 75,
+  // السحب المنزلي — المنطقة اللي بتغطوها دلوقتي، والسطر اللي تحتها
+  // (لو عايز تشيل سطر "قريباً"، خلي ar و en فاضيين "")
   homeVisitArea: {
-    ar: "الكشح والقرى المجاورة",
-    en: "El Kosheh and nearby villages"
+    ar: "قرية الكشح فقط حالياً",
+    en: "El Kosheh only, for now"
+  },
+  homeVisitSoon: {
+    ar: "وقريباً باقي القرى",
+    en: "More villages coming soon"
   },
 
   // الباقات — featured: true تظهر مميزة
