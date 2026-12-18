@@ -486,6 +486,7 @@ grant execute on function public.result_lookup(text, text, text) to service_role
 revoke all on function public.public_team() from public;
 grant execute on function public.public_team() to anon, authenticated;
 revoke all on function public.new_order_code() from public, anon;
+grant execute on function public.new_order_code() to authenticated;
 revoke all on function public.register_visit(uuid, jsonb, uuid, numeric, numeric, text, jsonb) from public, anon;
 grant execute on function public.register_visit(uuid, jsonb, uuid, numeric, numeric, text, jsonb) to authenticated;
 
