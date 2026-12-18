@@ -14,6 +14,10 @@ window.LAB = {
   // (نفس رقم التليفون — غيّره لو رقم الواتساب مختلف)
   whatsapp: "201005794363",
   whatsappDisplay: "0100 579 4363",
+  explainMessage: {
+    ar: "أهلاً، عايز حد يشرحلي نتيجة التحليل دي. (هبعت الصورة)",
+    en: "Hi, could someone explain my test results? (Sending a photo)"
+  },
   whatsappMessage: {
     ar: "مرحباً، أريد الاستفسار عن تحليل في معمل الراعي الصالح",
     en: "Hello, I'd like to ask about a test at Good Shepherd Lab"

@@ -114,6 +114,7 @@
     document.querySelectorAll("[data-i18n-alt]").forEach(function (n) { n.setAttribute("alt", t(n.dataset.i18nAlt, lang)); });
     document.querySelectorAll("[data-config-i18n]").forEach(function (n) { n.textContent = LAB[n.dataset.configI18n][lang]; });
     document.querySelectorAll('[data-config-href="whatsapp"]').forEach(function (a) { a.href = waLink(LAB.whatsappMessage[lang]); });
+    document.querySelectorAll("[data-wa-msg]").forEach(function (a) { a.href = waLink(LAB[a.dataset.waMsg][lang]); });
     var titles = document.body.classList.contains("page-tests")
       ? { ar: "دليل التحاليل – معمل الراعي الصالح", en: "Test guide – Good Shepherd Medical Lab" }
       : { ar: "معمل الراعي الصالح للتحاليل الطبية – دقة تستحق الثقة", en: "Good Shepherd Medical Lab – Accuracy you can trust" };
