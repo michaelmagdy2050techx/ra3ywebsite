@@ -7,6 +7,10 @@ const URL_ = (process.env.SUPABASE_URL || "").replace(/\/+$/, "");
 const KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
 
 function configured() { return Boolean(URL_ && KEY); }
+// Names only (never values), so a missing Vercel setting is easy to spot.
+function missing() {
+  return ["SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY"].filter((n) => !process.env[n]);
+}
 
 async function sb(path, { method = "GET", body, headers = {} } = {}) {
   const res = await fetch(URL_ + path, {
@@ -44,4 +48,4 @@ function clientIp(req) {
   return xf || (req.socket && req.socket.remoteAddress) || "unknown";
 }
 
-module.exports = { sb, send, readBody, clientIp, configured, SUPABASE_URL: URL_ };
+module.exports = { sb, send, readBody, clientIp, configured, missing, SUPABASE_URL: URL_ };

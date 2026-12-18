@@ -2,7 +2,7 @@
 //   { action: "create",   email, password, full_name, role }
 //   { action: "password", id, password }
 // Creating logins needs the service key, so it happens here and not in the browser.
-const { sb, send, readBody, configured } = require("./_supabase");
+const { sb, send, readBody, configured, missing } = require("./_supabase");
 
 const ROLES = ["admin", "reception", "tech"];
 
@@ -18,7 +18,7 @@ async function caller(req) {
 
 module.exports = async function handler(req, res) {
   if (req.method !== "POST") return send(res, 405, { error: "method" });
-  if (!configured()) return send(res, 503, { error: "not_configured" });
+  if (!configured()) return send(res, 503, { error: "not_configured", missing: missing() });
 
   const me = await caller(req);
   if (!me || me.role !== "admin") return send(res, 403, { error: "forbidden" });

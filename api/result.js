@@ -1,7 +1,7 @@
 // POST /api/result  { code: "12345678", last4: "5678" }
 // Checks the code + last 4 phone digits in the database, then returns a
 // download link that works for 10 minutes only. The results bucket stays private.
-const { sb, send, readBody, clientIp, configured, SUPABASE_URL } = require("./_supabase");
+const { sb, send, readBody, clientIp, configured, missing, SUPABASE_URL } = require("./_supabase");
 
 const AR_DIGITS = "٠١٢٣٤٥٦٧٨٩";
 function digits(v) {
@@ -12,7 +12,7 @@ function digits(v) {
 
 module.exports = async function handler(req, res) {
   if (req.method !== "POST") return send(res, 405, { error: "method" });
-  if (!configured()) return send(res, 503, { error: "not_configured" });
+  if (!configured()) return send(res, 503, { error: "not_configured", missing: missing() });
 
   const body = await readBody(req);
   const code = digits(body.code);
