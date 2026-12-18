@@ -10,8 +10,8 @@ window.LAB = {
   // من Supabase: Project Settings ← API ← انسخ Project URL و anon public key.
   // المفتاح ده عام وآمن يتحط هنا. أوعى تحط هنا مفتاح service_role.
   supabase: {
-    url: "",
-    anonKey: ""
+    url: "https://cnzjaaywrjfsgwnwsdex.supabase.co",
+    anonKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNuemphYXl3cmpmc2d3bndzZGV4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc2MjgyNjEsImV4cCI6MjExMzIwNDI2MX0.2EJFeUwMTSx-z7b61gWtWyW28aGTT2oWYm4kfQBkqz4"
   },
   // مدة إتاحة النتيجة أونلاين بعد الاعتماد (بالأيام) — للعرض في الرسايل فقط
   resultDays: 30,
