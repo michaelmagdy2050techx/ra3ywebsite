@@ -494,6 +494,10 @@ grant execute on function public.register_visit(uuid, jsonb, uuid, numeric, nume
 revoke all on all tables in schema public from anon;
 grant select, insert, update, delete on all tables in schema public to authenticated;
 grant select on public.doctor_month_report to authenticated;
+-- The server functions (api/*.js) use the service_role key. New Supabase
+-- projects no longer grant it table access by default.
+grant select, insert, update, delete on all tables in schema public to service_role;
+grant usage, select on all sequences in schema public to service_role;
 
 -- =====================================================================
 -- File storage
