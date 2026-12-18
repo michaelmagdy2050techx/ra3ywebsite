@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>لوحة المعمل – الراعي الصالح</title>
+  <meta name="theme-color" content="#0C7581">
+  <link rel="icon" href="../images/favicon.png" type="image/png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/staff.css">
+</head>
+<body>
+
+  <!-- ============ LOGIN ============ -->
+  <main class="login" id="login" hidden>
+    <form class="login__card" id="loginForm" novalidate>
+      <img src="../images/brand/emblem.png" alt="" width="72" height="72">
+      <h1>لوحة المعمل</h1>
+      <p class="muted">معمل الراعي الصالح – للموظفين فقط</p>
+      <label><span>الإيميل</span><input name="email" type="email" autocomplete="username" dir="ltr" required></label>
+      <label><span>كلمة السر</span><input name="password" type="password" autocomplete="current-password" dir="ltr" required></label>
+      <p class="alert" id="loginError" role="alert" hidden></p>
+      <button class="btn btn--primary" type="submit">دخول</button>
+    </form>
+  </main>
+
+  <main class="setup" id="setup" hidden>
+    <div class="login__card">
+      <h1>لسه محتاجين نربط قاعدة البيانات</h1>
+      <p>افتح ملف <code>js/config.js</code> وحط فيه <code>supabase.url</code> و<code>supabase.anonKey</code>. الخطوات بالتفصيل في ملف <code>README.md</code>.</p>
+    </div>
+  </main>
+
+  <!-- ============ APP ============ -->
+  <div class="app" id="app" hidden>
+    <header class="bar">
+      <a class="bar__brand" href="../index.html" target="_blank" rel="noopener">
+        <img src="../images/brand/emblem.png" alt="" width="40" height="40">
+        <span><strong>الراعي الصالح</strong><small>لوحة المعمل</small></span>
+      </a>
+      <nav class="tabs" id="tabs" aria-label="الأقسام">
+        <button type="button" data-view="new">زيارة جديدة</button>
+        <button type="button" data-view="orders">الزيارات والنتايج</button>
+        <button type="button" data-view="doctors">الدكاترة</button>
+        <button type="button" data-view="report" data-role="admin">حساب الدكاترة</button>
+        <button type="button" data-view="staff" data-role="admin">الموظفين</button>
+      </nav>
+      <div class="bar__me">
+        <button type="button" class="me" data-view="me"><span id="meName"></span><small id="meRole"></small></button>
+        <button type="button" class="btn btn--ghost btn--sm" id="logout">خروج</button>
+      </div>
+    </header>
+
+    <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+    <!-- New visit -->
+    <section class="view" id="v-new" hidden>
+      <h1 class="view__title">تسجيل زيارة جديدة</h1>
+      <form class="visit" id="newForm" novalidate>
+        <div class="panel">
+          <h2>المريض</h2>
+          <div class="grid2">
+            <label><span>رقم الموبايل</span><input name="phone" type="tel" inputmode="tel" dir="ltr" placeholder="01xxxxxxxxx" required autocomplete="off"></label>
+            <div class="matches" id="matches" hidden></div>
+            <label><span>اسم المريض</span><input name="full_name" required autocomplete="off"></label>
+            <div class="grid2 grid2--tight">
+              <label><span>النوع</span>
+                <select name="sex"><option value="">—</option><option value="m">ذكر</option><option value="f">أنثى</option></select>
+              </label>
+              <label><span>السن</span><input name="age" type="number" min="0" max="120" inputmode="numeric"></label>
+            </div>
+          </div>
+          <p class="hint" id="patientHint" hidden></p>
+        </div>
+
+        <div class="panel">
+          <h2>جاي من طرف</h2>
+          <div class="row-inline">
+            <label class="grow"><span>الدكتور</span>
+              <select name="doctor_id" id="doctorSelect"></select>
+            </label>
+            <button class="btn btn--ghost" type="button" id="quickDoctor">+ دكتور جديد</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h2>التحاليل</h2>
+          <div class="picker">
+            <input id="testSearch" type="search" autocomplete="off" placeholder="ابحث بالاسم أو الاختصار: CBC، سكر، غدة…" aria-label="ابحث عن تحليل">
+            <ul class="picker__list" id="testResults" role="listbox" hidden></ul>
+          </div>
+          <table class="lines">
+            <thead><tr><th>التحليل</th><th>السعر</th><th></th></tr></thead>
+            <tbody id="lines"></tbody>
+          </table>
+          <p class="empty" id="linesEmpty">لسه مفيش تحاليل. ابحث فوق واختار، أو اكتب اسم تحليل مش في القايمة واضغط Enter.</p>
+        </div>
+
+        <div class="panel panel--money">
+          <div class="money">
+            <div><span>الإجمالي</span><strong id="sumTotal">0</strong></div>
+            <label><span>خصم</span><input name="discount" type="number" min="0" step="1" value="0" inputmode="numeric"></label>
+            <div><span>الصافي</span><strong id="sumNet">0</strong></div>
+            <label><span>المدفوع</span><input name="paid" type="number" min="0" step="1" inputmode="numeric"></label>
+          </div>
+          <label><span>ملاحظات</span><textarea name="notes" rows="2"></textarea></label>
+          <p class="alert" id="newError" role="alert" hidden></p>
+          <button class="btn btn--primary btn--lg" type="submit">تسجيل وطباعة الإيصال</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Orders -->
+    <section class="view" id="v-orders" hidden>
+      <h1 class="view__title">الزيارات والنتايج</h1>
+      <div class="filters">
+        <input id="oSearch" type="search" placeholder="كود، اسم، أو موبايل" aria-label="بحث">
+        <select id="oStatus" aria-label="الحالة">
+          <option value="">كل الحالات</option>
+          <option value="registered">مستني النتيجة</option>
+          <option value="ready">النتيجة اترفعت</option>
+          <option value="released">اتبعتت للمريض</option>
+          <option value="cancelled">ملغية</option>
+        </select>
+        <select id="oRange" aria-label="الفترة">
+          <option value="1">النهارده</option>
+          <option value="7" selected>آخر ٧ أيام</option>
+          <option value="31">آخر شهر</option>
+          <option value="0">الكل</option>
+        </select>
+        <button class="btn btn--ghost" type="button" id="oRefresh">تحديث</button>
+      </div>
+      <div class="table-wrap">
+        <table class="table" id="ordersTable">
+          <thead><tr><th>الكود</th><th>التاريخ</th><th>المريض</th><th>الدكتور</th><th>الصافي</th><th>الحالة</th><th>إجراءات</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p class="empty" id="ordersEmpty" hidden>مفيش زيارات بالبحث ده.</p>
+    </section>
+
+    <!-- Doctors -->
+    <section class="view" id="v-doctors" hidden>
+      <h1 class="view__title">الدكاترة</h1>
+      <form class="panel inline-form" id="doctorForm" novalidate>
+        <label><span>اسم الدكتور</span><input name="name" required></label>
+        <label><span>التخصص</span><input name="specialty"></label>
+        <label><span>الموبايل</span><input name="phone" type="tel" dir="ltr"></label>
+        <label><span>العيادة</span><input name="clinic"></label>
+        <label data-role="admin"><span>النسبة %</span><input name="percent" type="number" min="0" max="100" step="0.5" inputmode="decimal"></label>
+        <button class="btn btn--primary" type="submit">إضافة</button>
+      </form>
+      <div class="table-wrap">
+        <table class="table" id="doctorsTable">
+          <thead><tr><th>الدكتور</th><th>التخصص</th><th>الموبايل</th><th>العيادة</th><th data-role="admin">النسبة</th><th data-role="admin">حالة</th><th data-role="admin"></th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Monthly doctor statement -->
+    <section class="view" id="v-report" hidden>
+      <h1 class="view__title">حساب الدكاترة الشهري</h1>
+      <div class="filters">
+        <label class="inline"><span>الشهر</span><input id="rMonth" type="month"></label>
+        <button class="btn btn--ghost" type="button" id="rCsv">تنزيل Excel</button>
+        <button class="btn btn--ghost" type="button" id="rPrint">طباعة</button>
+      </div>
+      <div class="cards" id="rSummary"></div>
+      <div class="table-wrap">
+        <table class="table" id="reportTable">
+          <thead><tr><th>الدكتور</th><th>عدد الزيارات</th><th>إجمالي الصافي</th><th>نسبته</th><th>الدفع</th><th></th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p class="empty" id="reportEmpty" hidden>مفيش زيارات من دكاترة في الشهر ده.</p>
+      <p class="hint">النسبة بتتحسب على الصافي بعد الخصم. النسبة بتتثبت وقت تسجيل الزيارة، فلو غيّرت نسبة دكتور، الزيارات القديمة مش بتتغير. الزيارات الملغية مش بتتحسب.</p>
+    </section>
+
+    <!-- Staff -->
+    <section class="view" id="v-staff" hidden>
+      <div class="view__head">
+        <h1 class="view__title">الموظفين</h1>
+        <button class="btn btn--primary" type="button" id="addStaff">+ موظف جديد</button>
+      </div>
+      <div class="staff-grid" id="staffGrid"></div>
+      <p class="hint">«يظهر في الموقع» = الموظف يظهر في قسم فريق المعمل في الموقع بالصورة والوظيفة. باقي البيانات مش بتظهر لحد.</p>
+    </section>
+
+    <!-- Me -->
+    <section class="view" id="v-me" hidden>
+      <h1 class="view__title">حسابي</h1>
+      <form class="panel narrow" id="pwForm" novalidate>
+        <h2>تغيير كلمة السر</h2>
+        <label><span>كلمة السر الجديدة (٨ حروف على الأقل)</span><input name="password" type="password" autocomplete="new-password" dir="ltr" minlength="8" required></label>
+        <label><span>اكتبها تاني</span><input name="confirm" type="password" autocomplete="new-password" dir="ltr" required></label>
+        <p class="alert" id="pwError" role="alert" hidden></p>
+        <button class="btn btn--primary" type="submit">حفظ</button>
+      </form>
+    </section>
+  </div>
+
+  <!-- ============ DIALOGS ============ -->
+  <dialog class="dlg dlg--receipt" id="receipt">
+    <div class="receipt" id="receiptBody"></div>
+    <div class="dlg__actions no-print">
+      <button class="btn btn--primary" type="button" id="printReceipt">طباعة</button>
+      <a class="btn btn--wa" id="receiptWa" target="_blank" rel="noopener">ابعت الإيصال واتساب</a>
+      <button class="btn btn--ghost" type="button" data-close>قفل</button>
+    </div>
+  </dialog>
+
+  <dialog class="dlg" id="formDlg">
+    <form method="dialog" id="formDlgForm" novalidate>
+      <h2 id="formDlgTitle"></h2>
+      <div id="formDlgBody"></div>
+      <p class="alert" id="formDlgError" role="alert" hidden></p>
+      <div class="dlg__actions">
+        <button class="btn btn--primary" type="submit" id="formDlgOk">حفظ</button>
+        <button class="btn btn--ghost" type="button" data-close>إلغاء</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="dlg dlg--wide" id="infoDlg">
+    <h2 id="infoDlgTitle"></h2>
+    <div id="infoDlgBody"></div>
+    <div class="dlg__actions no-print">
+      <button class="btn btn--ghost" type="button" data-close>قفل</button>
+    </div>
+  </dialog>
+
+  <script src="../js/config.js"></script>
+  <script src="../js/tests-data.js"></script>
+  <script src="../js/vendor/supabase.js"></script>
+  <script src="../js/staff.js"></script>
+</body>
+</html>

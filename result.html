@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>نتيجتك أونلاين – معمل الراعي الصالح</title>
+  <meta name="description" content="استلم نتيجة تحاليلك من معمل الراعي الصالح بالكشح أونلاين بالكود وآخر ٤ أرقام من موبايلك.">
+  <meta name="theme-color" content="#0C7581">
+  <meta property="og:title" content="نتيجتك أونلاين – معمل الراعي الصالح">
+  <meta property="og:description" content="افتح نتيجة تحاليلك بالكود وآخر ٤ أرقام من موبايلك.">
+  <meta property="og:image" content="images/brand/dr-nani-1100.jpg">
+  <link rel="icon" href="images/favicon.png" type="image/png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="page-result">
+  <a class="skip" href="#main" data-i18n="skip">تخطي إلى المحتوى</a>
+
+  <header class="topbar">
+    <div class="wrap topbar__inner">
+      <a class="brand" href="index.html" aria-label="الراعي الصالح">
+        <img src="images/brand/emblem.png" alt="" width="48" height="48">
+        <span class="brand__text">
+          <strong data-i18n="brand.name">معمل الراعي الصالح</strong>
+          <small data-i18n="brand.sub">دقة تستحق الثقة</small>
+        </span>
+      </a>
+      <nav class="nav" id="nav" aria-label="Main">
+        <a href="index.html#about" data-i18n="nav.about">عن المعمل</a>
+        <a href="tests.html" data-i18n="nav.tests">دليل التحاليل</a>
+        <a href="index.html#home-visit" data-i18n="nav.home">السحب المنزلي</a>
+        <a href="index.html#packages" data-i18n="nav.packages">الباقات والأسعار</a>
+        <a href="index.html#contact" data-i18n="nav.contact">تواصل معنا</a>
+      </nav>
+      <div class="topbar__actions">
+        <a class="rlink" href="result.html" aria-current="page">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M6 3h8l4 4v14H6z M14 3v4h4 M9 13l2 2 4-4"/></svg>
+          <span data-i18n="nav.result">نتيجتك</span>
+        </a>
+        <button class="lang" id="langToggle" type="button" aria-label="Switch language">English</button>
+        <button class="menu" id="menuToggle" type="button" aria-expanded="false" aria-controls="nav">
+          <span></span><span></span><span></span>
+          <span class="sr" data-i18n="menu">القائمة</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="rx">
+      <div class="wrap rx__grid">
+        <div class="rx__copy">
+          <p class="explain__tag" data-i18n="rx.tag">استلام النتيجة أونلاين</p>
+          <h1 data-i18n="rx.title">نتيجتك على موبايلك</h1>
+          <p class="rx__lead" data-i18n="rx.lead">اكتب كود النتيجة اللي على الإيصال أو في رسالة الواتساب، وآخر ٤ أرقام من الموبايل اللي سجلت بيه.</p>
+          <ul class="explain__notes">
+            <li data-i18n="rx.n1">النتيجة بتفضل متاحة ٣٠ يوم من يوم ما تجهز.</li>
+            <li data-i18n="rx.n2">ملفك محمي، ومحدش يقدر يفتحه من غير الكود ورقم موبايلك.</li>
+            <li data-i18n="rx.n3">ضاع منك الكود؟ كلمنا على واتساب وإحنا نبعتهولك.</li>
+          </ul>
+        </div>
+
+        <div class="rx__card">
+          <form id="rxForm" novalidate>
+            <h2 data-i18n="rx.formTitle">افتح نتيجتك</h2>
+            <label>
+              <span data-i18n="rx.code">كود النتيجة (٨ أرقام)</span>
+              <input name="code" inputmode="numeric" autocomplete="off" dir="ltr" maxlength="12" placeholder="1234 5678" required>
+            </label>
+            <label>
+              <span data-i18n="rx.last4">آخر ٤ أرقام من موبايلك</span>
+              <input name="last4" inputmode="numeric" autocomplete="off" dir="ltr" maxlength="4" placeholder="• • • •" required>
+            </label>
+            <p class="visit__error" id="rxError" role="alert" hidden></p>
+            <button class="btn btn--solid" type="submit" data-i18n="rx.submit">اعرض النتيجة</button>
+          </form>
+
+          <div class="rx__done" id="rxDone" hidden tabindex="-1">
+            <span class="rx__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+            <h2 id="rxHello"></h2>
+            <p id="rxMsg"></p>
+            <div class="rx__actions" id="rxActions">
+              <a class="btn btn--solid" id="rxOpen" target="_blank" rel="noopener" data-i18n="rx.open">افتح النتيجة</a>
+              <a class="btn btn--outline" id="rxDownload" data-i18n="rx.download">تنزيل PDF</a>
+            </div>
+            <a class="btn btn--wa" id="rxAsk" target="_blank" rel="noopener" data-i18n="rx.ask">عايز حد يشرحلك النتيجة؟ ابعتلنا</a>
+            <button class="linkbtn" type="button" id="rxAgain" data-i18n="rx.again">نتيجة تانية</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer__inner">
+      <p><span data-i18n="brand.name">معمل الراعي الصالح</span> – <span data-i18n="footer.place">الكشح، سوهاج</span> – <span data-i18n="about.name">د. ناني شمشوم متري</span></p>
+      <p>© <span id="year"></span> <span data-i18n="footer.rights">جميع الحقوق محفوظة</span></p>
+    </div>
+  </footer>
+
+  <a class="wa-float" data-config-href="whatsapp" href="#" target="_blank" rel="noopener" aria-label="WhatsApp">
+    <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><path fill="currentColor" d="M16 3a13 13 0 0 0-11.2 19.6L3 29l6.6-1.7A13 13 0 1 0 16 3Zm0 23.6a10.6 10.6 0 0 1-5.4-1.5l-.4-.2-3.9 1 1-3.8-.2-.4A10.6 10.6 0 1 1 16 26.6Zm5.8-7.9c-.3-.2-1.9-.9-2.2-1s-.5-.2-.7.2-.8 1-1 1.2-.4.2-.7 0a8.7 8.7 0 0 1-4.3-3.8c-.3-.6.3-.5.9-1.7.1-.2 0-.4 0-.5l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6a1.2 1.2 0 0 0-.9.4 3.6 3.6 0 0 0-1.1 2.7 6.3 6.3 0 0 0 1.3 3.3 14.4 14.4 0 0 0 5.5 4.9c2 .9 2.8.9 3.9.8a3.3 3.3 0 0 0 2.1-1.5 2.7 2.7 0 0 0 .2-1.5c0-.2-.3-.3-.6-.4Z"/></svg>
+  </a>
+
+  <script src="js/config.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/main.js"></script>
+  <script src="js/result.js"></script>
+</body>
+</html>

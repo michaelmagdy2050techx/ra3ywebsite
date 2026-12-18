@@ -105,6 +105,43 @@
   }
 
   /* ---------- language ---------- */
+  // Team members marked "show on site" in the staff dashboard (Supabase).
+  var team = null;
+  function renderTeam(lang) {
+    var sec = document.getElementById("team"), list = document.getElementById("teamList");
+    if (!sec || !list || !team || !team.length) return;
+    list.innerHTML = "";
+    var base = LAB.supabase.url.replace(/\/+$/, "") + "/storage/v1/object/public/staff-photos/";
+    team.forEach(function (m) {
+      var card = el("article", "member");
+      if (m.photo_path) {
+        var img = el("img"); img.src = base + m.photo_path; img.alt = m.full_name; img.loading = "lazy"; img.width = 240; img.height = 240;
+        card.appendChild(img);
+      } else {
+        card.appendChild(el("span", "member__initial", m.full_name.trim().charAt(0)));
+      }
+      card.appendChild(el("h3", null, m.full_name));
+      var title = lang === "en" ? (m.job_title_en || m.job_title_ar) : m.job_title_ar;
+      if (title) card.appendChild(el("p", "member__role", title));
+      var bio = lang === "en" ? (m.bio_en || "") : (m.bio_ar || "");
+      if (bio) card.appendChild(el("p", "member__bio", bio));
+      list.appendChild(card);
+    });
+    sec.hidden = false;
+  }
+  function loadTeam() {
+    var c = LAB.supabase || {};
+    if (!c.url || !c.anonKey || !document.getElementById("team")) return;
+    fetch(c.url.replace(/\/+$/, "") + "/rest/v1/rpc/public_team", {
+      method: "POST",
+      headers: { apikey: c.anonKey, Authorization: "Bearer " + c.anonKey, "Content-Type": "application/json" },
+      body: "{}"
+    }).then(function (r) { return r.ok ? r.json() : []; }).then(function (rows) {
+      team = Array.isArray(rows) ? rows : [];
+      renderTeam(root.lang);
+    }).catch(function () {});
+  }
+
   function setLang(lang) {
     root.lang = lang;
     root.dir = lang === "ar" ? "rtl" : "ltr";
@@ -115,12 +152,15 @@
     document.querySelectorAll("[data-config-i18n]").forEach(function (n) { n.textContent = LAB[n.dataset.configI18n][lang]; });
     document.querySelectorAll('[data-config-href="whatsapp"]').forEach(function (a) { a.href = waLink(LAB.whatsappMessage[lang]); });
     document.querySelectorAll("[data-wa-msg]").forEach(function (a) { a.href = waLink(LAB[a.dataset.waMsg][lang]); });
-    var titles = document.body.classList.contains("page-tests")
+    var cls = document.body.classList;
+    var titles = cls.contains("page-tests")
       ? { ar: "دليل التحاليل – معمل الراعي الصالح", en: "Test guide – Good Shepherd Medical Lab" }
+      : cls.contains("page-result")
+      ? { ar: "نتيجتك أونلاين – معمل الراعي الصالح", en: "Your results online – Good Shepherd Medical Lab" }
       : { ar: "معمل الراعي الصالح للتحاليل الطبية – دقة تستحق الثقة", en: "Good Shepherd Medical Lab – Accuracy you can trust" };
     document.title = titles[lang];
     document.getElementById("langToggle").textContent = lang === "ar" ? "English" : "العربية";
-    renderPackages(lang); renderPrices(lang); renderHours(lang); renderGallery(lang);
+    renderPackages(lang); renderPrices(lang); renderHours(lang); renderGallery(lang); renderTeam(lang);
     try { localStorage.setItem("lab-lang", lang); } catch (e) {}
     document.dispatchEvent(new CustomEvent("langchange", { detail: lang }));
   }
@@ -141,6 +181,7 @@
   var saved = null;
   try { saved = localStorage.getItem("lab-lang"); } catch (e) {}
   setLang(saved === "en" ? "en" : "ar");
+  loadTeam();
 
   document.getElementById("langToggle").addEventListener("click", function () {
     setLang(root.lang === "ar" ? "en" : "ar");

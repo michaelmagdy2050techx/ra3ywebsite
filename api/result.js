@@ -1,0 +1,51 @@
+// POST /api/result  { code: "12345678", last4: "5678" }
+// Checks the code + last 4 phone digits in the database, then returns a
+// download link that works for 10 minutes only. The results bucket stays private.
+const { sb, send, readBody, clientIp, configured, SUPABASE_URL } = require("./_supabase");
+
+const AR_DIGITS = "٠١٢٣٤٥٦٧٨٩";
+function digits(v) {
+  return String(v || "")
+    .replace(/[٠-٩]/g, (d) => String(AR_DIGITS.indexOf(d)))
+    .replace(/\D/g, "");
+}
+
+module.exports = async function handler(req, res) {
+  if (req.method !== "POST") return send(res, 405, { error: "method" });
+  if (!configured()) return send(res, 503, { error: "not_configured" });
+
+  const body = await readBody(req);
+  const code = digits(body.code);
+  const last4 = digits(body.last4);
+  if (!/^\d{8}$/.test(code) || !/^\d{4}$/.test(last4)) return send(res, 400, { error: "bad_input" });
+
+  const r = await sb("/rest/v1/rpc/result_lookup", {
+    method: "POST",
+    body: { p_code: code, p_last4: last4, p_ip: clientIp(req) }
+  });
+  if (!r.ok || !Array.isArray(r.data) || !r.data[0]) return send(res, 502, { error: "server" });
+  const row = r.data[0];
+
+  if (row.status === "locked") return send(res, 429, { error: "locked" });
+  if (row.status === "not_found") return send(res, 404, { error: "not_found" });
+  if (row.status === "not_ready") return send(res, 200, { status: "not_ready", name: row.patient_name });
+  if (row.status === "expired") return send(res, 200, { status: "expired", name: row.patient_name });
+
+  const path = String(row.result_path).split("/").map(encodeURIComponent).join("/");
+  const s = await sb("/storage/v1/object/sign/results/" + path, {
+    method: "POST",
+    body: { expiresIn: 600 }
+  });
+  const signed = s.ok && s.data && (s.data.signedURL || s.data.signedUrl);
+  if (!signed) return send(res, 502, { error: "file" });
+
+  const url = /^https?:/.test(signed) ? signed : SUPABASE_URL + "/storage/v1" + signed;
+  return send(res, 200, {
+    status: "ok",
+    name: row.patient_name,
+    releasedAt: row.released_at,
+    expiresAt: row.expires_at,
+    url,
+    download: url + (url.includes("?") ? "&" : "?") + "download=" + encodeURIComponent("result-" + code + ".pdf")
+  });
+};
