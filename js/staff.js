@@ -1290,7 +1290,8 @@
   function loadRanges() {
     if (!isAdmin()) return;
     if (!rangesInit) { rangesInit = true; $("#rgSearch").addEventListener("input", renderRanges); }
-    loadAnalytes().then(renderRanges);
+    // Reuse the loaded list so a reload can't wipe a row being edited.
+    (ANALYTES.length ? Promise.resolve() : loadAnalytes()).then(renderRanges);
   }
   function renderRanges() {
     var q = norm($("#rgSearch").value), tb = $("#rangesTable tbody"); tb.innerHTML = "";

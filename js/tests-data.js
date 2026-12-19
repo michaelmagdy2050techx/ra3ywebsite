@@ -2211,3 +2211,56 @@ window.TESTS.push(
     "none", "edta", GENETIC)
 );
 
+/* ---------- kidney & electrolytes (full list) ---------- */
+function kd(id, code, ar, en, aka, aboutAr, aboutEn, whyAr, whyEn, fast, sample, prep) {
+  var t = { id: id, code: code, cat: "kidney", fast: fast || "none", sample: sample || "serum", ar: ar, en: en, aka: aka,
+    about: { ar: aboutAr, en: aboutEn }, why: { ar: whyAr, en: whyEn } };
+  if (prep) t.prep = prep;
+  return t;
+}
+window.TESTS.push(
+  /* panels */
+  kd("renalfull", "Renal profile", "وظائف الكلى والأملاح الشاملة", "Full renal & electrolyte profile", ["كلى شامل", "أملاح", "وظائف كلى كاملة"],
+    "كرياتينين ويوريا وحمض اليوريك والصوديوم والبوتاسيوم والكالسيوم والفوسفور والماغنسيوم والألبومين ومعدل الترشيح.", "Creatinine, urea, uric acid, sodium, potassium, calcium, phosphate, magnesium, albumin and eGFR.",
+    "مرضى الكلى المزمنة والضغط والسكر، وقبل أدوية بتأثر على الكلى.", "Chronic kidney disease, high blood pressure and diabetes, and before medicines that affect the kidneys."),
+  kd("dialysis", "Dialysis monthly", "تحاليل الغسيل الكلوي الشهرية", "Monthly dialysis panel", ["غسيل كلوي", "غسيل", "URR", "Kt/V"],
+    "يوريا قبل وبعد الغسيل ونسبة التنضيف URR، والبوتاسيوم والكالسيوم والفوسفور والهيموجلوبين والألبومين.", "Urea before and after dialysis with the reduction ratio (URR), plus potassium, calcium, phosphate, haemoglobin and albumin.",
+    "المتابعة الشهرية لمرضى الغسيل، ومعرفة لو الغسيل كافي.", "Monthly check-ups for dialysis patients, and whether dialysis is enough.",
+    "special", "serum", { ar: "عينة قبل الغسيل من الوصلة، وعينة تانية في آخر الغسيل. ضيف كل ٣ شهور الباراثورمون والفيريتين.", en: "One sample before dialysis from the access and one at the end. Add PTH and ferritin every 3 months." }),
+
+  /* calculated */
+  kd("egfr", "eGFR", "معدل الترشيح الكلوي (eGFR)", "Estimated GFR (eGFR)", ["معدل الترشيح", "GFR", "كفاءة الكلى", "نسبة شغل الكلى"],
+    "بيتحسب من الكرياتينين والسن والنوع، وبيوضح الكلى شغالة بكام في المية تقريباً.", "Calculated from creatinine, age and sex; shows roughly what percentage the kidneys are working.",
+    "تحديد مرحلة مرض الكلى المزمن، وضبط جرعات الأدوية، وقبل الصبغة.", "Stages chronic kidney disease, adjusts medicine doses, and before contrast scans."),
+  kd("bunratio", "Urea/Creat ratio", "نسبة اليوريا للكرياتينين", "Urea-to-creatinine ratio", ["نسبة اليوريا", "جفاف"],
+    "نسبة محسوبة بين اليوريا والكرياتينين.", "A ratio calculated from urea and creatinine.",
+    "التفرقة بين الجفاف أو النزيف المعوي وبين مرض الكلى نفسه.", "Tells dehydration or gut bleeding apart from kidney disease itself."),
+  kd("aniongap", "Anion gap", "الفجوة الأيونية (Anion gap)", "Anion gap", ["أنيون جاب", "حموضة الدم"],
+    "بتتحسب من الصوديوم والكلوريد والبيكربونات.", "Calculated from sodium, chloride and bicarbonate.",
+    "معرفة سبب حموضة الدم: سكر، أو فشل كلوي، أو تسمم.", "Finds the cause of acid in the blood: diabetes, kidney failure or poisoning."),
+  kd("fena", "FENa", "نسبة إخراج الصوديوم (FENa)", "Fractional excretion of sodium", ["FENa", "فشل كلوي حاد"],
+    "بتتحسب من صوديوم وكرياتينين الدم والبول في نفس الوقت.", "Calculated from blood and urine sodium and creatinine taken together.",
+    "الفشل الكلوي الحاد: هل السبب جفاف ولا مشكلة في الكلى نفسها.", "Acute kidney injury: is it dehydration or damage to the kidney itself.",
+    "special", "urine", { ar: "عينة دم وعينة بول في نفس الوقت، وقبل أدوية إدرار البول لو أمكن.", en: "A blood and a urine sample at the same time, before diuretics if possible." }),
+
+  /* blood gas */
+  kd("abg", "Blood gases", "غازات الدم (Blood gases)", "Blood gases & pH", ["غازات الدم", "ABG", "VBG", "حموضة الدم"],
+    "يقيس حموضة الدم والأكسجين وثاني أكسيد الكربون والبيكربونات.", "Measures blood acidity, oxygen, carbon dioxide and bicarbonate.",
+    "ضيق التنفس الشديد، والغيبوبة السكرية، والفشل الكلوي، ومرضى الصدر.", "Severe breathlessness, diabetic coma, kidney failure and lung disease.",
+    "special", "heparin", { ar: "سرنجة خاصة فيها هيبارين، والعينة لازم تتحلل خلال ١٥–٣٠ دقيقة.", en: "A special heparinised syringe; the sample must be tested within 15–30 minutes." }),
+
+  /* markers */
+  kd("ngal", "NGAL", "NGAL (إصابة الكلى الحادة)", "NGAL (acute kidney injury)", ["NGAL", "فشل كلوي حاد"],
+    "بروتين بيعلى بدري جداً لما الكلى تتعب فجأة، قبل الكرياتينين.", "A protein that rises very early in sudden kidney injury, before creatinine.",
+    "بعد العمليات الكبيرة والصبغة والتسمم.", "After major surgery, contrast scans and poisoning.",
+    "none", "urine", REF_ONLY),
+  kd("ualb24", "24-h microalbumin", "الزلال الدقيق في بول ٢٤ ساعة", "24-hour urine microalbumin", ["زلال ٢٤ ساعة", "ميكروألبيومين"],
+    "يقيس الزلال اللي بينزل في البول في يوم كامل.", "Measures albumin passed in urine over a whole day.",
+    "الكشف المبكر عن تأثير السكر والضغط على الكلى.", "Early signs of diabetes or blood pressure affecting the kidneys.",
+    "special", "urine", URINE24),
+  kd("uprotelec", "Urine protein electrophoresis", "الفصل الكهربي لبروتينات البول", "Urine protein electrophoresis", ["فصل بروتين البول", "زلال"],
+    "يفصل بروتينات البول عشان نعرف مصدرها.", "Separates urine proteins to find where they come from.",
+    "زلال في البول مش معروف سببه، ومع تحليل بنس جونز.", "Protein in the urine of unknown cause, and with a Bence Jones test.",
+    "special", "urine", URINE24)
+);
+
