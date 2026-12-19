@@ -997,7 +997,10 @@
       add.oninput = function () {
         var q = norm(add.value); list.innerHTML = "";
         if (!q) { list.hidden = true; return; }
-        ANALYTES.filter(function (a) { return a.active && !shown[a.id] && q.split(" ").every(function (w) { return a._n.indexOf(w) > -1; }); }).slice(0, 8).forEach(function (a) {
+        ANALYTES.filter(function (a) { return a.active && !shown[a.id] && q.split(" ").every(function (w) { return a._n.indexOf(w) > -1; }); })
+          .map(function (a) { var c = norm(a.code); return { a: a, r: c === q ? 0 : c.indexOf(q) === 0 ? 1 : 2 }; })
+          .sort(function (x, y) { return x.r - y.r || (x.a.sort_order || 0) - (y.a.sort_order || 0); })
+          .map(function (x) { return x.a; }).slice(0, 8).forEach(function (a) {
           list.appendChild(h("li", { onmousedown: function (e) {
             e.preventDefault();
             var empty = tb.querySelector(".vempty"); if (empty) empty.remove();

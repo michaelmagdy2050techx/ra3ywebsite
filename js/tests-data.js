@@ -1561,3 +1561,48 @@ window.TESTS.push(
     "لما T4 الكلي والحر مش متوافقين.", "When total and free T4 don't agree.")
 );
 
+/* ---------- heart & muscle (full list) ---------- */
+function cm(id, code, ar, en, aka, aboutAr, aboutEn, whyAr, whyEn, extra) {
+  var t = { id: id, code: code, cat: "cardiac", fast: "none", sample: "serum", ar: ar, en: en, aka: aka,
+    about: { ar: aboutAr, en: aboutEn }, why: { ar: whyAr, en: whyEn } };
+  if (extra) for (var k in extra) t[k] = extra[k];
+  return t;
+}
+var CHEST_PAIN = {
+  ar: "لو عندك وجع صدر دلوقتي، روح الطوارئ على طول قبل أي تحليل.",
+  en: "If you have chest pain now, go to the emergency department first."
+};
+window.TESTS.push(
+  cm("cardpanel", "Cardiac enzymes", "إنزيمات القلب الكاملة", "Cardiac enzymes panel", ["إنزيمات القلب", "جلطة القلب", "Cardiac profile"],
+    "تشمل التروبونين وCK-MB وCPK وLDH.", "Includes troponin, CK-MB, CK and LDH.",
+    "تقييم إصابة عضلة القلب مع وجع الصدر.", "Assesses heart muscle injury with chest pain.", { prep: CHEST_PAIN }),
+  cm("hstnt", "hs-Troponin T", "تروبونين T عالي الحساسية", "High-sensitivity troponin T", ["تروبونين", "جلطة القلب", "hsTnT"],
+    "بيكشف كميات صغيرة جداً من التروبونين بدري.", "Detects very small amounts of troponin early.",
+    "تشخيص أو استبعاد جلطة القلب بسرعة، وغالباً بيتكرر بعد ساعة أو تلاتة.", "Rapidly diagnoses or rules out a heart attack, usually repeated after 1–3 hours.",
+    { prep: CHEST_PAIN }),
+  cm("bnp32", "BNP", "هرمون ضعف القلب BNP", "B-type natriuretic peptide", ["BNP", "ضعف عضلة القلب", "هبوط القلب"],
+    "هرمون بيفرزه القلب لما يكون مجهد، وشبه NT-proBNP.", "A hormone the heart releases under strain, similar to NT-proBNP.",
+    "تشخيص ومتابعة ضعف عضلة القلب وضيق النفس.", "Diagnoses and follows heart failure and breathlessness.",
+    { sample: "edta" }),
+  cm("cardrisk", "Cardiac risk profile", "تقييم خطر القلب", "Cardiac risk profile", ["خطر القلب", "شرايين", "Heart check"],
+    "يشمل صورة الدهون وCRP عالي الحساسية وLp(a) والهوموسيستين.", "Includes the lipid profile, hs-CRP, Lp(a) and homocysteine.",
+    "تقييم شامل لخطر أمراض القلب والشرايين، خصوصاً مع تاريخ عائلي.", "A full assessment of heart and artery risk, especially with a family history.",
+    { fast: "f8_12", prep: { ar: "صيام ٩–١٢ ساعة، ومن غير أكل دسم اليوم اللي قبلها.", en: "Fast 9–12 hours, with no fatty food the day before." } }),
+  cm("aldolase", "Aldolase", "الألدولاز", "Aldolase", ["الدولاز", "التهاب العضلات"],
+    "إنزيم موجود في العضلات.", "An enzyme found in muscle.",
+    "تقييم أمراض والتهابات العضلات مع CPK.", "Assesses muscle disease and inflammation alongside CK.",
+    { fast: "f8", prep: { ar: "صيام ٨ ساعات، ومن غير تمارين عنيفة قبلها بيومين.", en: "Fast for 8 hours, with no hard exercise for two days before." } }),
+  cm("achr", "Anti-AChR", "أجسام مستقبلات الأسيتيل كولين", "Acetylcholine receptor antibodies", ["الوهن العضلي", "Myasthenia", "ارتخاء الجفن"],
+    "أجسام مناعية بتمنع الإشارة من العصب للعضلة.", "Antibodies that block signals from nerve to muscle.",
+    "تشخيص الوهن العضلي (ضعف بيزيد مع المجهود وارتخاء الجفن والرؤية المزدوجة).", "Diagnoses myasthenia gravis (weakness that worsens with use, droopy eyelids, double vision).",
+    { prep: { ar: "ممكن يتبعت لمعمل مرجعي.", en: "It may be sent to a reference lab." } }),
+  cm("myositis", "Myositis antibodies (Jo-1)", "أجسام التهاب العضلات (Jo-1)", "Myositis antibodies (Jo-1 panel)", ["التهاب العضلات", "Jo-1", "Polymyositis"],
+    "أجسام مناعية مرتبطة بالتهاب العضلات المناعي.", "Antibodies linked to autoimmune muscle inflammation.",
+    "ضعف العضلات مع ارتفاع CPK، وأحياناً مع مشاكل في الرئة أو الجلد.", "Muscle weakness with raised CK, sometimes with lung or skin problems.",
+    { prep: { ar: "ممكن يتبعت لمعمل مرجعي.", en: "It may be sent to a reference lab." } }),
+  cm("umyo", "Urine myoglobin", "الميوجلوبين في البول", "Urine myoglobin", ["بول غامق", "تكسير العضلات", "Rhabdomyolysis"],
+    "يكشف بروتين العضلات في البول لما العضلات تتكسر بشدة.", "Detects muscle protein in urine after severe muscle breakdown.",
+    "بول غامق بعد مجهود عنيف أو إصابة أو بعض الأدوية، لحماية الكلى.", "Dark urine after hard exercise, injury or some medicines, to protect the kidneys.",
+    { sample: "urine", prep: { ar: "عينة بول طازة توصل على طول.", en: "A fresh urine sample, brought straight away." } })
+);
+
