@@ -493,11 +493,17 @@
       h("td", null, o.doctors ? o.doctors.name : h("span", { class: "muted" }, "—")),
       h("td", null, money(o.net), rest > 0 ? h("small", { class: "due" }, "باقي " + money(rest)) : null),
       h("td", null, h("span", { class: "badge badge--" + o.status }, STATUS_AR[o.status]),
-        o.status === "released" && o.result_expires_at ? h("small", null, "متاحة لحد " + fmtDate(o.result_expires_at)) : null),
+        o.status === "released" && o.result_expires_at ? h("small", null, "متاحة لحد " + fmtDate(o.result_expires_at)) : null,
+        o.status === "released" && rest > 0 ? h("small", { class: "due" }, "مقفولة للمريض لحد ما يدفع الباقي") : null),
       h("td", null, acts));
   }
 
   function resultWa(o) {
+    var rest = Number(o.net) - Number(o.paid);
+    if (rest > 0) return waTo(o.patients.phone,
+      "أهلاً " + o.patients.full_name.split(" ")[0] + "، نتيجة تحاليلك في معمل الراعي الصالح جاهزة ✅\n" +
+      "فيه مبلغ متبقي " + money(rest) + "، ادفعه في المعمل وبعدها النتيجة هتفتح معاك على طول من هنا: " + siteUrl("result.html?code=" + o.code) + "\n" +
+      "اكتب آخر ٤ أرقام من موبايلك. لو عندك أي سؤال، ابعتلنا هنا.");
     return waTo(o.patients.phone,
       "أهلاً " + o.patients.full_name.split(" ")[0] + "، نتيجة تحاليلك في معمل الراعي الصالح جاهزة ✅\n" +
       "افتحها من هنا: " + siteUrl("result.html?code=" + o.code) + "\n" +
@@ -539,7 +545,8 @@
     sb.from("orders").update({ status: "released" }).eq("id", o.id).select(ORDER_SELECT).single().then(function (r) {
       busy(btn, false);
       if (r.error) { toast(errText(r.error), true); return; }
-      toast("اتعتمدت. اضغط «ابعت للمريض» عشان تبعتله اللينك على واتساب.");
+      var due = Number(r.data.net) - Number(r.data.paid);
+      toast(due > 0 ? "اتعتمدت، بس فيه باقي " + money(due) + ": المريض مش هيقدر يفتح النتيجة لحد ما يدفعه." : "اتعتمدت. اضغط «ابعت للمريض» عشان تبعتله اللينك على واتساب.");
       var row = btn.closest("tr"); row.replaceWith(orderRow(r.data));
     });
   }

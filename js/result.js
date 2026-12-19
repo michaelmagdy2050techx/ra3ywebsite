@@ -20,6 +20,7 @@
       okUntil: "متاحة أونلاين لحد {date}.",
       not_ready: "نتيجتك لسه بتتجهز. هنبعتلك رسالة على واتساب أول ما تخلص.",
       expired: "مدة النتيجة أونلاين خلصت. كلمنا على واتساب ونبعتهالك تاني.",
+      unpaid: "نتيجتك جاهزة، بس فيه مبلغ متبقي {due} جنيه. ادفعه في المعمل، وبعدها تقدر تفتح النتيجة من هنا على طول.",
       ask: "أهلاً، عايز حد يشرحلي نتيجتي. الكود: {code}",
       wait: "لحظة…"
     },
@@ -35,6 +36,7 @@
       okUntil: "Available online until {date}.",
       not_ready: "Your result isn't ready yet. We'll message you on WhatsApp as soon as it is.",
       expired: "Your result is no longer available online. Message us on WhatsApp and we'll resend it.",
+      unpaid: "Your result is ready, but there is a remaining balance of EGP {due}. Pay it at the lab and you can open your result here straight away.",
       ask: "Hi, could someone explain my result? Code: {code}",
       wait: "One moment…"
     }
@@ -87,7 +89,7 @@
     var j = lastData; if (!j) return;
     var lang = site.lang();
     document.getElementById("rxHello").textContent = s("hello", { name: j.name || "" }).trim();
-    var msg = s(j.status === "ok" ? "ok" : j.status);
+    var msg = j.status === "unpaid" ? s("unpaid", { due: site.num(j.due, lang) }) : s(j.status === "ok" ? "ok" : j.status);
     if (j.status === "ok" && j.expiresAt) {
       msg += " " + s("okUntil", { date: new Date(j.expiresAt).toLocaleDateString(lang === "ar" ? "ar-EG" : "en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Cairo" }) });
     }

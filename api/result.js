@@ -30,6 +30,8 @@ module.exports = async function handler(req, res) {
   if (row.status === "not_found") return send(res, 404, { error: "not_found" });
   if (row.status === "not_ready") return send(res, 200, { status: "not_ready", name: row.patient_name });
   if (row.status === "expired") return send(res, 200, { status: "expired", name: row.patient_name });
+  if (row.status === "unpaid") return send(res, 200, { status: "unpaid", name: row.patient_name, due: Number(row.due) });
+  if (row.status !== "ok" || !row.result_path) return send(res, 502, { error: "server" });
 
   const path = String(row.result_path).split("/").map(encodeURIComponent).join("/");
   const s = await sb("/storage/v1/object/sign/results/" + path, {
