@@ -53,6 +53,7 @@ window.TEST_SAMPLES = {
   sputum:   { cap: "#A3B18A",         ar: "بلغم في كوب معقم",                    en: "Sputum in a sterile cup" },
   fluid:    { cap: "#5DA9B5",         ar: "سائل في أنبوبة معقمة",                en: "Fluid in a sterile tube" },
   scraping: { cap: "#B8A07E",         ar: "قشور جلد أو ضوافر أو شعر",            en: "Skin, nail or hair scrapings" },
+  saliva:   { cap: "#C9C3B6",         ar: "لعاب في أنبوبة خاصة",                 en: "Saliva in a special tube" },
   stone:    { cap: "#8B7D6B",         ar: "الحصوة نفسها في علبة نظيفة ناشفة",   en: "The stone itself in a clean dry container" },
   heparin:  { cap: "var(--green)",    ar: "دم – أنبوبة هيبارين (غطاء أخضر)",   en: "Blood – heparin tube (green cap)" },
   qft:      { cap: "#7A8B99",         ar: "دم – أنابيب الكوانتيفيرون الخاصة",  en: "Blood – special QuantiFERON tubes" }
@@ -1447,5 +1448,86 @@ window.TESTS.push(
     "بيفصل أنواع الدهون في الدم ويحدد النمط.", "Separates blood fats into types and finds the pattern.",
     "الدهون العالية جداً أو الوراثية، وتحديد نوعها.", "Very high or inherited lipid disorders, to find their type.",
     { fast: "f8_12", prep: { ar: "صيام ١٢ ساعة، ومن غير أكل دسم اليوم اللي قبلها. ممكن يتبعت لمعمل مرجعي.", en: "Fast 12 hours, with no fatty food the day before. It may be sent to a reference lab." } })
+);
+
+/* ---------- hormones & fertility (full list) ---------- */
+function hf(id, code, ar, en, aka, aboutAr, aboutEn, whyAr, whyEn, extra) {
+  var t = { id: id, code: code, cat: "hormones", fast: "none", sample: "serum", ar: ar, en: en, aka: aka,
+    about: { ar: aboutAr, en: aboutEn }, why: { ar: whyAr, en: whyEn } };
+  if (extra) for (var k in extra) t[k] = extra[k];
+  return t;
+}
+var PRENATAL = {
+  ar: "النتيجة بتطلع نسبة خطورة، ومش تشخيص. محتاجين عمر الحمل بالظبط من السونار، ووزنك، وتاريخ ميلادك.",
+  en: "The result is a risk estimate, not a diagnosis. We need the exact gestational age from the scan, your weight and your date of birth."
+};
+var GENETIC = {
+  ar: "تحليل جيني بيتعمل مرة واحدة، وبيتبعت لمعمل مرجعي والنتيجة بتاخد أسابيع.",
+  en: "A one-off genetic test, sent to a reference lab; results take weeks."
+};
+window.TESTS.push(
+  /* panels */
+  hf("femprof", "Female hormone profile", "صورة هرمونات السيدات", "Female hormone profile", ["هرمونات", "تأخر الحمل", "تكيس", "خصوبة"],
+    "تشمل FSH وLH والإستراديول والبرولاكتين وTSH.", "Includes FSH, LH, oestradiol, prolactin and TSH.",
+    "تأخر الحمل، واضطراب الدورة، وتكيس المبايض.", "Infertility, irregular periods and PCOS.", { prep: CYCLE_DAY }),
+  hf("maleprof", "Male hormone profile", "صورة هرمونات الرجال", "Male hormone profile", ["هرمونات", "خصوبة الرجال", "ضعف"],
+    "تشمل التستوستيرون وFSH وLH والبرولاكتين.", "Includes testosterone, FSH, LH and prolactin.",
+    "تأخر الإنجاب وضعف السائل المنوي وضعف الرغبة.", "Male infertility, poor semen results and low libido.",
+    { prep: { ar: "الأفضل الصبح قبل الساعة ١٠.", en: "Best in the morning before 10 am." } }),
+
+  /* fertility */
+  hf("inhibinb", "Inhibin B", "الإنهيبين ب", "Inhibin B", ["انهيبين", "مخزون المبيض", "خصوبة الرجال"],
+    "هرمون من المبيض والخصية بيعكس نشاطهم.", "A hormone from the ovaries and testes that reflects their activity.",
+    "تقييم مخزون المبيض، وإنتاج الحيوانات المنوية عند الرجال.", "Assesses ovarian reserve and sperm production in men.", { prep: CYCLE_DAY }),
+  hf("macroprl", "Macroprolactin", "الماكروبرولاكتين", "Macroprolactin", ["برولاكتين", "هرمون الحليب"],
+    "بيوضح لو ارتفاع هرمون الحليب حقيقي ولا من شكل كبير غير نشط.", "Shows whether a high prolactin is real or due to a large inactive form.",
+    "لما البرولاكتين يطلع عالي من غير أعراض.", "When prolactin is high without symptoms.",
+    { prep: { ar: "الصبح بعد ما تصحى بساعتين وانت مرتاح، ومن غير مجهود أو ضغط نفسي قبلها.", en: "In the morning, about two hours after waking, rested and without exertion or stress beforehand." } }),
+  hf("dht", "DHT", "داي هيدروتستوستيرون", "Dihydrotestosterone", ["DHT", "تساقط الشعر", "بروستاتا"],
+    "الشكل الأقوى من هرمون الذكورة.", "The most potent form of testosterone.",
+    "تساقط الشعر الوراثي، وزيادة الشعر عند السيدات، وتضخم البروستاتا.", "Male-pattern hair loss, excess hair in women and prostate enlargement."),
+  hf("asa", "Anti-sperm antibodies", "الأجسام المضادة للحيوانات المنوية", "Anti-sperm antibodies", ["مناعة ضد الحيوانات المنوية", "MAR test", "تأخر الإنجاب"],
+    "أجسام مناعية بتلزق في الحيوانات المنوية وبتقلل حركتها.", "Antibodies that coat sperm and reduce their movement.",
+    "تأخر الإنجاب غير المفسر، أو تكتل الحيوانات المنوية في التحليل.", "Unexplained infertility, or sperm clumping on analysis.",
+    { fast: "special", sample: "semen", prep: { ar: "عينة سائل منوي بنفس تعليمات تحليل السائل المنوي (امتناع ٢–٥ أيام).", en: "A semen sample, collected as for a semen analysis (2–5 days' abstinence)." } }),
+  hf("dfi", "Sperm DNA fragmentation", "تكسير الحمض النووي للحيوانات المنوية", "Sperm DNA fragmentation (DFI)", ["DFI", "تكسير DNA", "تكرار الإجهاض", "حقن مجهري"],
+    "يقيس نسبة الحيوانات المنوية اللي مادتها الوراثية متكسرة.", "Measures the share of sperm with damaged DNA.",
+    "تأخر الإنجاب غير المفسر، وفشل الحقن المجهري، وتكرار الإجهاض.", "Unexplained infertility, failed IVF and recurrent miscarriage.",
+    { fast: "special", sample: "semen", prep: { ar: "امتناع ٢–٥ أيام، والعينة في كوب معقم وتوصل خلال ساعة. ممكن يتبعت لمعمل مرجعي.", en: "Abstain 2–5 days, collect in a sterile cup and bring it within an hour. It may be sent to a reference lab." } }),
+  hf("karyotype", "Karyotype", "تحليل الكروموسومات", "Chromosome analysis (karyotype)", ["كروموسومات", "كاريوتايب", "تكرار الإجهاض", "داون"],
+    "فحص عدد وشكل الكروموسومات.", "Examines the number and shape of the chromosomes.",
+    "تكرار الإجهاض، وتأخر الإنجاب، وبعض المشاكل الخلقية.", "Recurrent miscarriage, infertility and some birth conditions.",
+    { fast: "special", sample: "heparin", prep: GENETIC }),
+  hf("yqdel", "Y microdeletion", "نقص كروموسوم Y", "Y-chromosome microdeletion", ["كروموسوم Y", "انعدام الحيوانات المنوية", "AZF"],
+    "يدور على أجزاء ناقصة في كروموسوم Y مسئولة عن تكوين الحيوانات المنوية.", "Looks for missing parts of the Y chromosome needed to make sperm.",
+    "انعدام أو قلة الحيوانات المنوية الشديدة قبل الحقن المجهري.", "Absent or very low sperm counts before IVF.",
+    { fast: "special", sample: "edta", prep: GENETIC }),
+
+  /* pregnancy screening */
+  hf("doublemarker", "Double marker", "الدبل ماركر (الثلث الأول)", "First-trimester screening (double marker)", ["دبل ماركر", "PAPP-A", "داون", "حمل"],
+    "يقيس PAPP-A وهرمون الحمل الحر، ويتحسب مع السونار.", "Measures PAPP-A and free β-hCG, combined with the scan.",
+    "تقدير خطورة متلازمة داون وبعض مشاكل الكروموسومات بين الأسبوع ١١ و١٤.", "Estimates the risk of Down syndrome and some chromosome problems at 11–14 weeks.",
+    { prep: PRENATAL }),
+  hf("quadmarker", "Triple / Quad test", "التريبل والكواد ماركر (الثلث الثاني)", "Second-trimester triple/quad test", ["تريبل ماركر", "كواد", "داون", "حمل"],
+    "يقيس AFP وهرمون الحمل والإستريول (والإنهيبين أ في الكواد).", "Measures AFP, hCG and oestriol (plus inhibin A in the quad test).",
+    "تقدير خطورة متلازمة داون وعيوب العمود الفقري بين الأسبوع ١٥ و٢٠.", "Estimates the risk of Down syndrome and spinal defects at 15–20 weeks.",
+    { prep: PRENATAL }),
+  hf("nipt", "NIPT", "تحليل الجنين من دم الأم (NIPT)", "Non-invasive prenatal test (NIPT)", ["NIPT", "DNA الجنين", "داون", "نوع الجنين"],
+    "يحلل الحمض النووي للجنين الموجود في دم الأم.", "Analyses the baby's DNA found in the mother's blood.",
+    "أدق فحص لخطورة داون من غير ما نلمس الجنين، من الأسبوع العاشر.", "The most accurate non-invasive Down syndrome screen, from 10 weeks.",
+    { fast: "special", sample: "edta", prep: { ar: "من الأسبوع ١٠. بيتسحب في أنابيب خاصة وبيتبعت لمعمل مرجعي. اتصلي بالمعمل قبلها.", en: "From 10 weeks. Drawn into special tubes and sent to a reference lab. Call the lab first." } }),
+
+  /* adrenal & pituitary function */
+  hf("dst", "Dexamethasone suppression", "اختبار كبت الديكساميثازون", "Overnight dexamethasone suppression test", ["كوشينج", "ديكساميثازون", "كورتيزول"],
+    "تاخد قرص ديكساميثازون بالليل ونقيس الكورتيزول الصبح.", "You take a dexamethasone tablet at night and cortisol is measured next morning.",
+    "تشخيص زيادة الكورتيزول (كوشينج).", "Diagnoses high cortisol (Cushing's syndrome).",
+    { fast: "special", prep: { ar: "خد القرص اللي المعمل أو الدكتور هيديهولك الساعة ١١ بالليل، وتعالى الساعة ٨ الصبح.", en: "Take the tablet the lab or your doctor gives you at 11 pm, and come at 8 am." } }),
+  hf("salcort", "Salivary cortisol", "الكورتيزول في اللعاب (بالليل)", "Late-night salivary cortisol", ["كورتيزول اللعاب", "كوشينج"],
+    "يقيس الكورتيزول في اللعاب آخر الليل، وده المفروض يكون أقل وقت.", "Measures cortisol in saliva late at night, when it should be lowest.",
+    "فحص سهل لزيادة الكورتيزول (كوشينج).", "An easy test for high cortisol (Cushing's syndrome).",
+    { fast: "special", sample: "saliva", prep: { ar: "بين ١١ و١٢ بالليل في البيت بالأنبوبة الخاصة. ماتاكلش ولا تشرب ولا تغسل سنانك قبلها بنص ساعة.", en: "Between 11 pm and midnight at home with the special tube. No food, drink or tooth brushing for 30 minutes before." } }),
+  hf("copeptin", "Copeptin", "الكوبيبتين (هرمون ADH)", "Copeptin (ADH marker)", ["ADH", "الهرمون المانع لإدرار البول", "سكر كاذب"],
+    "بيعكس مستوى الهرمون المانع لإدرار البول.", "Reflects the level of antidiuretic hormone.",
+    "العطش والتبول الكتير (السكر الكاذب) ونقص الصوديوم.", "Excess thirst and urination (diabetes insipidus) and low sodium.")
 );
 
