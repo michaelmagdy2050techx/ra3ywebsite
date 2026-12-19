@@ -169,7 +169,7 @@
       $("#meName").textContent = me.full_name;
       $("#meRole").textContent = ROLE_AR[me.role];
       document.body.dataset.role = me.role;
-      loadDoctors().then(function () { go(location.hash.slice(1) || "new"); });
+      loadDoctors().then(function () { go(location.hash.slice(1) || "new"); checkBackup(); });
     });
   }
 
@@ -179,7 +179,7 @@
   });
 
   /* ---------------- navigation ---------------- */
-  var VIEWS = { new: initNew, orders: loadOrders, doctors: renderDoctors, report: loadReport, staff: loadStaff, me: function () {} };
+  var VIEWS = { new: initNew, orders: loadOrders, doctors: renderDoctors, report: loadReport, staff: loadStaff, me: initMe };
   function go(view) {
     if (!VIEWS[view]) view = "new";
     var btn = $('.tabs [data-view="' + view + '"]');
@@ -837,6 +837,117 @@
         });
       }).then(function () { toast("اتحفظ."); loadStaff(); });
     });
+  }
+
+  /* ================= BACKUP (admin) ================= */
+  var BACKUP_DAYS = 7;
+  function lastBackup() {
+    return sb.from("audit_log").select("at").eq("action", "backup.export").order("at", { ascending: false }).limit(1)
+      .then(function (r) { return r.data && r.data[0] ? new Date(r.data[0].at) : null; });
+  }
+  function daysSince(d) { return Math.floor((Date.now() - d.getTime()) / 86400000); }
+  function checkBackup() {
+    if (!isAdmin()) return;
+    Promise.all([lastBackup(), sb.from("orders").select("id", { count: "exact", head: true })]).then(function (x) {
+      var last = x[0], count = x[1].count || 0;
+      if (!count || (last && daysSince(last) < BACKUP_DAYS)) return;
+      $("#backupNagText").textContent = last
+        ? "آخر نسخة احتياطية كانت من " + daysSince(last) + " يوم. نزّل نسخة جديدة واحفظها."
+        : "لسه ما نزلتش أي نسخة احتياطية من بيانات المعمل.";
+      $("#backupNag").hidden = false;
+    });
+  }
+  $("#backupNagClose").addEventListener("click", function () { $("#backupNag").hidden = true; });
+  $("#backupNag [data-view]").addEventListener("click", function () { $("#backupNag").hidden = true; });
+
+  function showLast() {
+    lastBackup().then(function (d) {
+      $("#backupLast").textContent = d ? "آخر نسخة: " + fmtDate(d.toISOString(), true) + " (من " + daysSince(d) + " يوم)" : "لسه ما نزلتش أي نسخة.";
+    });
+  }
+  var meInit = false;
+  function initMe() {
+    if (!isAdmin()) return;
+    showLast();
+    if (meInit) return; meInit = true;
+    $("#backupBtn").addEventListener("click", makeBackup);
+  }
+
+  // Supabase returns at most 1000 rows per request, so page through everything.
+  function fetchAll(table, select, order) {
+    var all = [], size = 1000;
+    function page(from) {
+      return sb.from(table).select(select).order(order || "id").range(from, from + size - 1).then(function (r) {
+        if (r.error) throw r.error;
+        all = all.concat(r.data);
+        return r.data.length === size ? page(from + size) : all;
+      });
+    }
+    return page(0);
+  }
+
+  function makeBackup() {
+    var btn = $("#backupBtn"), err = $("#backupError"); err.hidden = true; busy(btn, true);
+    var label = btn.textContent; btn.textContent = "بيتجهز…";
+    Promise.all([
+      fetchAll("orders", "id,code,status,total,discount,net,paid,notes,created_at,released_at,result_expires_at,created_by,patients(full_name,phone),doctors(name)", "created_at"),
+      fetchAll("order_tests", "id,name,price,test_key,orders(code,created_at)", "id"),
+      fetchAll("patients", "id,full_name,phone,sex,birth_year,created_at", "created_at"),
+      fetchAll("doctors", "id,name,specialty,phone,clinic,notes,active,created_at", "name"),
+      fetchAll("doctor_rates", "doctor_id,percent,updated_at", "doctor_id"),
+      fetchAll("order_commissions", "order_id,month,base,percent,amount,doctors(name),orders(code,created_at)", "order_id"),
+      fetchAll("commission_payouts", "id,month,amount,note,paid_at,doctors(name)", "month"),
+      fetchAll("staff", "id,full_name,role,job_title_ar,phone,active,show_on_site,created_at", "created_at")
+    ]).then(function (d) {
+      var orders = d[0], tests = d[1], patients = d[2], docs = d[3], rates = d[4], comms = d[5], pays = d[6], staff = d[7];
+      var who = {}; staff.forEach(function (x) { who[x.id] = x.full_name; });
+      var rate = {}; rates.forEach(function (x) { rate[x.doctor_id] = Number(x.percent); });
+      var testsBy = {}; tests.forEach(function (t) { var c = t.orders && t.orders.code; (testsBy[c] = testsBy[c] || []).push(t.name); });
+      var n = function (v) { return v == null ? "" : Number(v); };
+      var day = function (iso) { return iso ? fmtDate(iso, true) : ""; };
+      var month = function (m) { return String(m || "").slice(0, 7); };
+      var sheets = [
+        { name: "معلومات النسخة", rows: [
+          ["البيان", "القيمة"],
+          ["المعمل", "معمل الراعي الصالح للتحاليل الطبية"],
+          ["تاريخ النسخة", fmtDate(new Date().toISOString(), true)],
+          ["نزّلها", me.full_name],
+          ["عدد الزيارات", orders.length],
+          ["عدد المرضى", patients.length],
+          ["عدد الدكاترة", docs.length],
+          ["ملاحظة", "ملفات النتايج PDF مش جوه الملف ده"]
+        ] },
+        { name: "الزيارات", rows: [["الكود", "التاريخ", "المريض", "الموبايل", "الدكتور", "التحاليل", "الإجمالي", "الخصم", "الصافي", "المدفوع", "الباقي", "الحالة", "تاريخ الاعتماد", "متاحة لحد", "سجّلها", "ملاحظات"]]
+          .concat(orders.map(function (o) {
+            return [o.code, day(o.created_at), o.patients && o.patients.full_name, o.patients && o.patients.phone, o.doctors ? o.doctors.name : "",
+              (testsBy[o.code] || []).join("، "), n(o.total), n(o.discount), n(o.net), n(o.paid), Number(o.net) - Number(o.paid),
+              STATUS_AR[o.status] || o.status, day(o.released_at), day(o.result_expires_at), who[o.created_by] || "", o.notes || ""];
+          })) },
+        { name: "تحاليل الزيارات", rows: [["كود الزيارة", "التاريخ", "التحليل", "السعر"]]
+          .concat(tests.map(function (t) { return [t.orders && t.orders.code, day(t.orders && t.orders.created_at), t.name, n(t.price)]; })) },
+        { name: "المرضى", rows: [["الاسم", "الموبايل", "النوع", "سنة الميلاد", "تاريخ التسجيل"]]
+          .concat(patients.map(function (p) { return [p.full_name, p.phone, p.sex === "m" ? "ذكر" : p.sex === "f" ? "أنثى" : "", n(p.birth_year), day(p.created_at)]; })) },
+        { name: "الدكاترة", rows: [["الاسم", "التخصص", "الموبايل", "العيادة", "النسبة الحالية %", "نشط", "ملاحظات"]]
+          .concat(docs.map(function (x) { return [x.name, x.specialty || "", x.phone || "", x.clinic || "", rate[x.id] != null ? rate[x.id] : "", x.active ? "نعم" : "لا", x.notes || ""]; })) },
+        { name: "نسب الدكاترة", rows: [["الشهر", "الدكتور", "كود الزيارة", "تاريخ الزيارة", "الصافي", "النسبة %", "المبلغ"]]
+          .concat(comms.map(function (c) { return [month(c.month), c.doctors && c.doctors.name, c.orders && c.orders.code, day(c.orders && c.orders.created_at), n(c.base), n(c.percent), n(c.amount)]; })) },
+        { name: "مدفوعات الدكاترة", rows: [["الشهر", "الدكتور", "المبلغ", "تاريخ الدفع", "ملاحظة"]]
+          .concat(pays.map(function (x) { return [month(x.month), x.doctors && x.doctors.name, n(x.amount), day(x.paid_at), x.note || ""]; })) },
+        { name: "الموظفين", rows: [["الاسم", "الدور", "الوظيفة", "الموبايل", "نشط", "يظهر في الموقع", "من تاريخ"]]
+          .concat(staff.map(function (x) { return [x.full_name, ROLE_AR[x.role], x.job_title_ar || "", x.phone || "", x.active ? "نعم" : "لا", x.show_on_site ? "نعم" : "لا", day(x.created_at)]; })) }
+      ];
+      var blob = XlsxLite.build(sheets);
+      var stamp = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo" }).format(new Date());
+      var a = h("a", { href: URL.createObjectURL(blob), download: "lab-backup-" + stamp + ".xlsx" });
+      document.body.appendChild(a); a.click(); a.remove();
+      return sb.from("audit_log").insert({ actor: me.id, action: "backup.export", details: { orders: orders.length, patients: patients.length } });
+    }).then(function (r) {
+      busy(btn, false); btn.textContent = label;
+      if (r && r.error) console.warn(r.error);
+      toast("اتنزلت النسخة. احفظها في مكان آمن.");
+      $("#backupNag").hidden = true;
+      showLast();
+    }, function (e) { busy(btn, false); btn.textContent = label; showErr(err, e); });
   }
 
   /* ================= ME ================= */

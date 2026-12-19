@@ -460,6 +460,8 @@ create policy rates_admin    on public.doctor_rates       for all    to authenti
 create policy comm_admin     on public.order_commissions  for select to authenticated using (public.is_admin());
 create policy payouts_admin  on public.commission_payouts for all    to authenticated using (public.is_admin()) with check (public.is_admin());
 create policy audit_admin    on public.audit_log          for select to authenticated using (public.is_admin());
+create policy audit_backup   on public.audit_log          for insert to authenticated
+  with check (public.is_admin() and action = 'backup.export' and actor = auth.uid());
 
 -- patients, visits, tests: all active staff; deleting is admin only.
 create policy patients_rw     on public.patients for select to authenticated using (public.is_staff());

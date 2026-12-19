@@ -55,6 +55,11 @@
     </header>
 
     <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+    <div class="banner" id="backupNag" hidden>
+      <span id="backupNagText"></span>
+      <button class="btn btn--sm btn--primary" type="button" data-view="me">نزّل نسخة دلوقتي</button>
+      <button class="linkbtn" type="button" id="backupNagClose" aria-label="إخفاء">لاحقاً</button>
+    </div>
 
     <!-- New visit -->
     <section class="view" id="v-new" hidden>
@@ -193,6 +198,14 @@
     <!-- Me -->
     <section class="view" id="v-me" hidden>
       <h1 class="view__title">حسابي</h1>
+      <div class="panel narrow backup" data-role="admin">
+        <h2>نسخة احتياطية</h2>
+        <p>نزّل ملف Excel فيه كل بيانات المعمل: الزيارات، والتحاليل، والمرضى، والدكاترة ونسبهم، والمدفوعات، والموظفين. احفظه على الكمبيوتر أو على فلاشة، ويستحسن مرة كل أسبوع.</p>
+        <p class="backup__last" id="backupLast"></p>
+        <p class="alert" id="backupError" role="alert" hidden></p>
+        <button class="btn btn--primary" type="button" id="backupBtn">تنزيل نسخة احتياطية</button>
+        <p class="hint">ملفات النتايج (PDF) مش جوه الملف ده. فيه بيانات مرضى، فاحفظه في مكان آمن ومتبعتوش لحد.</p>
+      </div>
       <form class="panel narrow" id="pwForm" novalidate>
         <h2>تغيير كلمة السر</h2>
         <label><span>كلمة السر الجديدة (٨ حروف على الأقل)</span><input name="password" type="password" autocomplete="new-password" dir="ltr" minlength="8" required></label>
@@ -236,6 +249,7 @@
   <script src="../js/config.js"></script>
   <script src="../js/tests-data.js"></script>
   <script src="../js/vendor/supabase.js"></script>
+  <script src="../js/xlsx-lite.js"></script>
   <script src="../js/staff.js"></script>
 </body>
 </html>
