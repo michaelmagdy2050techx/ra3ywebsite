@@ -1606,3 +1606,89 @@ window.TESTS.push(
     { sample: "urine", prep: { ar: "عينة بول طازة توصل على طول.", en: "A fresh urine sample, brought straight away." } })
 );
 
+/* ---------- drug levels (full list) ---------- */
+function dl(id, code, ar, en, aka, aboutAr, aboutEn, whyAr, whyEn, prep, extra) {
+  var t = { id: id, code: code, cat: "drugs", fast: "special", sample: "serum", ar: ar, en: en, aka: aka,
+    about: { ar: aboutAr, en: aboutEn }, why: { ar: whyAr, en: whyEn }, prep: prep || DRUG_TROUGH };
+  if (extra) for (var k in extra) t[k] = extra[k];
+  return t;
+}
+var PEAK_TROUGH = {
+  ar: "ممكن يتطلب مستوى قبل الجرعة على طول (أقل مستوى)، أو بعد الجرعة بنص ساعة لساعة (أعلى مستوى). اتأكد من الدكتور أو التمريض أنهي واحد، وقول للمعمل ميعاد الجرعة بالظبط.",
+  en: "Your doctor may want a level just before the dose (trough) or 30–60 minutes after it (peak). Check which, and tell the lab the exact dose time."
+};
+var TRANSPLANT = {
+  ar: "العينة قبل جرعة الصبح على طول (حوالي ١٢ ساعة بعد جرعة بالليل). خد الجرعة بعد السحب.",
+  en: "The sample is taken just before the morning dose (about 12 hours after the evening dose). Take your dose after the sample."
+};
+var REF_LAB = { ar: " ممكن يتبعت لمعمل مرجعي.", en: " It may be sent to a reference lab." };
+function withRef(p) { return { ar: p.ar + REF_LAB.ar, en: p.en + REF_LAB.en }; }
+window.TESTS.push(
+  /* epilepsy & psychiatry */
+  dl("pheno", "Phenobarbital", "مستوى الفينوباربيتال (سومينالتا)", "Phenobarbital level", ["فينوباربيتال", "سومينالتا", "صرع"],
+    "يقيس مستوى دوا الصرع الفينوباربيتال في الدم.", "Measures the epilepsy medicine phenobarbital in the blood.",
+    "ضبط الجرعة، خصوصاً عند الأطفال والمواليد.", "Adjusts the dose, especially in children and newborns."),
+  dl("leve", "Levetiracetam", "مستوى الكيبرا (ليفيتيراسيتام)", "Levetiracetam level", ["كيبرا", "Keppra", "صرع"],
+    "يقيس مستوى دوا الصرع الليفيتيراسيتام.", "Measures the epilepsy medicine levetiracetam.",
+    "التأكد إن الدوا متاخد بانتظام، وفي الحمل وضعف الكلى.", "Checks the medicine is taken regularly, and in pregnancy or kidney disease.",
+    withRef(DRUG_TROUGH)),
+  dl("lamo", "Lamotrigine", "مستوى اللاموتريجين (لاميكتال)", "Lamotrigine level", ["لاميكتال", "Lamictal", "صرع"],
+    "يقيس مستوى دوا الصرع والمزاج اللاموتريجين.", "Measures lamotrigine, used for epilepsy and mood.",
+    "ضبط الجرعة، خصوصاً في الحمل ومع حبوب منع الحمل.", "Adjusts the dose, especially in pregnancy and with the contraceptive pill.",
+    withRef(DRUG_TROUGH)),
+  dl("clozapine", "Clozapine", "مستوى الكلوزابين (ليبونكس)", "Clozapine level", ["ليبونكس", "Leponex", "كلوزابين"],
+    "يقيس مستوى الدوا النفسي الكلوزابين.", "Measures the psychiatric medicine clozapine.",
+    "ضبط الجرعة وتجنب الآثار الجانبية، ومع التدخين أو بطّله لأنه بيغير المستوى.", "Adjusts the dose and avoids side effects, including when starting or stopping smoking.",
+    { ar: "قبل الجرعة الجاية على طول، وحوالي ١٢ ساعة بعد آخر جرعة. قول للمعمل لو بتدخن." + REF_LAB.ar, en: "Just before the next dose, about 12 hours after the last one. Tell the lab if you smoke." + REF_LAB.en }),
+
+  /* respiratory */
+  dl("theo", "Theophylline", "مستوى الثيوفيلين", "Theophylline level", ["ثيوفيلين", "أمينوفيلين", "ربو"],
+    "يقيس مستوى دوا الصدر الثيوفيلين.", "Measures the chest medicine theophylline.",
+    "ضبط الجرعة لأن الفرق بين الجرعة المفيدة والضارة صغير.", "Adjusts the dose, as the gap between helpful and harmful levels is small."),
+
+  /* antibiotics */
+  dl("vanco", "Vancomycin", "مستوى الفانكومايسين", "Vancomycin level", ["فانكومايسين", "Vancomycin", "مضاد حيوي"],
+    "يقيس مستوى المضاد الحيوي الفانكومايسين في الدم.", "Measures the antibiotic vancomycin in the blood.",
+    "ضبط الجرعة وحماية الكلى أثناء العلاج.", "Adjusts the dose and protects the kidneys during treatment.",
+    { ar: "العينة قبل الجرعة الجاية على طول. قول للمعمل ميعاد آخر جرعة.", en: "The sample is taken just before the next dose. Tell the lab when the last dose was." }),
+  dl("genta", "Gentamicin", "مستوى الجنتاميسين", "Gentamicin level", ["جنتاميسين", "Garamycin", "مضاد حيوي"],
+    "يقيس مستوى المضاد الحيوي الجنتاميسين.", "Measures the antibiotic gentamicin.",
+    "ضبط الجرعة وحماية الكلى والسمع.", "Adjusts the dose and protects the kidneys and hearing.", PEAK_TROUGH),
+  dl("amika", "Amikacin", "مستوى الأميكاسين", "Amikacin level", ["أميكاسين", "Amikin", "مضاد حيوي"],
+    "يقيس مستوى المضاد الحيوي الأميكاسين.", "Measures the antibiotic amikacin.",
+    "ضبط الجرعة وحماية الكلى والسمع.", "Adjusts the dose and protects the kidneys and hearing.", PEAK_TROUGH),
+
+  /* transplant & immunosuppressants */
+  dl("tacro", "Tacrolimus", "مستوى التاكروليمس (بروجراف)", "Tacrolimus level", ["بروجراف", "Prograf", "زراعة كلى", "زراعة كبد"],
+    "يقيس مستوى دوا تثبيط المناعة بعد الزراعة.", "Measures the anti-rejection medicine after a transplant.",
+    "منع رفض العضو المزروع وتجنب التسمم.", "Prevents rejection of the transplant and avoids toxicity.",
+    withRef(TRANSPLANT), { sample: "edta" }),
+  dl("cyclo", "Cyclosporine", "مستوى السيكلوسبورين (ساندميون)", "Cyclosporine level", ["سيكلوسبورين", "Sandimmun", "نيورال", "زراعة"],
+    "يقيس مستوى دوا تثبيط المناعة السيكلوسبورين.", "Measures the immunosuppressant cyclosporine.",
+    "بعد الزراعة وفي بعض أمراض المناعة.", "After transplants and in some immune diseases.",
+    withRef(TRANSPLANT), { sample: "edta" }),
+  dl("sirolimus", "Sirolimus / Everolimus", "مستوى السيروليمس والإيفيروليمس", "Sirolimus / everolimus level", ["راباميون", "Rapamune", "سيرتيكان", "Certican"],
+    "يقيس مستوى أدوية تثبيط المناعة دي بعد الزراعة.", "Measures these anti-rejection medicines after a transplant.",
+    "منع الرفض وتجنب الآثار الجانبية.", "Prevents rejection and avoids side effects.",
+    withRef(TRANSPLANT), { sample: "edta" }),
+  dl("mtx", "Methotrexate", "مستوى الميثوتركسات", "Methotrexate level", ["ميثوتركسات", "Methotrexate", "كيماوي"],
+    "يقيس مستوى الميثوتركسات بعد الجرعات العالية.", "Measures methotrexate after high-dose treatment.",
+    "تحديد إمتى يتوقف دوا الحماية (الليكوفورين) وحماية الكلى.", "Decides when rescue treatment (leucovorin) can stop and protects the kidneys.",
+    { ar: "في أوقات محددة بعد الجرعة (٢٤ و٤٨ و٧٢ ساعة) حسب بروتوكول الدكتور." + REF_LAB.ar, en: "At set times after the dose (24, 48 and 72 hours), as your doctor's protocol says." + REF_LAB.en }),
+
+  /* poisoning */
+  dl("paracetamol", "Paracetamol", "مستوى الباراسيتامول في الدم", "Paracetamol (acetaminophen) level", ["باراسيتامول", "بنادول", "تسمم"],
+    "يقيس الباراسيتامول في الدم بعد جرعة زيادة.", "Measures paracetamol in the blood after an overdose.",
+    "تحديد خطورة التسمم وهل محتاج ترياق.", "Decides how serious an overdose is and whether the antidote is needed.",
+    { ar: "حالة طوارئ: روح المستشفى على طول. العينة بعد ٤ ساعات على الأقل من البلع، وقول الوقت بالظبط.", en: "This is an emergency: go to hospital now. The sample is taken at least 4 hours after swallowing; give the exact time." }),
+  dl("salicylate", "Salicylate", "مستوى الأسبرين (ساليسيلات)", "Salicylate (aspirin) level", ["أسبرين", "ساليسيلات", "تسمم"],
+    "يقيس مستوى الأسبرين في الدم.", "Measures aspirin (salicylate) in the blood.",
+    "الجرعة الزيادة أو التسمم، والجرعات العالية في الروماتيزم.", "Overdose or poisoning, and high-dose treatment in rheumatic disease.",
+    { ar: "لو جرعة زيادة، روح الطوارئ على طول. قول للمعمل وقت آخر جرعة.", en: "In an overdose, go to the emergency department now. Tell the lab when the last dose was." }),
+  dl("ethanol", "Blood alcohol", "نسبة الكحول في الدم", "Blood alcohol (ethanol)", ["كحول", "Alcohol", "إيثانول"],
+    "يقيس نسبة الكحول في الدم.", "Measures alcohol in the blood.",
+    "الطوارئ، وطلبات الشغل أو الجهات الرسمية.", "Emergencies, and employer or official requests.",
+    { ar: "تعالى ومعاك بطاقتك. مكان السحب بيتنضف بمطهر من غير كحول. النتيجة سرية.", en: "Bring your ID. The skin is cleaned with an alcohol-free wipe. Results are confidential." },
+    { fast: "none" })
+);
+
