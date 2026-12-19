@@ -178,6 +178,20 @@
   if (mapFrame) mapFrame.src = "https://maps.google.com/maps?q=" + encodeURIComponent(LAB.mapEmbedQuery) + "&z=15&output=embed";
   document.getElementById("year").textContent = new Date().getFullYear();
 
+  // Hidden staff entrance: tap the footer copyright line 5 times quickly.
+  (function () {
+    var y = document.getElementById("year");
+    var line = y && y.parentNode;
+    if (!line) return;
+    var taps = 0, timer = null;
+    line.addEventListener("click", function () {
+      taps++;
+      clearTimeout(timer);
+      timer = setTimeout(function () { taps = 0; }, 1500);
+      if (taps >= 5) { taps = 0; location.href = "staff/"; }
+    });
+  })();
+
   var saved = null;
   try { saved = localStorage.getItem("lab-lang"); } catch (e) {}
   setLang(saved === "en" ? "en" : "ar");
