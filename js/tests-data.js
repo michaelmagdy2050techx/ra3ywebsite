@@ -1929,3 +1929,85 @@ window.TESTS.push(
     "stool", STOOL_SAMPLE)
 );
 
+/* ---------- haematology (full list) ---------- */
+function hm(id, code, ar, en, aka, aboutAr, aboutEn, whyAr, whyEn, sample, prep) {
+  var t = { id: id, code: code, cat: "blood", fast: "none", sample: sample || "edta", ar: ar, en: en, aka: aka,
+    about: { ar: aboutAr, en: aboutEn }, why: { ar: whyAr, en: whyEn } };
+  if (prep) t.prep = prep;
+  if (id === "anemiaprof") t.fast = "f8";
+  return t;
+}
+window.TESTS.push(
+  /* anaemia */
+  hm("anemiaprof", "Anaemia profile", "باقة الأنيميا", "Anaemia profile", ["أنيميا", "فقر دم", "باقة الأنيميا"],
+    "تشمل صورة الدم والخلايا الشبكية والحديد والفيريتين وفيتامين ب١٢ والفوليك.", "Includes CBC, reticulocytes, iron, ferritin, vitamin B12 and folate.",
+    "معرفة نوع الأنيميا وسببها من أول مرة.", "Finds the type and cause of anaemia in one go.",
+    "serum", { ar: "يفضل صيام ٨ ساعات عشان الحديد. وقف أقراص الحديد قبلها بيوم لو دكتورك وافق.", en: "Fasting for 8 hours is preferred for iron. Stop iron tablets the day before if your doctor agrees." }),
+  hm("stfr", "sTfR", "مستقبلات الترانسفيرين الذائبة", "Soluble transferrin receptor", ["sTfR", "نقص الحديد"],
+    "بيزيد لما الجسم محتاج حديد، ومش بيتأثر بالالتهابات زي الفيريتين.", "Rises when the body needs iron, and unlike ferritin isn't affected by inflammation.",
+    "التفرقة بين أنيميا نقص الحديد وأنيميا الأمراض المزمنة.", "Tells iron-deficiency anaemia from anaemia of chronic disease.",
+    "serum", REF_ONLY),
+  hm("thalgene", "Thalassaemia genes", "جينات الثلاسيميا (ألفا وبيتا)", "Thalassaemia gene analysis (alpha & beta)", ["ثلاسيميا", "أنيميا البحر المتوسط", "قبل الجواز"],
+    "يحدد الطفرة الجينية المسببة للثلاسيميا.", "Finds the gene change that causes thalassaemia.",
+    "تأكيد الثلاسيميا أو الحمل بيها، وقبل الجواز لو في تاريخ عائلي.", "Confirms thalassaemia or carrier status, and before marriage with a family history.",
+    "edta", GENETIC),
+  hm("hbh", "HbH bodies", "أجسام الهيموجلوبين H", "HbH inclusion bodies", ["HbH", "ألفا ثلاسيميا"],
+    "صبغة خاصة بتكشف الهيموجلوبين H في كرات الدم.", "A special stain that shows haemoglobin H inside red cells.",
+    "شك في ألفا ثلاسيميا لما الفصل الكهربي يطلع طبيعي.", "Suspected alpha thalassaemia when electrophoresis is normal."),
+  hm("heinz", "Heinz bodies", "أجسام هاينز", "Heinz bodies", ["هاينز", "تكسير دم", "فول"],
+    "صبغة بتكشف الهيموجلوبين المتلف جوه كرات الدم.", "A stain that shows damaged haemoglobin inside red cells.",
+    "تكسير الدم بعد الفول أو بعض الأدوية، مع تحليل G6PD.", "Red-cell breakdown after fava beans or some medicines, with a G6PD test."),
+  hm("pk", "Pyruvate kinase", "إنزيم البيروفيت كاينيز", "Pyruvate kinase enzyme", ["PK", "تكسير دم وراثي"],
+    "إنزيم في كرات الدم الحمرا، ونقصه بيعمل تكسير دم وراثي.", "A red-cell enzyme; a lack of it causes inherited red-cell breakdown.",
+    "أنيميا وصفرا متكررة عند الأطفال وسبب التكسير مش واضح.", "Repeated anaemia and jaundice in children with no clear cause.",
+    "edta", { ar: "مايتعملش بعد نقل دم بأقل من ٣ شهور. ممكن يتبعت لمعمل مرجعي.", en: "Not done within 3 months of a blood transfusion. It may be sent to a reference lab." }),
+  hm("methb", "MetHb", "الميثيموجلوبين", "Methaemoglobin", ["زرقة", "ميثيموجلوبين"],
+    "نوع من الهيموجلوبين مش بيشيل أكسجين.", "A form of haemoglobin that can't carry oxygen.",
+    "زرقة في الشفايف أو الجلد من غير سبب في القلب أو الرئة، أو بعد بعض الأدوية.", "Blue lips or skin with no heart or lung cause, or after some medicines.",
+    "heparin", { ar: "العينة لازم تتحلل بسرعة بعد السحب.", en: "The sample must be tested soon after it is taken." }),
+  hm("coldagg", "Cold agglutinins", "الأجسام الباردة (كولد أجلوتينين)", "Cold agglutinins", ["كولد", "تكسير دم مع البرد"],
+    "أجسام مضادة بتلزق كرات الدم الحمرا في البرد.", "Antibodies that clump red cells in the cold.",
+    "تكسير دم أو زرقة في الصوابع مع البرد، وبعد عدوى الميكوبلازما.", "Red-cell breakdown or blue fingers in the cold, and after Mycoplasma infection.",
+    "serum", { ar: "العينة لازم تفضل دافية (٣٧ درجة) لحد ما توصل المعمل، عشان كده الأفضل تتسحب في المعمل.", en: "The sample must stay warm (37 °C) until tested, so it is best taken at the lab." }),
+  hm("pnh", "PNH (CD55/CD59)", "الهيموجلوبين البولي الليلي PNH", "PNH flow cytometry (CD55/CD59)", ["PNH", "بول غامق الصبح", "فلو"],
+    "فحص بالفلو سيتومتري لمرض نادر بيكسر كرات الدم.", "A flow-cytometry test for a rare disease that breaks down red cells.",
+    "بول غامق الصبح مع أنيميا، أو جلطات في أماكن غريبة.", "Dark morning urine with anaemia, or clots in unusual places.",
+    "edta", REF_ONLY),
+
+  /* blood bank */
+  hm("abotiter", "Anti-A / Anti-B titre", "معيار أجسام فصيلة الدم (Anti-A / Anti-B)", "Anti-A & anti-B titre", ["عدم توافق الفصيلة", "حمل", "صفرا المولود"],
+    "يقيس كمية الأجسام المضادة لفصيلة A أو B في دم الأم.", "Measures antibodies to blood group A or B in the mother's blood.",
+    "الحامل فصيلة O وجوزها A أو B، أو قبل زرع الأعضاء.", "Group O pregnant women whose partner is A or B, or before transplants.",
+    "serum"),
+  hm("abscreen", "Antibody screen", "فحص الأجسام المضادة غير المنتظمة", "Red-cell antibody screen", ["قبل نقل الدم", "Antibody screen"],
+    "يدور على أجسام مضادة لكرات الدم ممكن تعمل مشاكل في نقل الدم أو الحمل.", "Looks for red-cell antibodies that can cause problems with transfusion or pregnancy.",
+    "قبل نقل الدم والعمليات، وفي أول الحمل.", "Before transfusion and surgery, and early in pregnancy.",
+    "edta"),
+  hm("hla", "HLA typing", "أنسجة HLA (توافق الأنسجة)", "HLA tissue typing", ["توافق أنسجة", "زرع كلى", "زرع نخاع"],
+    "يحدد نوع الأنسجة عشان نشوف التوافق بين المتبرع والمريض.", "Finds tissue type to check donor–patient match.",
+    "قبل زرع الكلى أو النخاع أو الكبد.", "Before kidney, marrow or liver transplant.",
+    "edta", GENETIC),
+
+  /* platelets & white cells */
+  hm("platab", "Platelet antibodies", "الأجسام المضادة للصفائح", "Platelet antibodies", ["ITP", "نقص الصفائح"],
+    "يكشف أجسام مضادة بتكسر الصفائح.", "Detects antibodies that destroy platelets.",
+    "نقص الصفائح المناعي ITP.", "Immune low platelets (ITP).",
+    "serum", REF_ONLY),
+  hm("hit", "HIT antibodies", "أجسام الهيبارين (HIT)", "Heparin-induced thrombocytopenia (HIT) antibodies", ["HIT", "هيبارين", "نقص الصفائح"],
+    "يكشف أجسام بتقلل الصفائح بسبب الهيبارين.", "Detects antibodies that lower platelets because of heparin.",
+    "الصفائح بتنزل بعد ٥–١٠ أيام من حقن الهيبارين.", "Platelets falling 5–10 days after starting heparin.",
+    "serum", REF_ONLY),
+  hm("flow", "Flow cytometry", "الفلو سيتومتري (تصنيف اللوكيميا والليمفوما)", "Leukaemia & lymphoma immunophenotyping", ["فلو", "لوكيميا", "سرطان الدم", "ليمفوما"],
+    "يصنف خلايا الدم الغريبة عشان نعرف نوع سرطان الدم بالظبط.", "Classifies abnormal blood cells to find the exact type of leukaemia or lymphoma.",
+    "خلايا غريبة في الشريحة، أو كرات بيضا عالية جداً من غير سبب.", "Abnormal cells on the film, or very high white cells with no clear cause.",
+    "edta", REF_ONLY),
+  hm("bcrabl", "BCR-ABL", "جين BCR-ABL (فيلادلفيا)", "BCR-ABL (Philadelphia) PCR", ["فيلادلفيا", "CML", "لوكيميا مزمنة"],
+    "يكشف ويقيس الجين المسبب لسرطان الدم النخاعي المزمن.", "Detects and measures the gene behind chronic myeloid leukaemia.",
+    "تشخيص CML ومتابعة استجابته للعلاج كل كام شهر.", "Diagnoses CML and follows treatment every few months.",
+    "edta", REF_ONLY),
+  hm("jak2", "JAK2 V617F", "طفرة JAK2", "JAK2 V617F mutation", ["JAK2", "زيادة كرات الدم", "زيادة الصفائح"],
+    "طفرة بتخلي النخاع يعمل كرات حمرا أو صفائح زيادة.", "A mutation that makes the marrow overproduce red cells or platelets.",
+    "هيموجلوبين أو صفائح عالية من غير سبب.", "High haemoglobin or platelets with no clear cause.",
+    "edta", GENETIC)
+);
+
