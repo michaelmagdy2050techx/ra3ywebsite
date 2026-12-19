@@ -2150,3 +2150,64 @@ window.TESTS.push(
     "none", "fluoride", { ar: "هات جهازك والشرايط بتاعته معاك.", en: "Bring your meter and its strips." })
 );
 
+/* ---------- lipids (full list) ---------- */
+function lp(id, code, ar, en, aka, aboutAr, aboutEn, whyAr, whyEn, fast, sample, prep) {
+  var t = { id: id, code: code, cat: "lipids", fast: fast || "none", sample: sample || "serum", ar: ar, en: en, aka: aka,
+    about: { ar: aboutAr, en: aboutEn }, why: { ar: whyAr, en: whyEn } };
+  if (prep) t.prep = prep;
+  return t;
+}
+window.TESTS.push(
+  /* panels */
+  lp("lipidext", "Extended lipid profile", "صورة دهون موسعة", "Extended lipid profile", ["دهون موسعة", "خطورة القلب", "Lp(a) ApoB"],
+    "صورة الدهون الكاملة مع Lp(a) وApoB وCRP عالي الحساسية.", "The full lipid profile with Lp(a), ApoB and high-sensitivity CRP.",
+    "تقييم أدق لخطورة القلب، خصوصاً مع تاريخ عائلي لجلطات القلب في سن صغير.", "A more precise heart-risk check, especially with a family history of early heart attacks.",
+    "f8_12", "serum", FAST_8_12),
+  lp("statinsafe", "Statin safety", "متابعة أدوية الكوليسترول (ستاتين)", "Statin safety check (liver & muscle)", ["ستاتين", "ليبيتور", "كرستور", "وجع عضلات"],
+    "إنزيمات الكبد وإنزيم العضلات CK.", "Liver enzymes and the muscle enzyme CK.",
+    "قبل بدء أدوية الكوليسترول وبعدها بـ٦–١٢ أسبوع، أو لو حصل وجع في العضلات.", "Before starting cholesterol medicine and 6–12 weeks after, or with muscle pain.",
+    "none", "serum", { ar: "مفيش صيام. ابعد عن التمرين العنيف قبلها بيومين عشان مايرفعش إنزيم العضلات.", en: "No fasting. Avoid hard exercise for two days before, as it raises the muscle enzyme." }),
+
+  /* calculated markers */
+  lp("remnant", "Remnant cholesterol", "الكوليسترول المتبقي", "Remnant cholesterol", ["ريمنانت", "دهون ثلاثية عالية"],
+    "الكوليسترول اللي في جزيئات الدهون الثلاثية، وبيتحسب من صورة الدهون.", "Cholesterol carried in triglyceride-rich particles, calculated from the lipid profile.",
+    "خطورة القلب لما الدهون الثلاثية عالية والـ LDL مظبوط.", "Heart risk when triglycerides are high but LDL is on target.",
+    "doctor", "serum"),
+  lp("aip", "AIP", "مؤشر تصلب الشرايين (AIP)", "Atherogenic index of plasma", ["مؤشر التصلب", "TG/HDL"],
+    "نسبة محسوبة من الدهون الثلاثية والكوليسترول النافع.", "A ratio calculated from triglycerides and HDL.",
+    "تقدير خطورة تصلب الشرايين ومقاومة الإنسولين.", "Estimates hardening-of-the-arteries risk and insulin resistance.",
+    "f8_12", "serum", FAST_8_12),
+
+  /* special markers */
+  lp("pcsk9", "PCSK9", "بروتين PCSK9", "PCSK9 level", ["PCSK9", "كوليسترول وراثي"],
+    "بروتين بيتحكم في تنضيف الكوليسترول الضار من الدم.", "A protein that controls how LDL is cleared from the blood.",
+    "الكوليسترول العالي الوراثي، وقبل الحقن الحديثة لعلاج الكوليسترول.", "Inherited high cholesterol, and before newer cholesterol injections.",
+    "f8_12", "serum", REF_ONLY),
+  lp("lppla2", "Lp-PLA2", "إنزيم Lp-PLA2", "Lp-PLA2 activity", ["PLAC", "التهاب الشرايين"],
+    "إنزيم بيدل على الالتهاب جوه جدار الشرايين.", "An enzyme that signals inflammation inside artery walls.",
+    "خطورة الجلطات عند اللي خطورتهم متوسطة.", "Clot risk in people at intermediate risk.",
+    "none", "serum", REF_ONLY),
+  lp("oxldl", "Oxidised LDL", "الكوليسترول المؤكسد", "Oxidised LDL", ["LDL مؤكسد", "أكسدة"],
+    "الكوليسترول الضار بعد ما يتأكسد، وده الأخطر على الشرايين.", "LDL after oxidation, the form most harmful to arteries.",
+    "تقييم إضافي لخطورة القلب.", "An extra heart-risk check.",
+    "f8_12", "serum", REF_ONLY),
+  lp("omega3", "Omega-3 index", "مؤشر أوميجا ٣", "Omega-3 index", ["أوميجا ٣", "زيت السمك"],
+    "نسبة أوميجا ٣ في جدار كرات الدم الحمرا.", "The share of omega-3 fats in red-cell membranes.",
+    "متابعة مكملات زيت السمك وخطورة القلب.", "Follows fish-oil supplements and heart risk.",
+    "none", "edta", REF_ONLY),
+  lp("chylo", "Chylomicron test", "اختبار الكيلوميكرون (التلاجة)", "Chylomicron (refrigeration) test", ["بلازما لبني", "دهون ثلاثية عالية جداً"],
+    "العينة بتتساب في التلاجة ليلة، ولو طلعت طبقة كريمة فوق يبقى في كيلوميكرون.", "The sample stands in the fridge overnight; a creamy top layer shows chylomicrons.",
+    "دهون ثلاثية عالية جداً (فوق ١٠٠٠) أو بلازما شكلها لبني، والتهاب البنكرياس.", "Very high triglycerides (over 1000) or milky plasma, and pancreatitis.",
+    "f8_12", "serum", FAST_8_12),
+
+  /* genetics */
+  lp("apoe", "ApoE genotype", "النوع الجيني ApoE", "ApoE genotype", ["ApoE", "دهون وراثية"],
+    "يحدد نوع جين ApoE اللي بيأثر على الدهون.", "Finds the ApoE gene type, which affects blood fats.",
+    "الكوليسترول والدهون الثلاثية العاليين مع بعض من غير سبب.", "High cholesterol and triglycerides together with no clear cause.",
+    "none", "edta", GENETIC),
+  lp("fhgene", "FH genes", "جينات الكوليسترول العائلي (FH)", "Familial hypercholesterolaemia genes", ["كوليسترول وراثي", "FH", "LDLR"],
+    "يدور على طفرات جينات LDLR وAPOB وPCSK9.", "Looks for changes in the LDLR, APOB and PCSK9 genes.",
+    "LDL فوق ١٩٠، أو جلطات قلب بدري في العيلة، أو أطفال عندهم كوليسترول عالي.", "LDL over 190, early heart attacks in the family, or children with high cholesterol.",
+    "none", "edta", GENETIC)
+);
+
