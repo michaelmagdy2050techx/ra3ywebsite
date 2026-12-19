@@ -1531,3 +1531,33 @@ window.TESTS.push(
     "العطش والتبول الكتير (السكر الكاذب) ونقص الصوديوم.", "Excess thirst and urination (diabetes insipidus) and low sodium.")
 );
 
+/* ---------- thyroid (full list) ---------- */
+function th(id, code, ar, en, aka, aboutAr, aboutEn, whyAr, whyEn, extra) {
+  var t = { id: id, code: code, cat: "thyroid", fast: "none", sample: "serum", ar: ar, en: en, aka: aka,
+    about: { ar: aboutAr, en: aboutEn }, why: { ar: whyAr, en: whyEn }, meds: THYROID_MEDS };
+  if (extra) for (var k in extra) t[k] = extra[k];
+  return t;
+}
+window.TESTS.push(
+  th("thyprof", "Thyroid profile", "وظائف الغدة الدرقية الكاملة", "Thyroid function profile", ["وظائف غدة", "غدة درقية", "TSH T3 T4"],
+    "تشمل TSH وT3 الحر وT4 الحر.", "Includes TSH, free T3 and free T4.",
+    "تشخيص نشاط الغدة الزيادة أو الخمول ومتابعة العلاج.", "Diagnoses an overactive or underactive thyroid and follows treatment."),
+  th("thyantib", "Thyroid antibodies", "أجسام الغدة المناعية (TPO وTg)", "Thyroid antibody panel", ["هاشيموتو", "مناعة الغدة", "TPO", "Tg"],
+    "تشمل Anti-TPO وAnti-Tg مع بعض.", "Includes anti-TPO and anti-Tg together.",
+    "تشخيص التهاب الغدة المناعي، وقبل الحمل وفي تأخر الحمل.", "Diagnoses autoimmune thyroiditis, and is checked before or when trying for pregnancy."),
+  th("ntsh", "Neonatal TSH", "فحص الغدة للمواليد", "Newborn thyroid screening (TSH)", ["كعب الرجل", "قصور الغدة الخلقي", "مواليد"],
+    "يقيس TSH في دم المولود للكشف عن قصور الغدة الخلقي.", "Measures TSH in a newborn's blood to detect congenital hypothyroidism.",
+    "اكتشاف قصور الغدة بدري قبل ما يأثر على نمو الطفل وذكائه.", "Finds an underactive thyroid early, before it affects growth and development.",
+    { sample: "edta", meds: null, prep: { ar: "الأفضل بين اليوم التالت والسابع من الولادة. نقطة دم صغيرة من كعب الرجل.", en: "Best between day 3 and day 7 after birth. A few drops from the heel." } }),
+  th("rt3", "Reverse T3", "هرمون T3 العكسي", "Reverse T3", ["T3 عكسي", "rT3"],
+    "شكل غير نشط من هرمون T3.", "An inactive form of T3.",
+    "بعض حالات المرض الشديد وتفسير نتايج الغدة غير المفهومة.", "Some cases of severe illness and puzzling thyroid results.",
+    { prep: { ar: "ممكن يتبعت لمعمل مرجعي.", en: "It may be sent to a reference lab." } }),
+  th("t3u", "T3 uptake / FTI", "امتصاص T3 ومؤشر الثيروكسين الحر", "T3 uptake & free thyroxine index", ["T3 uptake", "FTI"],
+    "بيقيس البروتينات الحاملة للهرمون، وبيتحسب منه مؤشر الثيروكسين الحر.", "Reflects hormone-carrying proteins and gives the free thyroxine index.",
+    "تفسير T4 الكلي في الحمل وحبوب منع الحمل.", "Interprets total T4 in pregnancy and on the contraceptive pill."),
+  th("tbg", "TBG", "البروتين الحامل لهرمون الغدة TBG", "Thyroxine-binding globulin", ["TBG"],
+    "البروتين الأساسي اللي بيشيل هرمونات الغدة في الدم.", "The main protein that carries thyroid hormones in the blood.",
+    "لما T4 الكلي والحر مش متوافقين.", "When total and free T4 don't agree.")
+);
+
