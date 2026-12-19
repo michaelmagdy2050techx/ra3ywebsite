@@ -1339,3 +1339,61 @@ window.TESTS.push(
     { sample: "edta", prep: { ar: "ماتاكلش سمك أو جمبري قبلها بـ ٣ أيام. ممكن يتبعت لمعمل مرجعي.", en: "No fish or seafood for 3 days before. It may be sent to a reference lab." } })
 );
 
+/* ---------- liver & kidney (full list) ---------- */
+function lk(id, cat, code, ar, en, aka, aboutAr, aboutEn, whyAr, whyEn, extra) {
+  var t = { id: id, code: code, cat: cat, fast: "none", sample: "serum", ar: ar, en: en, aka: aka,
+    about: { ar: aboutAr, en: aboutEn }, why: { ar: whyAr, en: whyEn } };
+  if (extra) for (var k in extra) t[k] = extra[k];
+  return t;
+}
+window.TESTS.push(
+  /* liver */
+  lk("nbili", "liver", "Neonatal bilirubin", "صفرا المواليد", "Neonatal bilirubin", ["صفرا المولود", "يرقان الأطفال", "Neonatal jaundice"],
+    "يقيس الصفرا في دم المولود.", "Measures bilirubin in a newborn's blood.",
+    "متابعة صفرا المواليد وتحديد محتاج حضانة أو علاج ضوئي ولا لأ.", "Follows newborn jaundice and decides whether phototherapy is needed.",
+    { prep: { ar: "عينة صغيرة من كعب الرجل أو الوريد. قول للمعمل عمر الطفل بالساعات أو الأيام.", en: "A small sample from the heel or a vein. Tell the lab the baby's age in hours or days." } }),
+  lk("ama", "liver", "AMA", "أجسام AMA (المرارة المناعي)", "Anti-mitochondrial antibodies", ["تليف صفراوي", "PBC", "مناعة الكبد"],
+    "أجسام مناعية مرتبطة بالتهاب القنوات المرارية المناعي.", "Antibodies linked to autoimmune bile duct disease.",
+    "تشخيص التليف الصفراوي الأولي (PBC) لما الفوسفاتيز القلوي يكون عالي.", "Diagnoses primary biliary cholangitis when ALP is high."),
+  lk("asma", "liver", "ASMA / ANA", "أجسام ASMA (الكبد المناعي)", "Anti-smooth muscle antibodies", ["التهاب كبد مناعي", "Autoimmune hepatitis"],
+    "أجسام مناعية بتظهر في التهاب الكبد المناعي.", "Antibodies seen in autoimmune hepatitis.",
+    "ارتفاع إنزيمات الكبد من غير فيروس واضح.", "Raised liver enzymes without a clear viral cause."),
+  lk("lkm", "liver", "Anti-LKM1", "أجسام Anti-LKM1", "Anti-liver-kidney microsomal antibodies", ["التهاب كبد مناعي", "أطفال"],
+    "أجسام مناعية بتظهر في نوع من التهاب الكبد المناعي، خصوصاً عند الأطفال.", "Antibodies seen in a type of autoimmune hepatitis, especially in children.",
+    "تشخيص التهاب الكبد المناعي من النوع التاني.", "Diagnoses type 2 autoimmune hepatitis."),
+  lk("a1at", "liver", "Alpha-1 antitrypsin", "ألفا ١ أنتي تريبسين", "Alpha-1 antitrypsin", ["ألفا ١", "A1AT"],
+    "بروتين بيحمي الرئة والكبد، ونقصه وراثي.", "A protein that protects the lungs and liver; deficiency is inherited.",
+    "أمراض الكبد عند الأطفال، والانتفاخ الرئوي في سن صغير.", "Liver disease in children and early emphysema."),
+  lk("nucleotidase", "liver", "5'-Nucleotidase", "إنزيم ٥ نيوكليوتيديز", "5'-nucleotidase", ["نيوكليوتيداز", "5NT"],
+    "إنزيم بيرتفع مع مشاكل القنوات المرارية.", "An enzyme that rises with bile duct problems.",
+    "بيوضح لو ارتفاع الفوسفاتيز القلوي جاي من الكبد ولا من العظام.", "Shows whether a high ALP comes from the liver or from bone."),
+  lk("ascitic", "liver", "Ascitic fluid", "تحليل مية البطن (الاستسقاء)", "Ascitic fluid analysis", ["استسقاء", "مية على البطن", "SAAG", "Ascites"],
+    "فحص مية البطن: الخلايا والبروتين والألبومين والسكر.", "Examines abdominal fluid: cells, protein, albumin and glucose.",
+    "معرفة سبب المية والكشف عن العدوى، خصوصاً عند مرضى التليف.", "Finds the cause of the fluid and checks for infection, especially in cirrhosis.",
+    { fast: "special", sample: "fluid", prep: { ar: "الدكتور بيسحب المية في أنبوبة معقمة، ومعاها عينة دم في نفس اليوم لحساب الفرق في الألبومين.", en: "Your doctor draws the fluid into a sterile tube, with a blood sample the same day to compare albumin." } }),
+
+  /* kidney */
+  lk("ucreat", "kidney", "Urine creatinine", "الكرياتينين في البول", "Urine creatinine", ["كرياتينين البول"],
+    "يقيس الكرياتينين في عينة بول.", "Measures creatinine in a urine sample.",
+    "بيتقرا مع تحاليل بول تانية لتصحيح تركيز البول.", "Used with other urine tests to correct for urine concentration.",
+    { sample: "urine" }),
+  lk("u24na", "kidney", "24h U. Na / K", "الصوديوم والبوتاسيوم في بول ٢٤ ساعة", "24-hour urine sodium & potassium", ["ملح", "أملاح البول"],
+    "يقيس الأملاح اللي بتخرج في البول في يوم كامل.", "Measures salts passed in urine over a full day.",
+    "تقدير الملح في الأكل عند مرضى الضغط، وتقييم اضطرابات الأملاح والحصوات.", "Estimates salt intake in high blood pressure, and assesses salt disorders and stones.",
+    { fast: "special", sample: "urine", prep: URINE24 }),
+  lk("u24phos", "kidney", "24h U. phosphate", "الفوسفور في بول ٢٤ ساعة", "24-hour urine phosphate", ["فوسفور البول", "حصوات"],
+    "يقيس الفوسفور اللي بيخرج في البول في يوم كامل.", "Measures phosphate passed in urine over a full day.",
+    "تقييم اضطرابات الفوسفور والعظام والحصوات.", "Assesses phosphate, bone and stone disorders.",
+    { fast: "special", sample: "urine", prep: URINE24 }),
+  lk("u24mg", "kidney", "24h U. magnesium", "الماغنسيوم في بول ٢٤ ساعة", "24-hour urine magnesium", ["ماغنسيوم البول"],
+    "يقيس الماغنسيوم اللي بيخرج في البول في يوم كامل.", "Measures magnesium passed in urine over a full day.",
+    "معرفة سبب نقص الماغنسيوم، وتقييم الحصوات.", "Finds the cause of low magnesium and assesses stones.",
+    { fast: "special", sample: "urine", prep: URINE24 }),
+  lk("pla2r", "kidney", "Anti-PLA2R", "أجسام Anti-PLA2R", "Anti-phospholipase A2 receptor", ["زلال شديد", "Membranous", "نفروز"],
+    "أجسام مناعية بتهاجم مرشحات الكلى.", "Antibodies that attack the kidney filters.",
+    "تشخيص ومتابعة اعتلال الكلى الغشائي مع الزلال الشديد.", "Diagnoses and follows membranous nephropathy with heavy protein loss."),
+  lk("antigbm", "kidney", "Anti-GBM", "أجسام Anti-GBM", "Anti-glomerular basement membrane", ["جودباستشر", "Goodpasture"],
+    "أجسام مناعية بتهاجم الكلى وأحياناً الرئة.", "Antibodies that attack the kidneys and sometimes the lungs.",
+    "ضعف كلى سريع مع دم في البول، أو مع نزيف من الرئة.", "Rapid kidney failure with blood in urine, or with bleeding from the lungs.")
+);
+
