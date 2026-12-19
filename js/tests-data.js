@@ -54,6 +54,7 @@ window.TEST_SAMPLES = {
   fluid:    { cap: "#5DA9B5",         ar: "سائل في أنبوبة معقمة",                en: "Fluid in a sterile tube" },
   scraping: { cap: "#B8A07E",         ar: "قشور جلد أو ضوافر أو شعر",            en: "Skin, nail or hair scrapings" },
   saliva:   { cap: "#C9C3B6",         ar: "لعاب في أنبوبة خاصة",                 en: "Saliva in a special tube" },
+  skin:     { cap: "#E3B98F",         ar: "حقنة صغيرة تحت جلد الدراع",           en: "A small injection under the forearm skin" },
   stone:    { cap: "#8B7D6B",         ar: "الحصوة نفسها في علبة نظيفة ناشفة",   en: "The stone itself in a clean dry container" },
   heparin:  { cap: "var(--green)",    ar: "دم – أنبوبة هيبارين (غطاء أخضر)",   en: "Blood – heparin tube (green cap)" },
   qft:      { cap: "#7A8B99",         ar: "دم – أنابيب الكوانتيفيرون الخاصة",  en: "Blood – special QuantiFERON tubes" }
@@ -1751,5 +1752,97 @@ window.TESTS.push(
     "يقيس خلايا المناعة CD4 في الدم.", "Measures CD4 immune cells in the blood.",
     "متابعة قوة المناعة عند مرضى نقص المناعة وبعض أمراض الدم.", "Follows immune strength in HIV and some blood disorders.",
     { sample: "edta", prep: { ar: "العينة لازم توصل نفس اليوم. ممكن يتبعت لمعمل مرجعي. النتيجة سرية.", en: "The sample must arrive the same day. It may be sent to a reference lab. Results are confidential." } })
+);
+
+/* ---------- viruses & infections (full list) ---------- */
+function vi(id, code, ar, en, aka, aboutAr, aboutEn, whyAr, whyEn, extra) {
+  var t = { id: id, code: code, cat: "infect", fast: "none", sample: "serum", ar: ar, en: en, aka: aka,
+    about: { ar: aboutAr, en: aboutEn }, why: { ar: whyAr, en: whyEn } };
+  if (extra) for (var k in extra) t[k] = extra[k];
+  return t;
+}
+var NASO_SWAB = {
+  ar: "مسحة من الأنف أو الزور بتتاخد في المعمل. الأفضل في أول ٣–٥ أيام من الأعراض.",
+  en: "A nose or throat swab taken at the lab. Best within the first 3–5 days of symptoms."
+};
+window.TESTS.push(
+  /* panels */
+  vi("viralpanel", "Viral markers", "فيروسات قبل العمليات (B وC وHIV)", "Pre-operative viral markers", ["فيروسات", "قبل العمليات", "قبل الأسنان", "HBsAg HCV HIV"],
+    "تشمل فيروس بي HBsAg وفيروس سي HCV Ab وHIV.", "Includes hepatitis B (HBsAg), hepatitis C antibody and HIV.",
+    "قبل العمليات والأسنان والولادة والغسيل الكلوي.", "Before surgery, dental work, delivery and dialysis.",
+    { prep: { ar: "النتايج سرية وبتتسلم لصاحبها بس.", en: "Results are confidential and given only to you." } }),
+
+  /* hepatitis & HIV */
+  vi("hdv", "HDV Ab", "فيروس دي (دلتا)", "Hepatitis D (delta) antibody", ["فيروس D", "دلتا"],
+    "فيروس بيصيب بس اللي عنده فيروس بي، وبيخلي المرض أشد.", "A virus that only infects people with hepatitis B and makes it worse.",
+    "مرضى فيروس بي اللي حالتهم أسوأ من المتوقع.", "Hepatitis B patients doing worse than expected."),
+  vi("hcvgeno", "HCV genotype", "النوع الجيني لفيروس سي", "Hepatitis C genotype", ["جينوتايب", "فيروس سي"],
+    "يحدد النوع الجيني لفيروس سي.", "Finds the genetic type of hepatitis C.",
+    "أحياناً قبل اختيار العلاج أو لو العلاج ماجابش نتيجة.", "Sometimes before choosing treatment, or after treatment failure.",
+    { sample: "edta", prep: PCR_NOTE }),
+  vi("hivpcr", "HIV viral load", "كمية فيروس HIV بالـ PCR", "HIV viral load (PCR)", ["HIV PCR", "Viral load"],
+    "يقيس كمية فيروس HIV في الدم.", "Measures the amount of HIV in the blood.",
+    "متابعة العلاج والتأكد إن الفيروس متحكم فيه.", "Follows treatment and checks the virus is controlled.",
+    { sample: "edta", prep: { ar: PCR_NOTE.ar + " النتيجة سرية.", en: PCR_NOTE.en + " Results are confidential." } }),
+
+  /* other viruses */
+  vi("hpv", "HPV DNA", "فيروس الورم الحليمي HPV", "Human papillomavirus (HPV) DNA", ["HPV", "عنق الرحم", "سنط"],
+    "يكشف أنواع فيروس HPV عالية الخطورة في مسحة عنق الرحم.", "Detects high-risk HPV types in a cervical sample.",
+    "الكشف المبكر عن أسباب سرطان عنق الرحم، مع مسحة عنق الرحم.", "Early screening for causes of cervical cancer, with a cervical smear.",
+    { fast: "special", sample: "swab", prep: { ar: "بعيد عن أيام الدورة، ومن غير دُش مهبلي أو لبوس أو علاقة قبلها بيومين. بيتبعت لمعمل مرجعي.", en: "Away from your period, with no douching, pessaries or intercourse for two days before. Sent to a reference lab." } }),
+  vi("vzv", "VZV IgG/IgM", "الجديري المائي (الحماق)", "Varicella-zoster IgG & IgM", ["جديري", "عنقز", "حزام ناري", "Chickenpox"],
+    "يوضح المناعة ضد الجديري أو وجود عدوى حديثة.", "Shows immunity to chickenpox or a recent infection.",
+    "قبل الحمل، وللحامل اللي اتعرضت لطفل عنده جديري.", "Before pregnancy, and for pregnant women exposed to chickenpox."),
+  vi("mmr", "Measles / Mumps IgG", "مناعة الحصبة والنكاف", "Measles & mumps immunity (IgG)", ["حصبة", "نكاف", "تطعيم"],
+    "يوضح لو عندك مناعة ضد الحصبة والنكاف.", "Shows whether you are immune to measles and mumps.",
+    "قبل السفر والشغل في المجال الطبي، والتأكد من التطعيم.", "Before travel or healthcare work, and to confirm vaccination."),
+  vi("parvo", "Parvovirus B19", "الفيروس البارفو B19", "Parvovirus B19 IgG & IgM", ["بارفو", "الخد المصفوع", "Fifth disease"],
+    "فيروس بيعمل طفح عند الأطفال («الخد المصفوع») وممكن يأثر على الحمل.", "A virus causing a 'slapped cheek' rash in children; it can affect pregnancy.",
+    "الحامل اللي اتعرضت لطفل عنده طفح، وبعض أنواع الأنيميا.", "Pregnant women exposed to a rash, and some types of anaemia."),
+  vi("dengue", "Dengue NS1 / IgM", "حمى الضنك", "Dengue NS1 antigen & IgM", ["ضنك", "Dengue", "حمى العظام"],
+    "يكشف فيروس حمى الضنك أو الأجسام المضادة ليه.", "Detects the dengue virus or antibodies to it.",
+    "سخونية عالية مع وجع شديد في العضم والعين وطفح.", "High fever with severe bone and eye pain and a rash.",
+    { prep: { ar: "NS1 أدق في أول ٥ أيام، وIgM بعد كده.", en: "NS1 is best in the first 5 days; IgM after that." } }),
+  vi("covid", "COVID-19", "كورونا (PCR أو أنتيجين)", "COVID-19 (PCR or antigen)", ["كورونا", "كوفيد", "COVID", "SARS-CoV-2"],
+    "يكشف فيروس كورونا من مسحة الأنف.", "Detects the COVID-19 virus from a nose swab.",
+    "أعراض البرد والسخونية، والسفر لو مطلوب.", "Cold and fever symptoms, and travel when required.",
+    { fast: "special", sample: "swab", prep: NASO_SWAB }),
+  vi("flu", "Influenza A/B", "الإنفلونزا A وB", "Influenza A & B (rapid)", ["انفلونزا", "Flu", "برد"],
+    "يكشف فيروس الإنفلونزا بسرعة من مسحة الأنف.", "Quickly detects influenza from a nose swab.",
+    "سخونية مفاجئة مع وجع جسم وكحة، خصوصاً عند الأطفال والكبار.", "Sudden fever with body aches and cough, especially in children and older people.",
+    { fast: "special", sample: "swab", prep: NASO_SWAB }),
+  vi("rsv", "RSV", "الفيروس المخلوي التنفسي RSV", "Respiratory syncytial virus (RSV)", ["RSV", "التهاب الشعب عند الأطفال"],
+    "فيروس بيعمل التهاب الشعب الهوائية عند الرضع.", "A virus that causes bronchiolitis in babies.",
+    "كحة وصفير وصعوبة تنفس عند الرضع.", "Cough, wheeze and breathing difficulty in babies.",
+    { fast: "special", sample: "swab", prep: NASO_SWAB }),
+
+  /* bacteria */
+  vi("strepag", "Strep A rapid", "الميكروب السبحي السريع (اللوز)", "Rapid strep A antigen", ["لوز", "سبحية", "Strep"],
+    "يكشف الميكروب السبحي من مسحة الزور في دقايق.", "Detects strep from a throat swab within minutes.",
+    "التهاب اللوز، لتحديد محتاج مضاد حيوي ولا لأ.", "Tonsillitis, to decide whether antibiotics are needed.",
+    { fast: "special", sample: "swab", prep: { ar: "قبل الأكل وغسيل السنان والغرغرة، وقبل المضاد الحيوي.", en: "Before eating, brushing your teeth or gargling, and before antibiotics." } }),
+  vi("mycoplasma", "Mycoplasma IgM", "الميكوبلازما", "Mycoplasma pneumoniae IgM", ["ميكوبلازما", "التهاب رئوي", "كحة"],
+    "يكشف عدوى حديثة بالميكوبلازما.", "Detects a recent Mycoplasma infection.",
+    "الالتهاب الرئوي «غير المعتاد» والكحة المستمرة عند الأطفال والشباب.", "'Atypical' pneumonia and lasting cough in children and young adults."),
+  vi("chlamydia", "Chlamydia", "الكلاميديا", "Chlamydia trachomatis", ["كلاميديا", "تأخر الحمل", "إفرازات"],
+    "يكشف ميكروب الكلاميديا من مسحة أو بول.", "Detects chlamydia from a swab or urine.",
+    "الإفرازات، وتأخر الحمل، والتهاب الحوض.", "Discharge, infertility and pelvic infection.",
+    { fast: "special", sample: "swab", prep: { ar: "مسحة أو أول جزء من بول الصبح. النتيجة سرية.", en: "A swab or the first part of a morning urine sample. Results are confidential." } }),
+  vi("tbpcr", "TB PCR (GeneXpert)", "الدرن بالـ PCR (جين إكسبرت)", "TB PCR (GeneXpert)", ["درن", "سل", "GeneXpert", "TB PCR"],
+    "يكشف ميكروب الدرن ومقاومته للريفامبيسين في ساعات.", "Detects TB and rifampicin resistance within hours.",
+    "تأكيد الدرن بسرعة بدل ما نستنى المزرعة أسابيع.", "Confirms TB quickly instead of waiting weeks for culture.",
+    { fast: "special", sample: "sputum", prep: { ar: "عينة بلغم الصبح زي مزرعة البلغم. بيتبعت لمعمل مرجعي.", en: "A morning sputum sample, as for a sputum culture. Sent to a reference lab." } }),
+  vi("mantoux", "Tuberculin (PPD)", "اختبار التيوبركلين (المانتو)", "Tuberculin skin test (Mantoux)", ["مانتو", "PPD", "درن", "سل"],
+    "حقنة صغيرة تحت الجلد بتوضح لو الجسم اتعرض للدرن.", "A small skin injection that shows whether the body has met TB.",
+    "المخالطين لمرضى الدرن، وقبل بعض الأدوية والشغل.", "Contacts of TB patients, and before some medicines or jobs.",
+    { fast: "special", sample: "skin", prep: { ar: "لازم ترجع المعمل بعد ٤٨–٧٢ ساعة عشان نقرا النتيجة. ماتهرشش ولا تحط حاجة على مكان الحقنة.", en: "You must come back after 48–72 hours to have it read. Don't scratch or cover the spot." } }),
+
+  /* parasites */
+  vi("hydatid", "Hydatid Ab", "الأكياس المائية (الهيداتيد)", "Hydatid (Echinococcus) antibodies", ["أكياس مائية", "هيداتيد", "الكلاب"],
+    "يكشف أجسام طفيل بيعمل أكياس في الكبد أو الرئة، وبينتقل من الكلاب.", "Detects antibodies to a parasite from dogs that forms cysts in the liver or lungs.",
+    "كيس في الكبد أو الرئة ظهر في الأشعة.", "A cyst in the liver or lung seen on a scan."),
+  vi("fasciola", "Fasciola Ab", "الفاشيولا (ديدان الكبد)", "Fasciola antibodies", ["فاشيولا", "ديدان الكبد", "جرجير"],
+    "يكشف أجسام طفيل الكبد اللي بينتقل من الخضار الورقي زي الجرجير.", "Detects antibodies to a liver fluke caught from leafy greens such as watercress.",
+    "وجع في الجنب اليمين وسخونية مع ارتفاع الإيزينوفيل.", "Right-sided pain and fever with high eosinophils.")
 );
 
