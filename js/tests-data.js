@@ -1271,3 +1271,71 @@ window.TESTS.push(
     { fast: "special", sample: "urine", prep: { ar: "ممنوع القهوة والشاي والشيكولاتة والموز والفانيليا قبلها بيومين وطول التجميع. " + URINE24.ar, en: "No coffee, tea, chocolate, bananas or vanilla for two days before and during the collection. " + URINE24.en } })
 );
 
+/* ---------- vitamins & minerals (full list) ---------- */
+var LIGHT_PROTECT = {
+  ar: "العينة بتتغطى من النور على طول، فالأفضل تتسحب في المعمل. قول للمعمل لو بتاخد مكملات أو فيتامينات.",
+  en: "The sample is protected from light straight away, so it's best drawn at the lab. Tell the lab about any supplements or vitamins you take."
+};
+function vt(id, code, ar, en, aka, aboutAr, aboutEn, whyAr, whyEn, extra) {
+  var t = { id: id, code: code, cat: "vitamins", fast: "none", sample: "serum", ar: ar, en: en, aka: aka,
+    about: { ar: aboutAr, en: aboutEn }, why: { ar: whyAr, en: whyEn } };
+  if (extra) for (var k in extra) t[k] = extra[k];
+  return t;
+}
+window.TESTS.push(
+  vt("ironprof", "Iron profile", "صورة الحديد الكاملة", "Iron profile", ["حديد", "أنيميا نقص الحديد", "Iron studies"],
+    "تشمل الحديد والسعة الكلية لربط الحديد ونسبة التشبع والفيريتين.", "Includes iron, TIBC, transferrin saturation and ferritin.",
+    "تشخيص نقص الحديد أو زيادته بشكل كامل ومتابعة العلاج.", "Fully assesses iron deficiency or overload and follows treatment.",
+    { fast: "f8", prep: { ar: "الصبح وانت صايم ٨ ساعات. وقف حبوب الحديد قبلها بيوم لو دكتورك وافق.", en: "In the morning after 8 hours of fasting. Stop iron tablets the day before if your doctor agrees." } }),
+  vt("vitd125", "1,25-(OH)₂ Vit D", "فيتامين د النشط", "1,25-dihydroxy vitamin D", ["فيتامين د النشط", "Calcitriol"],
+    "الشكل النشط من فيتامين د اللي بتصنعه الكلى.", "The active form of vitamin D, made by the kidneys.",
+    "مرضى الكلى واضطرابات الكالسيوم. لمعرفة مخزون فيتامين د، التحليل العادي (25-OH) هو الأنسب.", "Kidney patients and calcium disorders. For your vitamin D stores, the usual test (25-OH) is the right one."),
+  vt("rbcfol", "RBC folate", "الفوليك داخل كرات الدم", "Red cell folate", ["فوليك", "حمض الفوليك"],
+    "يقيس مخزون الفوليك في كرات الدم الحمراء.", "Measures folate stored in red blood cells.",
+    "بيعكس الفوليك على مدار شهور، ومابيتأثرش بالأكل الأخير.", "Reflects folate over months and isn't affected by a recent meal.",
+    { sample: "edta" }),
+  vt("holotc", "Active B12", "فيتامين ب١٢ النشط", "Active B12 (holotranscobalamin)", ["ب١٢ النشط", "Holo-TC"],
+    "الجزء من فيتامين ب١٢ اللي الخلايا تقدر تستخدمه فعلاً.", "The part of vitamin B12 that cells can actually use.",
+    "أدق في كشف النقص لما ب١٢ العادي يكون حدّي.", "Better at finding deficiency when the usual B12 is borderline."),
+  vt("vita", "Vitamin A", "فيتامين أ", "Vitamin A (retinol)", ["فيتامين A", "ريتينول", "عشى ليلي"],
+    "يقيس فيتامين أ المهم للنظر والجلد والمناعة.", "Measures vitamin A, needed for eyesight, skin and immunity.",
+    "ضعف النظر في الضلمة وسوء الامتصاص، أو الجرعات الزيادة.", "Poor night vision and malabsorption, or too much supplementation.",
+    { fast: "f8", prep: { ar: "صيام ٨ ساعات. " + LIGHT_PROTECT.ar, en: "Fast for 8 hours. " + LIGHT_PROTECT.en } }),
+  vt("vite", "Vitamin E", "فيتامين هـ", "Vitamin E (tocopherol)", ["فيتامين E", "توكوفيرول"],
+    "يقيس فيتامين هـ، مضاد أكسدة مهم للأعصاب والعضلات.", "Measures vitamin E, an antioxidant needed for nerves and muscles.",
+    "سوء الامتصاص وبعض مشاكل الأعصاب.", "Malabsorption and some nerve problems.",
+    { fast: "f8", prep: { ar: "صيام ٨ ساعات. " + LIGHT_PROTECT.ar, en: "Fast for 8 hours. " + LIGHT_PROTECT.en } }),
+  vt("vitk", "Vitamin K1", "فيتامين ك", "Vitamin K1", ["فيتامين K", "سيولة"],
+    "يقيس فيتامين ك اللازم لتجلط الدم.", "Measures vitamin K, needed for blood clotting.",
+    "النزيف مع سوء الامتصاص أو أمراض الكبد.", "Bleeding with malabsorption or liver disease.",
+    { fast: "f8_12", prep: { ar: "صيام ٨–١٢ ساعة. " + LIGHT_PROTECT.ar, en: "Fast 8–12 hours. " + LIGHT_PROTECT.en } }),
+  vt("b1", "Vitamin B1", "فيتامين ب١ (ثيامين)", "Vitamin B1 (thiamine)", ["ثيامين", "B1"],
+    "يقيس فيتامين ب١ المهم للأعصاب والقلب.", "Measures vitamin B1, needed for nerves and the heart.",
+    "التنميل وضعف الأعصاب، وسوء التغذية، وبعد عمليات السمنة.", "Numbness and nerve weakness, poor nutrition, and after weight-loss surgery.",
+    { sample: "edta", fast: "f8", prep: LIGHT_PROTECT }),
+  vt("b6", "Vitamin B6", "فيتامين ب٦", "Vitamin B6 (pyridoxine)", ["بيريدوكسين", "B6"],
+    "يقيس فيتامين ب٦ المهم للأعصاب والدم.", "Measures vitamin B6, needed for nerves and blood.",
+    "التنميل والأنيميا، ومع بعض الأدوية زي أدوية الدرن.", "Numbness and anaemia, and with some medicines such as TB drugs.",
+    { sample: "edta", fast: "f8", prep: LIGHT_PROTECT }),
+  vt("vitc", "Vitamin C", "فيتامين ج", "Vitamin C (ascorbic acid)", ["فيتامين C", "اسكوربيك", "اسقربوط"],
+    "يقيس فيتامين ج المهم للمناعة والتئام الجروح واللثة.", "Measures vitamin C, needed for immunity, wound healing and gums.",
+    "نزيف اللثة وبطء التئام الجروح وسوء التغذية.", "Bleeding gums, slow wound healing and poor nutrition.",
+    { sample: "heparin", fast: "f8", prep: { ar: "صيام ٨ ساعات. العينة لازم تتعمل بسرعة، فالأفضل تتسحب في المعمل.", en: "Fast for 8 hours. The sample must be processed quickly, so it's best drawn at the lab." } }),
+  vt("selenium", "Selenium", "السيلينيوم", "Selenium", ["سيلينيوم"],
+    "يقيس السيلينيوم، عنصر مهم للغدة الدرقية والمناعة.", "Measures selenium, needed for the thyroid and immunity.",
+    "سوء التغذية وسوء الامتصاص، والجرعات الزيادة من المكملات.", "Poor nutrition and malabsorption, or too many supplements.",
+    { prep: { ar: "قول للمعمل على أي مكملات بتاخدها. ممكن يتبعت لمعمل مرجعي.", en: "Tell the lab about any supplements. It may be sent to a reference lab." } }),
+  vt("uiodine", "Urine iodine", "اليود في البول", "Urinary iodine", ["يود", "Iodine"],
+    "يقيس اليود اللي بيخرج في البول، وبيعكس اللي بتاخده من الأكل.", "Measures iodine in urine, reflecting how much you take in.",
+    "تقييم نقص اليود وأثره على الغدة الدرقية، خصوصاً في الحمل.", "Assesses iodine deficiency and its effect on the thyroid, especially in pregnancy.",
+    { sample: "urine", prep: { ar: "عينة بول الصبح. قول للمعمل لو عملت أشعة بالصبغة في آخر شهرين، لأنها بترفع اليود.", en: "A first-morning urine sample. Tell the lab about any contrast scan in the last two months, as it raises iodine." } }),
+  vt("lead", "Lead", "الرصاص في الدم", "Blood lead", ["رصاص", "تسمم", "Lead"],
+    "يقيس الرصاص في الدم.", "Measures lead in the blood.",
+    "العاملين في الدهانات والبطاريات واللحام، والأطفال مع الأنيميا أو تأخر النمو.", "Workers in paint, batteries and welding, and children with anaemia or delayed development.",
+    { sample: "edta", prep: { ar: "بيتسحب في أنبوبة خاصة نضيفة من المعادن. ممكن يتبعت لمعمل مرجعي.", en: "Drawn into a special metal-free tube. It may be sent to a reference lab." } }),
+  vt("mercury", "Mercury", "الزئبق في الدم", "Blood mercury", ["زئبق", "تسمم", "معادن ثقيلة"],
+    "يقيس الزئبق في الدم.", "Measures mercury in the blood.",
+    "التعرض للزئبق في الشغل أو أكل سمك كتير، مع أعراض في الأعصاب.", "Exposure at work or from eating a lot of fish, with nerve symptoms.",
+    { sample: "edta", prep: { ar: "ماتاكلش سمك أو جمبري قبلها بـ ٣ أيام. ممكن يتبعت لمعمل مرجعي.", en: "No fish or seafood for 3 days before. It may be sent to a reference lab." } })
+);
+
