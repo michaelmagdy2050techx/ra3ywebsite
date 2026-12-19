@@ -2081,3 +2081,72 @@ window.TESTS.push(
     "edta", GENETIC_ONCE)
 );
 
+/* ---------- diabetes (full list) ---------- */
+function dm(id, code, ar, en, aka, aboutAr, aboutEn, whyAr, whyEn, fast, sample, prep) {
+  var t = { id: id, code: code, cat: "sugar", fast: fast || "none", sample: sample || "serum", ar: ar, en: en, aka: aka,
+    about: { ar: aboutAr, en: aboutEn }, why: { ar: whyAr, en: whyEn } };
+  if (prep) t.prep = prep;
+  return t;
+}
+var CURVE_PREP = {
+  ar: "صيام ٨–١٢ ساعة، وكُل أكل عادي فيه نشويات ٣ أيام قبلها. هتفضل في المعمل طول مدة التحليل من غير أكل أو سجاير أو مشي كتير.",
+  en: "Fast 8–12 hours, and eat normal meals with carbohydrates for 3 days before. Stay at the lab for the whole test without eating, smoking or walking around."
+};
+window.TESTS.push(
+  /* panels */
+  dm("fbspp", "FBS + PP", "سكر صائم وفاطر (بعد ساعتين)", "Fasting & 2-hour post-meal sugar", ["صايم وفاطر", "سكر صايم وفاطر", "FBS PP"],
+    "سكر الدم وانت صايم، وبعد الفطار بساعتين.", "Blood sugar when fasting, and 2 hours after breakfast.",
+    "متابعة السكر الأشهر في مصر، ومعرفة لو العلاج مظبوط.", "The most common sugar follow-up, and checking that treatment is right.",
+    "f8", "fluoride", { ar: "صيام ٨ ساعات، وبعد العينة الأولى افطر فطارك العادي وخد علاجك، وارجع بعد ساعتين بالظبط من أول لقمة.", en: "Fast 8 hours. After the first sample, eat your usual breakfast and take your medicine, then come back exactly 2 hours after the first bite." }),
+  dm("diabprof", "Diabetes follow-up", "باقة متابعة السكر", "Diabetes follow-up profile", ["متابعة السكر", "مريض السكر", "باقة السكر"],
+    "تشمل السكر الصائم والتراكمي ووظائف الكلى والدهون والزلال في البول.", "Includes fasting sugar, HbA1c, kidney function, lipids and urine albumin.",
+    "متابعة مريض السكر كل ٣–٦ شهور، والكشف المبكر عن مضاعفات الكلى والقلب.", "Diabetes check-ups every 3–6 months, and early signs of kidney or heart complications.",
+    "f8_12", "serum", { ar: "صيام ٨–١٢ ساعة، وهات عينة بول الصبح.", en: "Fast 8–12 hours and bring a morning urine sample." }),
+
+  /* curves */
+  dm("ogttins", "OGTT + insulin", "منحنى السكر والإنسولين", "Glucose & insulin curve", ["مقاومة الإنسولين", "تكيس المبايض", "منحنى إنسولين"],
+    "يقيس السكر والإنسولين صائم وبعد ساعة وساعتين من شرب السكر.", "Measures sugar and insulin fasting and 1 and 2 hours after a sugar drink.",
+    "مقاومة الإنسولين، وتكيس المبايض، والسمنة، وما قبل السكر.", "Insulin resistance, PCOS, obesity and pre-diabetes.",
+    "special", "serum", CURVE_PREP),
+  dm("ogtt5h", "5-hour OGTT", "منحنى السكر ٥ ساعات (هبوط السكر)", "Extended 5-hour glucose curve", ["هبوط سكر", "رعشة بعد الأكل", "هبوط تفاعلي"],
+    "منحنى سكر طويل بيتابع السكر لحد ٥ ساعات بعد شرب السكر.", "A long sugar curve that follows glucose for up to 5 hours after a sugar drink.",
+    "رعشة وعرق وجوع بعد الأكل بكام ساعة (هبوط السكر التفاعلي).", "Shaking, sweating and hunger a few hours after meals (reactive hypoglycaemia).",
+    "special", "fluoride", CURVE_PREP),
+  dm("hypopanel", "Hypoglycaemia panel", "تحاليل هبوط السكر", "Hypoglycaemia work-up", ["هبوط السكر", "إغماء", "إنسولينوما"],
+    "سكر وإنسولين وسي ببتيد وكيتونات بتتسحب وقت هبوط السكر.", "Glucose, insulin, C-peptide and ketones taken while sugar is low.",
+    "هبوط سكر متكرر عند شخص مش بياخد علاج سكر.", "Repeated low sugar in someone not on diabetes medicine.",
+    "special", "serum", { ar: "العينة لازم تتسحب وقت الهبوط نفسه (السكر أقل من ٥٥). كلم المعمل قبلها عشان نرتب الميعاد.", en: "The sample must be taken during the low itself (sugar under 55 mg/dL). Call the lab first to arrange it." }),
+
+  /* markers */
+  dm("galb", "Glycated albumin", "الألبومين السكري", "Glycated albumin", ["ألبومين سكري", "متابعة السكر الحمل"],
+    "يوضح متوسط السكر في آخر ٢–٣ أسابيع.", "Shows average sugar over the last 2–3 weeks.",
+    "لما التراكمي مش دقيق: الأنيميا، والفشل الكلوي، والحمل، وبعد نقل الدم.", "When HbA1c is unreliable: anaemia, kidney failure, pregnancy and after transfusion.",
+    "none", "serum", REF_ONLY),
+  dm("proinsulin", "Proinsulin", "البرو إنسولين", "Proinsulin", ["برو إنسولين", "إنسولينوما"],
+    "المادة الأولية اللي البنكرياس بيصنع منها الإنسولين.", "The precursor the pancreas makes insulin from.",
+    "هبوط السكر المتكرر والشك في ورم بيفرز إنسولين.", "Repeated low sugar and suspected insulin-producing tumour.",
+    "f8_12", "serum", REF_ONLY),
+  dm("iaa", "IAA", "الأجسام المضادة للإنسولين", "Insulin autoantibodies (IAA)", ["أجسام الإنسولين", "سكر الأطفال", "النوع الأول"],
+    "أجسام مضادة للإنسولين بتظهر بدري في سكر النوع الأول.", "Antibodies to insulin that appear early in type 1 diabetes.",
+    "السكر عند الأطفال، أو قبل بدء الإنسولين.", "Diabetes in children, or before starting insulin.",
+    "none", "serum", { ar: "بيتعمل قبل بدء حقن الإنسولين. ممكن يتبعت لمعمل مرجعي.", en: "Done before starting insulin injections. It may be sent to a reference lab." }),
+  dm("znt8", "ZnT8 Ab", "أجسام ZnT8", "Zinc transporter 8 antibodies", ["ZnT8", "سكر النوع الأول"],
+    "أجسام مضادة بتأكد سكر النوع الأول مع GAD وIA-2.", "Antibodies that confirm type 1 diabetes, with GAD and IA-2.",
+    "التفرقة بين النوع الأول والتاني، وسكر الكبار المناعي LADA.", "Telling type 1 from type 2, and autoimmune adult diabetes (LADA).",
+    "none", "serum", REF_ONLY),
+  dm("mody", "MODY genes", "جينات سكر الشباب الوراثي (MODY)", "MODY genetic test", ["MODY", "سكر وراثي", "سكر الشباب"],
+    "تحليل جيني لنوع سكر وراثي بيظهر في سن صغير وعيلة كلها عندها سكر.", "A genetic test for an inherited diabetes that starts young and runs in families.",
+    "سكر تحت ٢٥ سنة مع أب أو أم عندهم سكر، والأجسام المناعية سلبية.", "Diabetes under 25 with a diabetic parent and negative antibodies.",
+    "none", "edta", GENETIC),
+
+  /* urine & meter */
+  dm("uketone", "Urine sugar & ketones", "سكر وأسيتون في البول", "Urine glucose & ketones", ["أسيتون", "كيتون", "سكر في البول"],
+    "يكشف السكر والأسيتون في البول.", "Detects sugar and ketones in urine.",
+    "السكر العالي مع ترجيع أو وجع بطن أو نهجان، والصيام الطويل.", "High sugar with vomiting, tummy pain or fast breathing, and long fasting.",
+    "none", "urine", { ar: "عينة بول في أي وقت في كوب نظيف.", en: "A urine sample at any time in a clean cup." }),
+  dm("meter", "Meter check", "مقارنة جهاز السكر بتاعك بالمعمل", "Home glucose meter check", ["جهاز السكر", "جلوكوميتر", "دقة الجهاز"],
+    "بنقيس سكرك من الصباع بجهازك، ومن الوريد في المعمل في نفس الوقت، ونقارن.", "We measure your sugar with your meter and from a vein at the same time, and compare.",
+    "لو حاسس إن جهاز البيت مش مظبوط.", "If you think your home meter is inaccurate.",
+    "none", "fluoride", { ar: "هات جهازك والشرايط بتاعته معاك.", en: "Bring your meter and its strips." })
+);
+
