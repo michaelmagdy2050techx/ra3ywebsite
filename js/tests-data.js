@@ -1215,3 +1215,59 @@ window.TESTS.push(
     why: { ar: "بيدي فكرة مبدئية عن نوع الميكروب لحد ما المزرعة تطلع.", en: "Gives an early idea of the germ while the culture grows." } }
 );
 
+/* ---------- tumour markers (full list) ---------- */
+function tm(id, code, ar, en, aka, aboutAr, aboutEn, whyAr, whyEn, extra) {
+  var t = { id: id, code: code, cat: "tumor", fast: "none", sample: "serum", ar: ar, en: en, aka: aka,
+    about: { ar: aboutAr, en: aboutEn }, why: { ar: whyAr, en: whyEn }, meds: TUMOR_NOTE };
+  if (extra) for (var k in extra) t[k] = extra[k];
+  return t;
+}
+window.TESTS.push(
+  tm("ca724", "CA 72-4", "دلالة المعدة CA 72-4", "Cancer antigen 72-4", ["معدة", "Stomach"],
+    "بروتين بيرتفع في بعض أورام المعدة والمبيض.", "A protein that rises in some stomach and ovarian tumours.",
+    "متابعة أورام المعدة، وأحياناً مع CA-125 للمبيض.", "Follows stomach tumours, sometimes with CA-125 for the ovary."),
+  tm("he4", "HE4 / ROMA", "دلالة المبيض HE4 ومؤشر ROMA", "HE4 & ROMA index", ["مبيض", "أكياس المبيض", "ROMA"],
+    "بروتين بيتقرا مع CA-125 لحساب مؤشر ROMA.", "A protein read with CA-125 to calculate the ROMA index.",
+    "تقييم أكياس المبيض قبل العمليات، وأدق من CA-125 لوحده.", "Assesses ovarian masses before surgery; more specific than CA-125 alone.",
+    { prep: { ar: "قولي للمعمل لو انتي قبل أو بعد سن انقطاع الدورة، لأنه بيغير الحساب.", en: "Tell the lab whether you are before or after the menopause, as it changes the calculation." } }),
+  tm("b2m", "β2-Microglobulin", "بيتا ٢ ميكروجلوبيولين", "Beta-2 microglobulin", ["بيتا ٢", "ليمفوما", "مايلوما"],
+    "بروتين بيرتفع في بعض أورام الدم ومع ضعف الكلى.", "A protein that rises in some blood cancers and with reduced kidney function.",
+    "متابعة المايلوما والليمفوما وسرطان الدم الليمفاوي.", "Follows myeloma, lymphoma and lymphocytic leukaemia."),
+  tm("flc", "Free light chains", "السلاسل الخفيفة الحرة (كابا ولامدا)", "Serum free light chains (κ/λ)", ["كابا", "لامدا", "مايلوما", "Kappa", "Lambda"],
+    "يقيس سلاسل كابا ولامدا الحرة والنسبة بينهم.", "Measures free kappa and lambda chains and their ratio.",
+    "تشخيص ومتابعة المايلوما وأمراض البلازما.", "Diagnoses and follows myeloma and plasma cell disorders."),
+  tm("nse", "NSE", "دلالة NSE", "Neuron-specific enolase", ["رئة", "Lung", "خلايا صغيرة"],
+    "إنزيم بيرتفع في بعض أورام الرئة والأعصاب.", "An enzyme that rises in some lung and nerve-cell tumours.",
+    "متابعة سرطان الرئة صغير الخلايا وأورام الأعصاب عند الأطفال.", "Follows small-cell lung cancer and neuroblastoma in children.",
+    { prep: { ar: "العينة لازم تتفصل بسرعة وماتكونش متكسرة، فالأفضل تتسحب في المعمل.", en: "The sample must be separated quickly and not haemolysed, so it's best drawn at the lab." } }),
+  tm("cyfra", "CYFRA 21-1", "دلالة الرئة CYFRA 21-1", "CYFRA 21-1", ["رئة", "Lung", "سيفرا"],
+    "بروتين بيرتفع في بعض أورام الرئة.", "A protein that rises in some lung tumours.",
+    "متابعة سرطان الرئة غير صغير الخلايا.", "Follows non-small-cell lung cancer."),
+  tm("progrp", "ProGRP", "دلالة ProGRP", "Pro-gastrin-releasing peptide", ["رئة", "Lung"],
+    "بروتين بيرتفع في سرطان الرئة صغير الخلايا.", "A protein that rises in small-cell lung cancer.",
+    "تشخيص ومتابعة سرطان الرئة صغير الخلايا مع NSE.", "Diagnoses and follows small-cell lung cancer with NSE."),
+  tm("scc", "SCC", "دلالة SCC", "Squamous cell carcinoma antigen", ["عنق الرحم", "Cervix", "حنجرة"],
+    "بروتين بيرتفع في الأورام الحرشفية زي عنق الرحم والرئة والراس والرقبة.", "A protein that rises in squamous tumours such as cervix, lung, head and neck.",
+    "متابعة الأورام دي بعد العلاج.", "Follows these tumours after treatment.",
+    { prep: { ar: "أمراض الجلد زي الصدفية والإكزيما ممكن ترفعه، فقول للمعمل.", en: "Skin conditions such as psoriasis or eczema can raise it, so tell the lab." } }),
+  tm("pivka", "PIVKA-II", "دلالة الكبد PIVKA-II", "PIVKA-II (DCP)", ["كبد", "Liver", "DCP"],
+    "بروتين غير طبيعي بيرتفع في سرطان الكبد.", "An abnormal protein that rises in liver cancer.",
+    "مع AFP في متابعة مرضى تليف الكبد والكشف المبكر عن الأورام.", "With AFP to monitor cirrhosis and detect liver tumours early.",
+    { prep: { ar: "قول للمعمل لو بتاخد ماريفان أو فيتامين ك، لأنهم بيأثروا على النتيجة.", en: "Tell the lab if you take warfarin or vitamin K, as they affect the result." } }),
+  tm("chga", "Chromogranin A", "الكروموجرانين أ", "Chromogranin A", ["أورام الغدد الصماء", "كارسينويد", "NET"],
+    "بروتين بتفرزه خلايا الغدد الصماء.", "A protein released by neuroendocrine cells.",
+    "متابعة أورام الغدد الصماء العصبية (زي الكارسينويد).", "Follows neuroendocrine tumours (such as carcinoid).",
+    { fast: "f8", prep: { ar: "صيام ٨ ساعات. أدوية الحموضة (زي أوميبرازول) بترفعه، فاسأل دكتورك لو ينفع توقفها.", en: "Fast for 8 hours. Acid medicines (like omeprazole) raise it; ask your doctor whether to stop them." } }),
+  tm("s100", "S-100", "دلالة S-100", "S-100 protein", ["ميلانوما", "Melanoma", "جلد"],
+    "بروتين بيرتفع في سرطان الجلد الميلانيني.", "A protein that rises in melanoma.",
+    "متابعة الميلانوما بعد العلاج.", "Follows melanoma after treatment."),
+  tm("hiaa", "5-HIAA", "حمض 5-HIAA في بول ٢٤ ساعة", "24-hour urine 5-HIAA", ["كارسينويد", "سيروتونين"],
+    "ناتج تكسير السيروتونين بيخرج في البول.", "A breakdown product of serotonin passed in urine.",
+    "تشخيص ومتابعة أورام الكارسينويد.", "Diagnoses and follows carcinoid tumours.",
+    { fast: "special", sample: "urine", prep: { ar: "ممنوع الموز والأناناس والطماطم والأفوكادو والجوز والباذنجان من قبلها بـ ٣ أيام لحد ما التجميع يخلص. " + URINE24.ar, en: "Avoid bananas, pineapple, tomatoes, avocado, walnuts and aubergine from 3 days before until the collection ends. " + URINE24.en } }),
+  tm("vma", "VMA", "حمض VMA في بول ٢٤ ساعة", "24-hour urine VMA", ["أدرينالين", "فيوكروموسيتوما", "نيوروبلاستوما"],
+    "ناتج تكسير الأدرينالين والنورأدرينالين بيخرج في البول.", "A breakdown product of adrenaline and noradrenaline passed in urine.",
+    "البحث عن أورام الغدة الكظرية وأورام الأعصاب عند الأطفال.", "Looks for adrenal tumours and neuroblastoma in children.",
+    { fast: "special", sample: "urine", prep: { ar: "ممنوع القهوة والشاي والشيكولاتة والموز والفانيليا قبلها بيومين وطول التجميع. " + URINE24.ar, en: "No coffee, tea, chocolate, bananas or vanilla for two days before and during the collection. " + URINE24.en } })
+);
+
