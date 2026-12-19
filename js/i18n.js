@@ -12,6 +12,7 @@ window.I18N_EN = {
   "nav.packages": "Packages & prices",
   "nav.gallery": "Photos",
   "nav.contact": "Contact",
+  "nav.staff": "Staff login",
 
   "hero.title": "Accuracy you can trust",
   "hero.lead": "Good Shepherd Medical Lab in El Kosheh, supervised by Dr. Nani Shamshoum Metry. Blood, biochemistry, microbiology, hormone and tumour marker tests.",

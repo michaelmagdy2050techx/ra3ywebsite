@@ -647,3 +647,10 @@ html[dir="rtl"] .tray__open { padding: 8px 8px 8px 22px; }
 .footer { padding-bottom: 96px; }
 .footer__inner { align-items: center; }
 .lang--foot { padding: 6px 14px; font-size: .85rem; }
+
+/* staff dashboard shortcut: phones only, inside the menu */
+.nav__staff { display: none; }
+@media (max-width: 768px) {
+  .nav a.nav__staff { display: block; margin-top: 8px; padding: 12px; text-align: center; border-radius: 999px;
+    background: var(--brand-gold); color: var(--tq-4); font-weight: 700; }
+}
