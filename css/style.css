@@ -644,3 +644,8 @@ html[dir="rtl"] .tray__open { padding: 8px 8px 8px 22px; }
 .member h3 { font-size: 1.15rem; color: #fff; }
 .member__role { color: var(--gold-light); font-weight: 700; margin: 4px 0 0; }
 .member__bio { color: var(--on-tq-muted); font-size: .95rem; margin: 10px 0 0; }
+
+/* language button lives in the footer; keep it clear of the floating WhatsApp button */
+.footer { padding-bottom: 96px; }
+.footer__inner { align-items: center; }
+.lang--foot { padding: 6px 14px; font-size: .85rem; }
