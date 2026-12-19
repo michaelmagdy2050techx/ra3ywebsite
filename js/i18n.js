@@ -161,7 +161,7 @@ window.I18N_EN = {
   "visit.msg.none": "Not specified",
 
   "guide.title": "Test guide",
-  "guide.lead": "See what each test measures, whether it needs fasting, and the sample type. Pick your tests and send them to us on WhatsApp, or book them as a home collection.",
+  "guide.lead": "See what each test measures, and whether it needs fasting. Pick your tests and send them to us on WhatsApp, or book them as a home collection.",
   "guide.searchLabel": "Search for a test",
   "guide.searchPh": "Type a test name or abbreviation: sugar, CBC, thyroid, vitamin D…",
   "guide.noFast": "No fasting only",
@@ -172,7 +172,7 @@ window.I18N_EN = {
   "guide.emptyAsk": "Ask about it on WhatsApp",
   "guide.disclaimer": "This information is a guide, not a replacement for your doctor's instructions. If your doctor asks for different preparation, follow them.",
   "guide.cta": "Open the full test guide",
-  "guide.ctaText": "Search 700 tests and see fasting, sample type and preparation for each.",
+  "guide.ctaText": "Search 700 tests and see fasting and preparation for each.",
   "tray.label": "My tests",
   "tray.title": "My tests",
 

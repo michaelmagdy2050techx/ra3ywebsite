@@ -7,7 +7,6 @@
   var CATS = window.TEST_CATS;
   var TESTS = window.TESTS;
   var FAST = window.TEST_FASTING;
-  var SAMPLES = window.TEST_SAMPLES;
   var el = site.el;
 
   /* strings that only exist in JS */
@@ -17,11 +16,11 @@
       details: "التفاصيل", add: "أضف", added: "في تحاليلي",
       addLong: "أضف لتحاليلي", addedLong: "في تحاليلي – شيله",
       ask: "اسأل عنه على واتساب", askMsg: "مرحباً، عايز أسأل عن تحليل: ",
-      sample: "نوع العينة", fasting: "الصيام", prep: "قبل التحليل", meds: "تنبيه",
+      fasting: "الصيام", prep: "قبل التحليل", meds: "تنبيه",
       about: "بيقيس إيه", why: "الدكتور بيطلبه ليه", aka: "أسماء تانية",
       close: "إغلاق", remove: "شيل",
       trayNoFast: "من غير صيام", trayFast: "أطول صيام: {f}",
-      prepTitle: "قبل ما تيجي", samplesTitle: "العينات المطلوبة",
+      prepTitle: "قبل ما تيجي",
       longest: "أطول صيام مطلوب: {f}. المية مسموحة.",
       noFastAll: "مفيش تحليل في القائمة محتاج صيام.",
       doctorFast: "الصيام حسب الدكتور: {list}",
@@ -37,11 +36,11 @@
       details: "Details", add: "Add", added: "Added",
       addLong: "Add to my tests", addedLong: "In my tests – remove",
       ask: "Ask on WhatsApp", askMsg: "Hello, I'd like to ask about a test: ",
-      sample: "Sample", fasting: "Fasting", prep: "Before the test", meds: "Note",
+      fasting: "Fasting", prep: "Before the test", meds: "Note",
       about: "What it measures", why: "Why doctors order it", aka: "Also known as",
       close: "Close", remove: "Remove",
       trayNoFast: "No fasting", trayFast: "Longest fast: {f}",
-      prepTitle: "Before you come", samplesTitle: "Samples needed",
+      prepTitle: "Before you come",
       longest: "Longest fasting needed: {f}. Water is fine.",
       noFastAll: "None of these tests need fasting.",
       doctorFast: "Fasting depends on your doctor: {list}",
@@ -100,14 +99,6 @@
   function fastBadge(x, lang) {
     var b = el("span", "fast fast--" + x.fast, FAST[x.fast][lang]);
     return b;
-  }
-  function sampleLine(x, lang) {
-    var sm = SAMPLES[x.sample];
-    var span = el("span", "sample");
-    var dot = el("i", "sample__tube"); dot.style.setProperty("--cap", sm.cap); dot.setAttribute("aria-hidden", "true");
-    span.appendChild(dot);
-    span.appendChild(document.createTextNode(sm[lang]));
-    return span;
   }
   function addButton(x, lang, long) {
     var on = isPicked(x.id);
@@ -177,7 +168,6 @@
         li.appendChild(name);
         var meta = el("div", "row__meta");
         meta.appendChild(fastBadge(x, lang));
-        meta.appendChild(sampleLine(x, lang));
         if (x.price) meta.appendChild(el("span", "row__price", site.num(x.price, lang) + " " + s("currency", lang)));
         li.appendChild(meta);
         li.appendChild(addButton(x, lang));
@@ -276,7 +266,6 @@
 
     var dl = el("dl", "facts");
     factRow(dl, s("fasting", lang), fastBadge(x, lang));
-    factRow(dl, s("sample", lang), sampleLine(x, lang));
     if (x.price) factRow(dl, s("price", lang), site.num(x.price, lang) + " " + s("currency", lang));
     detailBody.appendChild(dl);
 
@@ -411,16 +400,6 @@
       prep.appendChild(sp);
     }
     basketBody.appendChild(prep);
-
-    // samples
-    var seen = {};
-    var samples = el("div", "basket__samples");
-    samples.appendChild(el("h3", null, s("samplesTitle", lang)));
-    list.forEach(function (x) {
-      if (seen[x.sample]) return; seen[x.sample] = 1;
-      samples.appendChild(sampleLine(x, lang));
-    });
-    basketBody.appendChild(samples);
 
     // actions
     var actions = el("div", "sheet__actions sheet__actions--stack");

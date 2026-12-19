@@ -401,10 +401,6 @@ html[dir="rtl"] .contact__list a[dir="ltr"] { display: inline-block; }
 .fast--doctor { background: #ECEEFF; color: #3B3D9A; }
 .fast--special { background: #F5E9F8; color: #772C89; }
 
-.sample { display: inline-flex; align-items: center; gap: 9px; color: var(--muted); font-size: .88rem; line-height: 1.4; }
-.sample__tube { flex: none; position: relative; width: 10px; height: 22px; margin-top: 5px; border: 1.5px solid #B4C6C7; border-top: 0; border-radius: 0 0 6px 6px; background: linear-gradient(transparent 50%, color-mix(in srgb, var(--cap) 30%, #fff) 50%); }
-.sample__tube::before { content: ""; position: absolute; top: -6px; inset-inline: -3px; height: 7px; border-radius: 2px 2px 1px 1px; background: var(--cap); }
-
 .addbtn {
   font: 700 .9rem var(--body); padding: 8px 16px; border-radius: 999px; white-space: nowrap; cursor: pointer;
   border: 1.5px solid var(--teal-2); color: var(--teal); background: #fff;
@@ -449,7 +445,6 @@ html[dir="rtl"] .sheet { --from: -100%; }
 .facts div:last-child { border-bottom: 1px solid #E3ECED; }
 .facts dt { color: var(--muted); }
 .facts dd { margin: 0; }
-.facts .sample { color: var(--ink); font-size: 1rem; }
 .callout { margin: 16px 0; padding: 14px 18px; border-radius: 10px; background: #EFF7F8; border-inline-start: 4px solid var(--teal-2); }
 .callout h3 { font-size: 1rem; color: var(--teal); margin-bottom: 4px; }
 .callout p + p { margin-top: 6px; }
@@ -472,9 +467,6 @@ html[dir="rtl"] .sheet { --from: -100%; }
 .basket__list .row__code { margin-top: 4px; display: inline-block; }
 .basket__rm { width: 32px; height: 32px; border-radius: 50%; border: 0; background: #F1F5F5; color: var(--muted); font-size: 1.3rem; cursor: pointer; }
 .basket__rm:hover { background: #FDEEEC; color: #A3261D; }
-.basket__samples { margin: 18px 0; display: grid; gap: 8px; }
-.basket__samples h3 { font-size: 1rem; }
-.basket__samples .sample { color: var(--ink); }
 .basket__hint { text-align: center; font-size: .88rem; color: var(--muted); }
 .basket__empty { color: var(--muted); margin-top: 16px; }
 
