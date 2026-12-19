@@ -172,7 +172,7 @@ window.I18N_EN = {
   "guide.emptyAsk": "Ask about it on WhatsApp",
   "guide.disclaimer": "This information is a guide, not a replacement for your doctor's instructions. If your doctor asks for different preparation, follow them.",
   "guide.cta": "Open the full test guide",
-  "guide.ctaText": "Search 72 tests and see fasting, sample type and preparation for each.",
+  "guide.ctaText": "Search 700 tests and see fasting, sample type and preparation for each.",
   "tray.label": "My tests",
   "tray.title": "My tests",
 
