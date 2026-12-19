@@ -1397,3 +1397,55 @@ window.TESTS.push(
     "ضعف كلى سريع مع دم في البول، أو مع نزيف من الرئة.", "Rapid kidney failure with blood in urine, or with bleeding from the lungs.")
 );
 
+/* ---------- diabetes & lipids (full list) ---------- */
+function sl(id, cat, code, ar, en, aka, aboutAr, aboutEn, whyAr, whyEn, extra) {
+  var t = { id: id, code: code, cat: cat, fast: "none", sample: "serum", ar: ar, en: en, aka: aka,
+    about: { ar: aboutAr, en: aboutEn }, why: { ar: whyAr, en: whyEn } };
+  if (extra) for (var k in extra) t[k] = extra[k];
+  return t;
+}
+var FAST_8_12 = { ar: "صيام ٨–١٢ ساعة. المية مسموحة.", en: "Fast 8–12 hours. Water is fine." };
+window.TESTS.push(
+  /* diabetes */
+  sl("ogtt100", "sugar", "OGTT 100 g", "منحنى السكر للحامل (١٠٠ جم – ٣ ساعات)", "100 g OGTT (3 hours, pregnancy)", ["منحنى ٣ ساعات", "سكر الحمل"],
+    "يقيس السكر صايم وبعد ساعة وساعتين وتلات ساعات من شرب ١٠٠ جم جلوكوز.", "Measures sugar fasting and 1, 2 and 3 hours after a 100 g glucose drink.",
+    "تأكيد سكر الحمل لو اختبار التحدي (٥٠ جم) طلع عالي.", "Confirms gestational diabetes after a high 50 g challenge test.",
+    { fast: "special", sample: "fluoride", prep: { ar: "صيام ٨–١٤ ساعة، وكُلي عادي (فيه نشويات) الـ ٣ أيام اللي قبلها. هتفضلي في المعمل ٣ ساعات من غير أكل ولا مشي كتير.", en: "Fast 8–14 hours, after eating normally (with carbohydrates) for 3 days. You'll stay at the lab for 3 hours without eating or walking around much." } }),
+  sl("insulinpp", "sugar", "Insulin 2h-PP", "الإنسولين بعد الأكل", "2-hour post-meal insulin", ["انسولين فاطر", "مقاومة الانسولين"],
+    "يقيس الإنسولين بعد ساعتين من الأكل أو من شرب الجلوكوز.", "Measures insulin two hours after a meal or glucose drink.",
+    "مع الإنسولين الصائم لتقييم مقاومة الإنسولين وتكيس المبايض.", "With fasting insulin to assess insulin resistance and PCOS.",
+    { fast: "special", prep: { ar: "العينة بعد ساعتين بالظبط من أول الأكل أو شرب المحلول.", en: "The sample is taken exactly two hours after starting the meal or drink." } }),
+  sl("homa", "sugar", "HOMA-IR", "مؤشر مقاومة الإنسولين (HOMA-IR)", "HOMA-IR", ["مقاومة الانسولين", "HOMA", "تكيس"],
+    "بيتحسب من السكر والإنسولين الصائم مع بعض.", "Calculated from fasting glucose and fasting insulin together.",
+    "تقييم مقاومة الإنسولين مع السمنة وتكيس المبايض ومقدمات السكر.", "Assesses insulin resistance with obesity, PCOS and prediabetes.",
+    { fast: "f8_12", prep: FAST_8_12 }),
+  sl("gad", "sugar", "Anti-GAD", "أجسام Anti-GAD", "GAD antibodies", ["سكر النوع الأول", "Type 1", "LADA"],
+    "أجسام مناعية بتهاجم خلايا البنكرياس اللي بتفرز الإنسولين.", "Antibodies that attack the insulin-making cells of the pancreas.",
+    "التفرقة بين السكر من النوع الأول والتاني، خصوصاً عند الأطفال والشباب.", "Tells type 1 from type 2 diabetes, especially in children and young adults."),
+  sl("ia2", "sugar", "IA-2 / ICA", "أجسام IA-2 وخلايا الجزر", "IA-2 & islet cell antibodies", ["سكر النوع الأول", "ICA"],
+    "أجسام مناعية تانية مرتبطة بالسكر من النوع الأول.", "Other antibodies linked to type 1 diabetes.",
+    "بتتطلب مع Anti-GAD لتأكيد السكر المناعي.", "Ordered with anti-GAD to confirm autoimmune diabetes."),
+  sl("bhb", "sugar", "β-hydroxybutyrate", "الكيتونات في الدم", "Blood ketones (β-hydroxybutyrate)", ["أسيتون", "كيتون", "غيبوبة السكر"],
+    "يقيس الكيتونات اللي الجسم بيكوّنها لما مايلاقيش إنسولين كفاية.", "Measures ketones the body makes when it lacks insulin.",
+    "السكر العالي جداً مع قيء أو تعب شديد (حموضة الدم الكيتونية).", "Very high sugar with vomiting or severe tiredness (ketoacidosis).",
+    { prep: { ar: "لو السكر عالي جداً ومعاه قيء أو نَفَس سريع، روح الطوارئ على طول.", en: "If your sugar is very high with vomiting or fast breathing, go to the emergency department." } }),
+
+  /* lipids */
+  sl("ldldirect", "lipids", "Direct LDL", "الكوليسترول الضار المباشر", "Direct LDL cholesterol", ["LDL مباشر", "كوليسترول ضار"],
+    "يقيس الكوليسترول الضار مباشرة بدل ما يتحسب.", "Measures LDL directly instead of calculating it.",
+    "لما الدهون الثلاثية تكون عالية جداً والحساب يبقى مش دقيق.", "When triglycerides are very high and the calculation isn't reliable.",
+    { fast: "doctor", prep: { ar: "مش لازم صيام غالباً. اسأل دكتورك.", en: "Usually no fasting needed. Ask your doctor." } }),
+  sl("vldl", "lipids", "VLDL / non-HDL", "VLDL والكوليسترول غير النافع", "VLDL & non-HDL cholesterol", ["VLDL", "non HDL", "دهون"],
+    "مقاييس إضافية بتتحسب من صورة الدهون.", "Extra measures calculated from the lipid profile.",
+    "تقييم أشمل لخطر القلب، خصوصاً مع السكر والدهون الثلاثية العالية.", "A fuller view of heart risk, especially with diabetes and high triglycerides.",
+    { fast: "doctor", prep: { ar: "زي صورة الدهون: اسأل دكتورك عن الصيام.", en: "Like the lipid profile: ask your doctor about fasting." } }),
+  sl("sdldl", "lipids", "sd-LDL", "الكوليسترول الضار الصغير الكثيف", "Small dense LDL", ["sdLDL", "كوليسترول"],
+    "نوع من الكوليسترول الضار جزيئاته صغيرة وبتدخل جدار الشرايين أسهل.", "A type of LDL with small particles that enter artery walls more easily.",
+    "تقييم أدق لخطر القلب لما الأرقام العادية متوسطة والتاريخ العائلي قوي.", "A finer heart-risk check when standard numbers are borderline and family history is strong.",
+    { fast: "f8_12", prep: FAST_8_12 }),
+  sl("lipoelec", "lipids", "Lipoprotein electrophoresis", "الفصل الكهربي للدهون", "Lipoprotein electrophoresis", ["فصل دهون", "دهون وراثية"],
+    "بيفصل أنواع الدهون في الدم ويحدد النمط.", "Separates blood fats into types and finds the pattern.",
+    "الدهون العالية جداً أو الوراثية، وتحديد نوعها.", "Very high or inherited lipid disorders, to find their type.",
+    { fast: "f8_12", prep: { ar: "صيام ١٢ ساعة، ومن غير أكل دسم اليوم اللي قبلها. ممكن يتبعت لمعمل مرجعي.", en: "Fast 12 hours, with no fatty food the day before. It may be sent to a reference lab." } })
+);
+
