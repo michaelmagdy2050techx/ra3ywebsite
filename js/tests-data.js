@@ -28,7 +28,7 @@ window.TEST_CATS = [
   { id: "infect",   cap: "#2E7D5B",         ar: "الفيروسات والميكروبات",     en: "Viruses & infections" },
   { id: "immuno",   cap: "var(--green)",    ar: "المناعة والروماتيزم",       en: "Immunology & rheumatology" },
   { id: "urine",    cap: "#C9A227",         ar: "البول والبراز",             en: "Urine & stool" },
-  { id: "micro",    cap: "var(--blue)",     ar: "المزارع",                   en: "Cultures" }
+  { id: "micro",    cap: "var(--blue)",     ar: "المزارع والطفيليات",         en: "Cultures & parasites" }
 ];
 
 window.TEST_FASTING = {
@@ -55,6 +55,7 @@ window.TEST_SAMPLES = {
   scraping: { cap: "#B8A07E",         ar: "قشور جلد أو ضوافر أو شعر",            en: "Skin, nail or hair scrapings" },
   saliva:   { cap: "#C9C3B6",         ar: "لعاب في أنبوبة خاصة",                 en: "Saliva in a special tube" },
   skin:     { cap: "#E3B98F",         ar: "حقنة صغيرة تحت جلد الدراع",           en: "A small injection under the forearm skin" },
+  tape:     { cap: "#D9D2C3",         ar: "شريط لاصق شفاف على فتحة الشرج",      en: "Clear sticky tape on the anus" },
   stone:    { cap: "#8B7D6B",         ar: "الحصوة نفسها في علبة نظيفة ناشفة",   en: "The stone itself in a clean dry container" },
   heparin:  { cap: "var(--green)",    ar: "دم – أنبوبة هيبارين (غطاء أخضر)",   en: "Blood – heparin tube (green cap)" },
   qft:      { cap: "#7A8B99",         ar: "دم – أنابيب الكوانتيفيرون الخاصة",  en: "Blood – special QuantiFERON tubes" }
@@ -1844,5 +1845,87 @@ window.TESTS.push(
   vi("fasciola", "Fasciola Ab", "الفاشيولا (ديدان الكبد)", "Fasciola antibodies", ["فاشيولا", "ديدان الكبد", "جرجير"],
     "يكشف أجسام طفيل الكبد اللي بينتقل من الخضار الورقي زي الجرجير.", "Detects antibodies to a liver fluke caught from leafy greens such as watercress.",
     "وجع في الجنب اليمين وسخونية مع ارتفاع الإيزينوفيل.", "Right-sided pain and fever with high eosinophils.")
+);
+
+/* ---------- cultures & parasites (full list) ---------- */
+function mp(id, code, ar, en, aka, aboutAr, aboutEn, whyAr, whyEn, sample, prep) {
+  var t = { id: id, code: code, cat: "micro", fast: "special", sample: sample, ar: ar, en: en, aka: aka,
+    about: { ar: aboutAr, en: aboutEn }, why: { ar: whyAr, en: whyEn } };
+  if (prep) t.prep = prep;
+  if (sample === "serum") t.fast = "none";
+  return t;
+}
+var GENITAL_SWAB = {
+  ar: "بعيد عن أيام الدورة، ومن غير دُش مهبلي أو لبوس قبلها بيومين، وقبل أي مضاد حيوي.",
+  en: "Away from your period, with no douching or pessaries for two days before, and before any antibiotic."
+};
+window.TESTS.push(
+  /* cultures */
+  mp("anaerobe", "Anaerobic culture", "مزرعة اللاهوائيات", "Anaerobic culture", ["لاهوائي", "خراج", "صديد"],
+    "مزرعة خاصة للميكروبات اللي بتعيش من غير أكسجين.", "A special culture for germs that grow without oxygen.",
+    "الخراريج العميقة والجروح اللي ريحتها وحشة وقدم السكر.", "Deep abscesses, foul-smelling wounds and diabetic foot.",
+    "swab", { ar: "الصديد نفسه في سرنجة أو أنبوبة أفضل من المسحة، ويوصل المعمل بسرعة. " + BEFORE_ANTIBIOTIC.ar, en: "Pus in a syringe or tube is better than a swab, brought quickly. " + BEFORE_ANTIBIOTIC.en }),
+  mp("tburine", "Urine AFB", "بول للدرن (٣ عينات)", "Urine for TB (3 samples)", ["درن الكلى", "سل", "AFB بول"],
+    "يدور على ميكروب الدرن في البول.", "Looks for TB germs in urine.",
+    "صديد في البول من غير ميكروب في المزرعة العادية، أو شك في درن الكلى.", "Pus in the urine with a negative routine culture, or suspected kidney TB.",
+    "urine", { ar: "أول بول الصبح كله، ٣ أيام ورا بعض، كل يوم في كوب معقم جديد.", en: "The whole first morning urine, on 3 days in a row, in a new sterile cup each day." }),
+  mp("crescreen", "CRE / VRE screen", "مسحة شرجية للميكروبات المقاومة", "Rectal swab for resistant germs (CRE/VRE)", ["ميكروب مقاوم", "CRE", "VRE", "عزل"],
+    "يكشف لو الشخص حامل ميكروبات مقاومة لمعظم المضادات الحيوية.", "Shows whether a person carries germs resistant to most antibiotics.",
+    "قبل دخول العناية أو بعد الخروج من مستشفى، وقبل العمليات الكبيرة.", "Before or after ICU or hospital stays, and before major surgery.",
+    "swab", SWAB_AT_LAB),
+  mp("wetmount", "Wet mount", "فحص مباشر للإفرازات (تريكوموناس وكانديدا)", "Wet mount for Trichomonas & Candida", ["إفرازات", "فطريات مهبلية", "تريكوموناس", "حكة"],
+    "فحص سريع للإفرازات تحت الميكروسكوب.", "A quick look at discharge under the microscope.",
+    "إفرازات أو حكة أو ريحة مهبلية.", "Vaginal discharge, itching or odour.",
+    "swab", GENITAL_SWAB),
+  mp("ureaplasma", "Mycoplasma / Ureaplasma", "مزرعة الميكوبلازما واليوريابلازما", "Genital Mycoplasma & Ureaplasma culture", ["يوريابلازما", "تأخر الحمل", "تأخر الإنجاب"],
+    "مزرعة لميكروبات صغيرة بتصيب الجهاز التناسلي.", "A culture for small germs that infect the genital tract.",
+    "تأخر الحمل والإجهاض المتكرر والإفرازات المستمرة، للزوج والزوجة.", "Infertility, repeated miscarriage and lasting discharge, for both partners.",
+    "swab", GENITAL_SWAB),
+  mp("pertussis", "Pertussis PCR", "السعال الديكي", "Whooping cough (Bordetella pertussis)", ["سعال ديكي", "كحة ديكية", "شاهوق"],
+    "يكشف ميكروب السعال الديكي من مسحة الأنف.", "Detects whooping cough from a nose swab.",
+    "كحة نوبات طويلة عند الأطفال خصوصاً بعد أسبوعين.", "Long coughing fits in children, especially after two weeks.",
+    "swab", withRef(SWAB_AT_LAB)),
+  mp("milkcult", "Breast milk culture", "مزرعة لبن الرضاعة", "Breast milk culture", ["لبن الأم", "التهاب الثدي", "رضاعة"],
+    "مزرعة للبن الأم لو في التهاب.", "Grows breast milk to find infection.",
+    "التهاب الثدي أو خراج متكرر أثناء الرضاعة.", "Breast infection or repeated abscess while breastfeeding.",
+    "fluid", { ar: "اغسلي إيدك والحلمة بمية وصابون، وارمي أول نقط، وبعدين اعصري في الأنبوبة المعقمة.", en: "Wash your hands and nipple with soap and water, discard the first drops, then express into the sterile tube." }),
+
+  /* parasites */
+  mp("filaria", "Microfilaria", "الفيلاريا (شريحة دم بالليل)", "Microfilaria (night blood film)", ["فيلاريا", "داء الفيل", "تورم الرجل"],
+    "يدور على يرقات الفيلاريا في الدم.", "Looks for filarial larvae in blood.",
+    "تورم الرجلين أو الخصية في المناطق اللي فيها المرض.", "Swollen legs or scrotum in areas where it occurs.",
+    "edta", { ar: "العينة لازم تتسحب بالليل بين ١٠ بالليل و٢ الفجر، لأن الطفيل بيظهر في الدم بالليل.", en: "The sample must be taken between 10 pm and 2 am, when the parasite is in the blood." }),
+  mp("leishmania", "Leishmania Ab", "الليشمانيا", "Leishmania antibodies (rK39)", ["ليشمانيا", "كالازار", "طحال كبير"],
+    "يكشف أجسام مضادة للطفيل اللي بيعمل الكالازار.", "Detects antibodies to the parasite that causes kala-azar.",
+    "سخونية طويلة مع تضخم الطحال وأنيميا.", "Long fever with an enlarged spleen and anaemia.",
+    "serum", REF_ONLY),
+  mp("amoebaab", "Amoeba Ab", "أجسام الأميبا في الدم", "Entamoeba histolytica antibodies", ["أميبا", "خراج الكبد", "دوسنتاريا"],
+    "يكشف أجسام مضادة للأميبا في الدم.", "Detects antibodies to amoeba in blood.",
+    "خراج في الكبد ظهر في السونار، أو دوسنتاريا مزمنة.", "A liver abscess on ultrasound, or chronic dysentery.",
+    "serum"),
+  mp("toxocara", "Toxocara Ab", "التوكسوكارا (ديدان الكلاب والقطط)", "Toxocara antibodies", ["توكسوكارا", "ديدان الكلاب", "إيزينوفيل"],
+    "يكشف أجسام طفيل بينتقل من الكلاب والقطط للأطفال.", "Detects antibodies to a parasite passed from dogs and cats to children.",
+    "ارتفاع الإيزينوفيل عند الأطفال، أو التهاب في العين.", "High eosinophils in children, or eye inflammation.",
+    "serum", REF_ONLY),
+  mp("trichinella", "Trichinella Ab", "التريكينا (دودة اللحوم)", "Trichinella antibodies", ["تريكينا", "لحم خنزير", "وجع عضلات"],
+    "يكشف أجسام طفيل بينتقل من اللحم غير المطبوخ كويس.", "Detects antibodies to a parasite caught from undercooked meat.",
+    "وجع عضلات وتورم حوالين العين مع إيزينوفيل عالي.", "Muscle pain and swelling around the eyes with high eosinophils.",
+    "serum", REF_ONLY),
+  mp("cysticercus", "Cysticercus Ab", "الأكياس الشريطية (السيستيسركس)", "Cysticercosis antibodies", ["دودة شريطية", "تشنجات", "أكياس في المخ"],
+    "يكشف أجسام يرقة الدودة الشريطية اللي ممكن تعمل أكياس في المخ أو العضل.", "Detects antibodies to tapeworm larvae that can form cysts in the brain or muscle.",
+    "تشنجات أو أكياس ظهرت في أشعة المخ.", "Seizures or cysts seen on a brain scan.",
+    "serum", REF_ONLY),
+  mp("strongy", "Strongyloides Ab", "الإستورنجيلويدس", "Strongyloides antibodies", ["استرونجيلويدس", "ديدان", "قبل الكورتيزون"],
+    "يكشف أجسام دودة ممكن تفضل في الجسم سنين.", "Detects antibodies to a worm that can stay in the body for years.",
+    "إيزينوفيل عالي، وقبل الكورتيزون أو أدوية المناعة.", "High eosinophils, and before steroids or immune-suppressing drugs.",
+    "serum", REF_ONLY),
+  mp("oxyuris", "Scotch tape test", "الدودة الدبوسية (الشريط اللاصق)", "Pinworm tape test (Enterobius)", ["دبوسية", "أكسيورس", "حكة شرجية", "ديدان الأطفال"],
+    "شريط لاصق بيلقط بويضات الدودة الدبوسية من حوالين فتحة الشرج.", "Sticky tape picks up pinworm eggs from around the anus.",
+    "حكة حوالين فتحة الشرج بالليل عند الأطفال.", "Itching around the anus at night in children.",
+    "tape", { ar: "الصبح أول ما يصحى، قبل الحمام والغسيل. خد الشريحة والشريط من المعمل، وممكن نكررها ٣ أيام.", en: "First thing in the morning, before using the toilet or washing. Get the slide and tape from the lab; it may be repeated on 3 days." }),
+  mp("crypto", "Cryptosporidium Ag", "الكريبتوسبوريديوم في البراز", "Cryptosporidium stool antigen", ["كريبتو", "إسهال مائي", "إسهال الأطفال"],
+    "يكشف طفيل بيعمل إسهال مائي، خصوصاً عند الأطفال وضعاف المناعة.", "Detects a parasite that causes watery diarrhoea, especially in children and people with weak immunity.",
+    "إسهال مائي مستمر.", "Lasting watery diarrhoea.",
+    "stool", STOOL_SAMPLE)
 );
 

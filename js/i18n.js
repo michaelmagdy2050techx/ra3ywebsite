@@ -41,7 +41,7 @@ window.I18N_EN = {
   "cat.chemistry": "Biochemistry",
   "cat.diabetes": "Diabetes",
   "cat.hormones": "Hormones & tumour markers",
-  "cat.micro": "Microbiology & cultures",
+  "cat.micro": "Microbiology, cultures & parasites",
   "cat.micro.short": "Cultures",
   "cat.immunology": "Immunology & viruses",
   "cat.coagulation": "Coagulation",
