@@ -1692,3 +1692,64 @@ window.TESTS.push(
     { fast: "none" })
 );
 
+/* ---------- immunology & rheumatology (full list) ---------- */
+function im(id, code, ar, en, aka, aboutAr, aboutEn, whyAr, whyEn, extra) {
+  var t = { id: id, code: code, cat: "immuno", fast: "none", sample: "serum", ar: ar, en: en, aka: aka,
+    about: { ar: aboutAr, en: aboutEn }, why: { ar: whyAr, en: whyEn } };
+  if (extra) for (var k in extra) t[k] = extra[k];
+  return t;
+}
+var REF_ONLY = { ar: "ممكن يتبعت لمعمل مرجعي.", en: "It may be sent to a reference lab." };
+window.TESTS.push(
+  im("rheumprof", "Rheumatology profile", "صورة الروماتيزم", "Rheumatology profile", ["روماتيزم", "مفاصل", "آلام المفاصل"],
+    "تشمل سرعة الترسيب وCRP وRF وASOT وAnti-CCP.", "Includes ESR, CRP, RF, ASOT and anti-CCP.",
+    "آلام وتورم المفاصل، كبداية لتقييم الروماتيزم والروماتويد.", "Painful or swollen joints, as a first look for rheumatic disease and rheumatoid arthritis."),
+  im("ena", "ENA panel", "أجسام ENA (Sm وRNP وRo وLa)", "Extractable nuclear antigen panel", ["ENA", "Ro", "La", "SSA", "SSB", "Sm", "RNP", "جوجرين"],
+    "مجموعة أجسام مناعية بتحدد نوع مرض المناعة لما ANA يكون إيجابي.", "A set of antibodies that pins down the type of autoimmune disease after a positive ANA.",
+    "الذئبة، ومتلازمة جوجرين (جفاف العين والبق)، وأمراض الأنسجة الضامة، وقبل الحمل عند مريضات الذئبة.", "Lupus, Sjögren's syndrome (dry eyes and mouth), connective tissue disease, and before pregnancy in lupus.",
+    { prep: REF_ONLY }),
+  im("scl70", "Scl-70 / Centromere", "أجسام تصلب الجلد (Scl-70 والسنترومير)", "Scleroderma antibodies (Scl-70 & centromere)", ["تصلب الجلد", "Scleroderma", "رينو"],
+    "أجسام مناعية مرتبطة بتصلب الجلد.", "Antibodies linked to scleroderma.",
+    "شد الجلد، وتغير لون الصوابع مع البرد (رينو).", "Skin tightening, and fingers changing colour in the cold (Raynaud's).",
+    { prep: REF_ONLY }),
+  im("histone", "Anti-histone", "أجسام الهيستون", "Anti-histone antibodies", ["ذئبة دوائية", "هيستون"],
+    "أجسام مناعية بتظهر في الذئبة اللي سببها أدوية.", "Antibodies seen in drug-induced lupus.",
+    "أعراض ذئبة بعد بعض الأدوية زي أدوية الضغط أو الدرن.", "Lupus-like symptoms after some medicines, such as certain blood pressure or TB drugs.",
+    { prep: REF_ONLY }),
+  im("b2gp1", "Anti-β2 GP1", "أجسام بيتا ٢ جلايكوبروتين", "Anti-β2 glycoprotein I antibodies", ["تكرار الإجهاض", "جلطات", "APS"],
+    "أجسام مناعية من مجموعة الفوسفوليبيد بتزود التجلط.", "Antiphospholipid-type antibodies that raise clot risk.",
+    "تكرار الإجهاض والجلطات، مع الكارديوليبين ومضاد تجلط الذئبة.", "Recurrent miscarriage and clots, with cardiolipin and lupus anticoagulant tests."),
+  im("hlab27", "HLA-B27", "HLA-B27", "HLA-B27", ["الفقار اللاصق", "Ankylosing", "ظهر"],
+    "علامة جينية مرتبطة بالتهاب الفقرات.", "A genetic marker linked to spinal inflammation.",
+    "وجع الضهر الالتهابي (بيتحسن بالحركة) عند الشباب، والتهاب العين والمفاصل.", "Inflammatory back pain (better with movement) in young adults, and eye or joint inflammation.",
+    { sample: "edta", prep: { ar: "تحليل جيني بيتعمل مرة واحدة في العمر. ممكن يتبعت لمعمل مرجعي.", en: "A once-in-a-lifetime genetic test. It may be sent to a reference lab." } }),
+  im("igg4", "IgG4", "الجسم المناعي IgG4", "IgG4", ["IgG4"],
+    "نوع فرعي من الأجسام المضادة.", "A subclass of antibody.",
+    "تشخيص أمراض IgG4 اللي بتعمل تورم في البنكرياس والغدد وأعضاء تانية.", "Diagnoses IgG4-related disease, which causes swelling of the pancreas, glands and other organs.",
+    { prep: REF_ONLY }),
+  im("cryo", "Cryoglobulins", "الكرايوجلوبيولين", "Cryoglobulins", ["كرايو", "فيروس سي", "التهاب الأوعية"],
+    "بروتينات بتتجمد في البرد وممكن تسد الأوعية الصغيرة.", "Proteins that clump in the cold and can block small vessels.",
+    "طفح بنفسجي في الرجلين، ووجع مفاصل، خصوصاً مع فيروس سي.", "A purple rash on the legs and joint pain, especially with hepatitis C.",
+    { fast: "f8", prep: { ar: "صيام ٨ ساعات. العينة لازم تفضل دافية من وقت السحب، فلازم تتسحب في المعمل.", en: "Fast for 8 hours. The sample must be kept warm from the moment it's drawn, so it must be taken at the lab." } }),
+  im("ch50", "CH50", "نشاط المكملات الكلي CH50", "Total complement activity (CH50)", ["كومبليمنت", "Complement"],
+    "يقيس نشاط نظام المكملات المناعية كله.", "Measures the activity of the whole complement system.",
+    "العدوى المتكررة، والذئبة، وبعض أمراض الكلى.", "Repeated infections, lupus and some kidney diseases.",
+    { prep: REF_ONLY }),
+  im("allergy", "Specific IgE panel", "بانل الحساسية (أكل واستنشاق)", "Allergy panel (specific IgE)", ["حساسية", "Allergy", "حساسية أكل", "تراب"],
+    "يقيس الحساسية لمجموعة أكلات ومواد بنستنشقها زي التراب والقطط وحبوب اللقاح.", "Tests for allergy to a range of foods and inhaled triggers such as dust mites, cats and pollen.",
+    "تحديد سبب الحساسية والربو والإكزيما والأرتيكاريا.", "Finds the cause of allergy, asthma, eczema and hives.",
+    { prep: { ar: "مش لازم توقف أدوية الحساسية. قول للمعمل انت شاكك في إيه.", en: "No need to stop allergy medicines. Tell the lab what you suspect." } }),
+  im("ema", "EMA / DGP", "أجسام حساسية القمح الإضافية (EMA وDGP)", "Endomysial & deamidated gliadin antibodies", ["حساسية الجلوتين", "سيلياك", "Celiac", "جليادين"],
+    "أجسام إضافية بتأكد حساسية الجلوتين.", "Extra antibodies that confirm coeliac disease.",
+    "تأكيد حساسية القمح، وعند الأطفال الصغيرين.", "Confirms coeliac disease, including in young children.",
+    { prep: { ar: "كمل أكل العيش والقمح عادي قبل التحليل.", en: "Keep eating gluten as usual before the test." } }),
+  im("ifab", "Intrinsic factor / Parietal cell Ab", "أجسام العامل الداخلي وخلايا المعدة", "Intrinsic factor & parietal cell antibodies", ["أنيميا خبيثة", "Pernicious", "ب١٢"],
+    "أجسام مناعية بتمنع امتصاص فيتامين ب١٢.", "Antibodies that stop vitamin B12 being absorbed.",
+    "معرفة سبب نقص ب١٢ (الأنيميا الخبيثة).", "Finds the cause of B12 deficiency (pernicious anaemia).",
+    { prep: { ar: "ماتاخدش حقن ب١٢ قبلها بأسبوعين لو دكتورك وافق.", en: "Avoid B12 injections for two weeks before, if your doctor agrees." } }),
+  im("cd4", "CD4 count", "عدد خلايا CD4", "CD4 count", ["CD4", "مناعة", "HIV"],
+    "يقيس خلايا المناعة CD4 في الدم.", "Measures CD4 immune cells in the blood.",
+    "متابعة قوة المناعة عند مرضى نقص المناعة وبعض أمراض الدم.", "Follows immune strength in HIV and some blood disorders.",
+    { sample: "edta", prep: { ar: "العينة لازم توصل نفس اليوم. ممكن يتبعت لمعمل مرجعي. النتيجة سرية.", en: "The sample must arrive the same day. It may be sent to a reference lab. Results are confidential." } })
+);
+
