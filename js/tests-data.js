@@ -2011,3 +2011,73 @@ window.TESTS.push(
     "edta", GENETIC)
 );
 
+/* ---------- coagulation (full list) ---------- */
+function cg(id, code, ar, en, aka, aboutAr, aboutEn, whyAr, whyEn, sample, prep) {
+  var t = { id: id, code: code, cat: "coag", fast: "none", sample: sample || "citrate", ar: ar, en: en, aka: aka,
+    about: { ar: aboutAr, en: aboutEn }, why: { ar: whyAr, en: whyEn }, prep: prep || SPECIAL_COAG };
+  return t;
+}
+function factor(id, n, ar, numAr, whyAr, whyEn) {
+  return cg(id, "Factor " + n, "معامل التجلط " + ar, "Factor " + n, ["عامل " + numAr, "Factor " + n, "نزيف"],
+    "يقيس نشاط معامل التجلط رقم " + numAr + ".", "Measures the activity of clotting factor " + n + ".",
+    whyAr, whyEn);
+}
+var GENETIC_ONCE = {
+  ar: "تحليل جيني بيتعمل مرة واحدة في العمر، ومش بيتأثر بالأدوية. بيتبعت لمعمل مرجعي.",
+  en: "A once-in-a-lifetime genetic test, not affected by medicines. Sent to a reference lab."
+};
+window.TESTS.push(
+  /* panels */
+  cg("thromboprof", "Thrombophilia screen", "باقة قابلية التجلط (الثرومبوفيليا)", "Thrombophilia screen", ["جلطات متكررة", "إجهاض متكرر", "ثرومبوفيليا"],
+    "تشمل بروتين سي وبروتين إس ومضاد الثرومبين ومضاد التجلط الذئبي، وأحياناً طفرة لايدن.", "Includes protein C, protein S, antithrombin and lupus anticoagulant, sometimes with Factor V Leiden.",
+    "جلطات في سن صغير أو متكررة، أو في العيلة، والإجهاض المتكرر.", "Clots at a young age, repeated or in the family, and recurrent miscarriage."),
+  cg("mixing", "Mixing study", "اختبار الخلط (Mixing study)", "PT / aPTT mixing study", ["طول السيولة", "مثبطات"],
+    "يخلط بلازما المريض ببلازما طبيعية عشان يعرف سبب طول الـ PT أو PTT.", "Mixes your plasma with normal plasma to find why PT or PTT is long.",
+    "لو PT أو PTT طويل من غير سبب واضح: نقص معامل ولا مثبط.", "When PT or PTT is long for no clear reason: a missing factor or an inhibitor."),
+
+  /* factors */
+  factor("f2", "II", "الثاني (البروثرومبين)", "٢", "نزيف مع PT وPTT طويلين، وأمراض الكبد.", "Bleeding with long PT and PTT, and liver disease."),
+  factor("f5", "V", "الخامس", "٥", "نزيف مع PT وPTT طويلين.", "Bleeding with long PT and PTT."),
+  factor("f7", "VII", "السابع", "٧", "نزيف مع PT طويل لوحده.", "Bleeding with a long PT alone."),
+  factor("f10", "X", "العاشر", "١٠", "نزيف مع PT وPTT طويلين.", "Bleeding with long PT and PTT."),
+  factor("f11", "XI", "الحادي عشر", "١١", "نزيف بعد العمليات أو خلع السنان مع PTT طويل.", "Bleeding after surgery or tooth extraction with a long PTT."),
+  factor("f12", "XII", "الثاني عشر", "١٢", "PTT طويل من غير نزيف.", "A long PTT without bleeding."),
+  factor("f13", "XIII", "الثالث عشر", "١٣", "نزيف متأخر أو نزيف من السُرة عند المولود والسيولة كلها طبيعية.", "Delayed bleeding or umbilical bleeding in newborns with normal clotting tests."),
+  cg("f8inh", "FVIII inhibitor", "مثبط معامل ٨ (بيثيسدا)", "Factor VIII inhibitor (Bethesda)", ["مثبط", "هيموفيليا", "Bethesda"],
+    "يقيس الأجسام المضادة اللي بتوقف معامل ٨.", "Measures antibodies that block factor 8.",
+    "مرضى الهيموفيليا اللي العلاج بطّل يجيب نتيجة، أو نزيف مفاجئ عند الكبار.", "Haemophilia patients whose treatment stops working, or sudden bleeding in adults."),
+
+  /* platelets */
+  cg("pfa", "PFA-100", "وظائف الصفائح (PFA-100)", "Platelet function (PFA-100)", ["وظائف الصفائح", "نزيف", "أسبرين"],
+    "يقيس قدرة الصفائح على قفل جرح صغير في جهاز.", "Measures how well platelets plug a small hole in a machine.",
+    "نزيف أو كدمات والصفائح عددها طبيعي، وشك في فون ويلبراند.", "Bleeding or bruising with a normal platelet count, and suspected von Willebrand disease.",
+    "citrate", { ar: "وقف الأسبرين والمسكنات (زي البروفين) أسبوع قبلها لو دكتورك وافق. ممكن يتبعت لمعمل مرجعي.", en: "Stop aspirin and painkillers like ibuprofen for a week before if your doctor agrees. It may be sent to a reference lab." }),
+  cg("platagg", "Platelet aggregation", "تجمع الصفائح", "Platelet aggregation studies", ["تجمع الصفائح", "نزيف وراثي"],
+    "يختبر استجابة الصفائح لمواد مختلفة.", "Tests how platelets respond to different triggers.",
+    "نزيف وراثي في الصفائح، أو التأكد من مفعول الأسبرين والبلافيكس.", "Inherited platelet bleeding disorders, or checking that aspirin or clopidogrel works.",
+    "citrate", { ar: "العينة لازم تتعمل خلال ساعتين من السحب، فالأحسن تتسحب في المعمل المرجعي. وقف المسكنات أسبوع قبلها لو دكتورك وافق.", en: "The sample must be tested within two hours, so it is best taken at the reference lab. Stop painkillers for a week before if your doctor agrees." }),
+
+  /* anticoagulant monitoring */
+  cg("antixa", "Anti-Xa", "مستوى الهيبارين (Anti-Xa)", "Anti-Xa (heparin level)", ["كليكسان", "هيبارين", "حقن السيولة"],
+    "يقيس مفعول حقن الهيبارين زي الكليكسان.", "Measures the effect of heparin injections such as enoxaparin.",
+    "الحمل، والسمنة الزيادة، وضعف الكلى، والأطفال على حقن السيولة.", "Pregnancy, severe obesity, weak kidneys and children on heparin injections.",
+    "citrate", { ar: "بعد ٤ ساعات من حقنة الكليكسان. اكتب ميعاد آخر حقنة. ممكن يتبعت لمعمل مرجعي.", en: "4 hours after the enoxaparin injection. Note the time of the last dose. It may be sent to a reference lab." }),
+  cg("apcr", "APC resistance", "مقاومة بروتين سي المنشط", "Activated protein C resistance", ["APCR", "لايدن", "جلطات"],
+    "اختبار للدم بيكشف أغلب حالات طفرة العامل الخامس.", "A clotting test that picks up most cases of the Factor V mutation.",
+    "جلطات متكررة أو في العيلة، قبل التحليل الجيني.", "Repeated or family clots, before the genetic test."),
+
+  /* genetics */
+  cg("pt20210", "Prothrombin G20210A", "طفرة البروثرومبين G20210A", "Prothrombin G20210A mutation", ["طفرة البروثرومبين", "قابلية التجلط", "PCR"],
+    "تحليل جيني لطفرة بتزود قابلية التجلط.", "A genetic test for a mutation that increases clot risk.",
+    "الجلطات المتكررة أو في العيلة، وتكرار الإجهاض.", "Repeated or family clots, and recurrent miscarriage.",
+    "edta", GENETIC_ONCE),
+  cg("mthfr", "MTHFR", "طفرة MTHFR", "MTHFR mutation", ["MTHFR", "هوموسيستين", "إجهاض متكرر"],
+    "تحليل جيني لطفرة ممكن ترفع الهوموسيستين.", "A genetic test for a change that can raise homocysteine.",
+    "الإجهاض المتكرر أو الهوموسيستين العالي، مع تحليل الهوموسيستين.", "Recurrent miscarriage or high homocysteine, with a homocysteine test.",
+    "edta", GENETIC_ONCE),
+  cg("pai1", "PAI-1 4G/5G", "طفرة PAI-1", "PAI-1 4G/5G polymorphism", ["PAI-1", "إجهاض متكرر", "تأخر الحمل"],
+    "تحليل جيني بيأثر على سرعة تكسير الجلطة.", "A genetic test linked to how fast clots break down.",
+    "الإجهاض المتكرر وفشل الحقن المجهري، ضمن تحاليل قابلية التجلط.", "Recurrent miscarriage and IVF failure, as part of clotting-risk tests.",
+    "edta", GENETIC_ONCE)
+);
+
