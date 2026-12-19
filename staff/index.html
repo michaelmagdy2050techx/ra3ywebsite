@@ -44,9 +44,11 @@
       <nav class="tabs" id="tabs" aria-label="الأقسام">
         <button type="button" data-view="new">زيارة جديدة</button>
         <button type="button" data-view="orders">الزيارات والنتايج</button>
+        <button type="button" data-view="patients">المرضى</button>
         <button type="button" data-view="doctors">الدكاترة</button>
         <button type="button" data-view="report" data-role="admin">حساب الدكاترة</button>
         <button type="button" data-view="staff" data-role="admin">الموظفين</button>
+        <button type="button" data-view="ranges" data-role="admin">المعدلات الطبيعية</button>
       </nav>
       <div class="bar__me">
         <button type="button" class="me" data-view="me"><span id="meName"></span><small id="meRole"></small></button>
@@ -147,6 +149,39 @@
       <p class="empty" id="ordersEmpty" hidden>مفيش زيارات بالبحث ده.</p>
     </section>
 
+    <!-- Patients -->
+    <section class="view" id="v-patients" hidden>
+      <h1 class="view__title">المرضى</h1>
+      <div class="filters">
+        <input id="pSearch" type="search" placeholder="ابحث بالاسم أو الموبايل" aria-label="بحث عن مريض">
+      </div>
+      <div class="table-wrap">
+        <table class="table" id="patientsTable">
+          <thead><tr><th>المريض</th><th>الموبايل</th><th>السن</th><th>عدد الزيارات</th><th>آخر زيارة</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p class="empty" id="patientsEmpty" hidden>مفيش مرضى بالبحث ده.</p>
+    </section>
+
+    <!-- One patient's file -->
+    <section class="view" id="v-patient" hidden>
+      <div id="patientBody"></div>
+    </section>
+
+    <!-- Reference ranges (admin) -->
+    <section class="view" id="v-ranges" hidden>
+      <h1 class="view__title">المعدلات الطبيعية</h1>
+      <p class="hint">دي المعدلات اللي بتتقارن بيها النتايج وبيتحدد على أساسها «أعلى / أقل من الطبيعي» و«تحسن / تراجع». المعدلات المبدئية شائعة للبالغين، فراجعوها وعدّلوها حسب أجهزة وكواشف المعمل. التعديل بيسري على النتايج الجديدة بس، والقديمة بتفضل بمعدلها وقت ما اتسجلت. لو سبت الحد فاضي يبقى مفيش حد.</p>
+      <div class="filters"><input id="rgSearch" type="search" placeholder="ابحث: Hb، سكر، TSH…" aria-label="بحث"></div>
+      <div class="table-wrap">
+        <table class="table ranges" id="rangesTable">
+          <thead><tr><th>التحليل</th><th>الوحدة</th><th>الطبيعي (رجال/عام)</th><th>الطبيعي (ستات)</th><th>العلامات العشرية</th><th>مفعّل</th><th></th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
     <!-- Doctors -->
     <section class="view" id="v-doctors" hidden>
       <h1 class="view__title">الدكاترة</h1>
@@ -233,6 +268,23 @@
       <p class="alert" id="formDlgError" role="alert" hidden></p>
       <div class="dlg__actions">
         <button class="btn btn--primary" type="submit" id="formDlgOk">حفظ</button>
+        <button class="btn btn--ghost" type="button" data-close>إلغاء</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="dlg dlg--wide" id="valuesDlg">
+    <form id="valuesForm" novalidate>
+      <h2 id="valuesTitle"></h2>
+      <p class="hint" id="valuesSub"></p>
+      <div class="table-wrap"><table class="table vtable"><thead><tr><th>التحليل</th><th>القيمة</th><th>الطبيعي</th><th>المرة اللي فاتت</th><th>المقارنة</th></tr></thead><tbody id="valuesRows"></tbody></table></div>
+      <div class="picker vpicker">
+        <input id="valuesAdd" type="search" autocomplete="off" placeholder="+ ضيف قيمة تانية للمتابعة (مثلاً: Hb، فيتامين د)" aria-label="إضافة قيمة">
+        <ul class="picker__list" id="valuesAddList" hidden></ul>
+      </div>
+      <p class="alert" id="valuesError" role="alert" hidden></p>
+      <div class="dlg__actions">
+        <button class="btn btn--primary" type="submit" id="valuesSave">حفظ القيم</button>
         <button class="btn btn--ghost" type="button" data-close>إلغاء</button>
       </div>
     </form>

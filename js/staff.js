@@ -169,7 +169,7 @@
       $("#meName").textContent = me.full_name;
       $("#meRole").textContent = ROLE_AR[me.role];
       document.body.dataset.role = me.role;
-      loadDoctors().then(function () { go(location.hash.slice(1) || "new"); checkBackup(); });
+      Promise.all([loadDoctors(), loadAnalytes()]).then(function () { go(location.hash.slice(1) || "new"); checkBackup(); });
     });
   }
 
@@ -179,8 +179,17 @@
   });
 
   /* ---------------- navigation ---------------- */
-  var VIEWS = { new: initNew, orders: loadOrders, doctors: renderDoctors, report: loadReport, staff: loadStaff, me: initMe };
+  var VIEWS = { new: initNew, orders: loadOrders, patients: loadPatients, doctors: renderDoctors, report: loadReport, staff: loadStaff, ranges: loadRanges, me: initMe };
   function go(view) {
+    var pm = /^patient\/([0-9a-f-]{36})$/.exec(view || "");
+    if (pm) {
+      $$(".view").forEach(function (v) { v.hidden = v.id !== "v-patient"; });
+      $$("[data-view]").forEach(function (b) { b.setAttribute("aria-current", b.dataset.view === "patients" ? "page" : "false"); });
+      if (location.hash.slice(1) !== view) history.pushState(null, "", "#" + view);
+      openPatient(pm[1]);
+      window.scrollTo(0, 0);
+      return;
+    }
     if (!VIEWS[view]) view = "new";
     var btn = $('.tabs [data-view="' + view + '"]');
     if (btn && btn.dataset.role === "admin" && !isAdmin()) view = "new";
@@ -190,6 +199,7 @@
     VIEWS[view]();
     window.scrollTo(0, 0);
   }
+  window.addEventListener("popstate", function () { if (me) go(location.hash.slice(1) || "new"); });
   $$("[data-view]").forEach(function (b) { b.addEventListener("click", function () { go(b.dataset.view); }); });
 
   /* ---------------- doctors data ---------------- */
@@ -216,6 +226,7 @@
 
   /* ================= NEW VISIT ================= */
   var lines = [];
+  var selectPatient = null;
   var patientId = null;
   var newInit = false;
   TESTS.forEach(function (t) { t._n = norm([t.code, t.ar, t.en, (t.aka || []).join(" ")].join(" ")); });
@@ -239,6 +250,11 @@
         box.hidden = false;
       });
     });
+    selectPatient = function (pt) {
+      f.phone.value = pt.phone;
+      f.phone.dispatchEvent(new Event("input"));
+      pickPatient(pt);
+    };
     function pickPatient(pt) {
       $("#matches").hidden = true;
       patientId = pt ? pt.id : null;
@@ -379,7 +395,7 @@
 
   /* ---------------- receipt ---------------- */
   var ORDER_SELECT = "id,code,status,total,discount,net,paid,notes,created_at,result_path,released_at,result_expires_at,doctor_id," +
-    "patients!inner(full_name,phone),doctors(name),order_tests(name,price)";
+    "patient_id,patients!inner(id,full_name,phone,sex,birth_year),doctors(name),order_tests(name,price,test_key)";
 
   function openReceipt(id) {
     sb.from("orders").select(ORDER_SELECT).eq("id", id).single().then(function (r) {
@@ -465,12 +481,15 @@
       }
       if (rest > 0) acts.appendChild(h("button", { type: "button", class: "btn btn--sm btn--ghost", onclick: function () { collect(o); } }, "تحصيل"));
     }
+    if (o.status !== "cancelled" && canResults() && (o.status !== "released" || isAdmin())) {
+      acts.appendChild(h("button", { type: "button", class: "btn btn--sm btn--ghost", onclick: function () { enterValues(o); } }, "إدخال القيم"));
+    }
     acts.appendChild(h("button", { type: "button", class: "btn btn--sm btn--ghost", onclick: function () { orderDetails(o); } }, "تفاصيل"));
 
     return h("tr", { class: o.status === "cancelled" ? "is-cancelled" : null },
       h("td", { dir: "ltr", class: "mono" }, o.code),
       h("td", null, fmtDate(o.created_at, true)),
-      h("td", null, h("b", null, o.patients.full_name), h("small", { dir: "ltr" }, o.patients.phone)),
+      h("td", null, h("a", { class: "plink", href: "#patient/" + o.patient_id, onclick: function (e) { e.preventDefault(); go("patient/" + o.patient_id); } }, o.patients.full_name), h("small", { dir: "ltr" }, o.patients.phone)),
       h("td", null, o.doctors ? o.doctors.name : h("span", { class: "muted" }, "—")),
       h("td", null, money(o.net), rest > 0 ? h("small", { class: "due" }, "باقي " + money(rest)) : null),
       h("td", null, h("span", { class: "badge badge--" + o.status }, STATUS_AR[o.status]),
@@ -839,6 +858,471 @@
     });
   }
 
+  /* ================= RESULT VALUES & PATIENT FOLLOW-UP ================= */
+  var ANALYTES = [], ANALYTE = {};
+  var FLAG_AR = { L: "أقل من الطبيعي", H: "أعلى من الطبيعي", N: "طبيعي" };
+  var STATE = {
+    better: { ar: "تحسن", cls: "up" },
+    worse:  { ar: "تراجع", cls: "down" },
+    normal: { ar: "طبيعي", cls: "ok" },
+    same:   { ar: "زي ما هو (برة الطبيعي)", cls: "flat" },
+    first:  { ar: "أول مرة", cls: "new" },
+    change: { ar: "اتغير", cls: "flat" }
+  };
+
+  function loadAnalytes() {
+    return sb.from("analytes").select("*").order("sort_order").then(function (r) {
+      ANALYTES = r.data || []; ANALYTE = {};
+      ANALYTES.forEach(function (a) { ANALYTE[a.id] = a; a._n = norm([a.code, a.name_ar, a.name_en, a.id].join(" ")); });
+    });
+  }
+  function parseNum(v) {
+    var s = String(v == null ? "" : v).trim()
+      .replace(/[٠-٩]/g, function (d) { return "٠١٢٣٤٥٦٧٨٩".indexOf(d); })
+      .replace(/[٫,]/g, ".").replace(/[^\d.\-]/g, "");
+    if (s === "" || s === "." || s === "-") return null;
+    var x = parseFloat(s); return isFinite(x) ? x : null;
+  }
+  function fmtNum(v, dec) {
+    if (v == null || v === "") return "";
+    var x = Number(v); if (!isFinite(x)) return "";
+    return x.toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: dec == null ? 2 : Math.max(dec, 0) });
+  }
+  function num0(v) { return v == null || v === "" ? null : Number(v); }
+  function flagOf(v, lo, hi) {
+    v = Number(v); lo = num0(lo); hi = num0(hi);
+    if (lo == null && hi == null) return "";
+    if (lo != null && v < lo) return "L";
+    if (hi != null && v > hi) return "H";
+    return "N";
+  }
+  function distOf(v, lo, hi) {
+    v = Number(v); lo = num0(lo); hi = num0(hi);
+    if (lo != null && v < lo) return lo - v;
+    if (hi != null && v > hi) return v - hi;
+    return 0;
+  }
+  function rangeText(lo, hi, unit) {
+    lo = num0(lo); hi = num0(hi);
+    var t = lo != null && hi != null ? fmtNum(lo, 3) + " – " + fmtNum(hi, 3)
+      : hi != null ? "أقل من " + fmtNum(hi, 3) : lo != null ? "أكتر من " + fmtNum(lo, 3) : "—";
+    return t + (unit && t !== "—" ? " " + unit : "");
+  }
+  function rangeFor(a, sex) {
+    var f = sex === "f";
+    return { lo: f && a.ref_low_f != null ? a.ref_low_f : a.ref_low, hi: f && a.ref_high_f != null ? a.ref_high_f : a.ref_high };
+  }
+  // Compare two readings of the same test. Uses the newer reading's range.
+  function compare(oldV, newV, lo, hi) {
+    if (oldV == null) return { state: "first" };
+    var o = Number(oldV), n = Number(newV), diff = n - o;
+    var pct = o !== 0 ? diff / Math.abs(o) * 100 : null;
+    var res = { diff: diff, pct: pct };
+    if (num0(lo) == null && num0(hi) == null) { res.state = diff === 0 ? "normal" : "change"; return res; }
+    var dO = distOf(o, lo, hi), dN = distOf(n, lo, hi);
+    if (dO === 0 && dN === 0) res.state = "normal";
+    else if (dN < dO) { res.state = "better"; res.closed = dO > 0 ? (dO - dN) / dO * 100 : null; }
+    else if (dN > dO) res.state = "worse";
+    else res.state = "same";
+    return res;
+  }
+  function pctText(p) { return p == null ? "" : (p > 0 ? "+" : p < 0 ? "−" : "") + fmtNum(Math.abs(p), 1) + "%"; }
+  function diffText(d, dec) { return d == null ? "" : (d > 0 ? "+" : d < 0 ? "−" : "") + fmtNum(Math.abs(d), dec); }
+  function stateChip(c) {
+    var st = STATE[c.state]; if (!st) return "";
+    var part = c.state === "better" && c.closed != null && c.closed < 100;
+    return h("span", { class: "chip-st chip-st--" + st.cls }, st.ar, part ? h("span", null, " ", h("bdi", { dir: "ltr" }, fmtNum(c.closed, 0) + "%"), " ناحية الطبيعي") : null);
+  }
+  function flagCell(v, lo, hi, dec) {
+    var f = flagOf(v, lo, hi);
+    return h("span", { class: "val val--" + (f || "x"), title: FLAG_AR[f] || "" }, fmtNum(v, dec), f === "H" ? " ↑" : f === "L" ? " ↓" : "");
+  }
+
+  /* ---- enter values for one visit ---- */
+  function enterValues(o) {
+    var dlg = $("#valuesDlg"), tb = $("#valuesRows"), err = $("#valuesError");
+    err.hidden = true; tb.innerHTML = "";
+    $("#valuesTitle").textContent = "قيم نتيجة " + o.patients.full_name + " (" + o.code + ")";
+    $("#valuesSub").textContent = "اكتب القيم زي ما طالعة من الجهاز. اللي تسيبه فاضي مش بيتسجل. القيم دي هي اللي بتتعمل بيها المقارنة في ملف المريض.";
+    var sex = o.patients.sex;
+    var keys = {}; o.order_tests.forEach(function (t) { if (t.test_key) keys[t.test_key] = 1; });
+    Promise.all([
+      sb.from("result_values").select("analyte_id,value").eq("order_id", o.id),
+      sb.from("result_values").select("analyte_id,value,ref_low,ref_high,orders!inner(patient_id,created_at,code)")
+        .eq("orders.patient_id", o.patient_id).lt("orders.created_at", o.created_at)
+    ]).then(function (r) {
+      if (r[0].error || r[1].error) { toast(errText(r[0].error || r[1].error), true); return; }
+      var cur = {}; r[0].data.forEach(function (x) { cur[x.analyte_id] = x.value; });
+      var prev = {};
+      r[1].data.sort(function (a, b) { return a.orders.created_at < b.orders.created_at ? -1 : 1; })
+        .forEach(function (x) { prev[x.analyte_id] = x; });
+      var shown = {};
+      function addRow(a) {
+        if (shown[a.id]) { var ex = tb.querySelector('[name="' + a.id + '"]'); if (ex) ex.focus(); return; }
+        shown[a.id] = 1;
+        var rg = rangeFor(a, sex), p = prev[a.id];
+        var input = h("input", { name: a.id, inputmode: "decimal", autocomplete: "off", dir: "ltr", "aria-label": a.name_ar });
+        if (cur[a.id] != null) input.value = fmtNum(cur[a.id], 6).replace(/,/g, "");
+        var cmp = h("td", { class: "vcmp" });
+        function upd() {
+          cmp.innerHTML = "";
+          var v = parseNum(input.value);
+          input.classList.toggle("is-bad", input.value.trim() !== "" && v == null);
+          if (v == null) return;
+          var f = flagOf(v, rg.lo, rg.hi);
+          if (f) cmp.appendChild(h("span", { class: "val val--" + f }, FLAG_AR[f]));
+          if (p) {
+            var c = compare(p.value, v, rg.lo, rg.hi);
+            cmp.appendChild(h("bdi", { dir: "ltr", class: "vdelta" }, diffText(c.diff, a.decimals) + " (" + pctText(c.pct) + ")"));
+            cmp.appendChild(stateChip(c));
+          }
+        }
+        input.addEventListener("input", upd);
+        tb.appendChild(h("tr", null,
+          h("td", null, h("b", { dir: "ltr" }, a.code), " ", a.name_ar),
+          h("td", null, h("div", { class: "vin" }, input, h("span", { class: "unit", dir: "ltr" }, a.unit || ""))),
+          h("td", { class: "muted", dir: "ltr" }, rangeText(rg.lo, rg.hi)),
+          h("td", null, p ? h("span", null, flagCell(p.value, p.ref_low, p.ref_high, a.decimals), h("small", null, fmtDate(p.orders.created_at))) : h("span", { class: "muted" }, "—")),
+          cmp));
+        upd();
+        return input;
+      }
+      ANALYTES.filter(function (a) { return a.active && (a.test_keys || []).some(function (k) { return keys[k]; }); }).forEach(addRow);
+      Object.keys(cur).forEach(function (id) { if (ANALYTE[id]) addRow(ANALYTE[id]); });
+      if (!tb.children.length) tb.appendChild(h("tr", { class: "vempty" }, h("td", { colspan: 5, class: "muted" }, "التحاليل دي مالهاش قيم رقمية في القايمة. لو عايز تتابع قيمة، ضيفها من تحت.")));
+
+      // add any other analyte
+      var add = $("#valuesAdd"), list = $("#valuesAddList");
+      add.value = ""; list.hidden = true;
+      add.oninput = function () {
+        var q = norm(add.value); list.innerHTML = "";
+        if (!q) { list.hidden = true; return; }
+        ANALYTES.filter(function (a) { return a.active && !shown[a.id] && q.split(" ").every(function (w) { return a._n.indexOf(w) > -1; }); }).slice(0, 8).forEach(function (a) {
+          list.appendChild(h("li", { onmousedown: function (e) {
+            e.preventDefault();
+            var empty = tb.querySelector(".vempty"); if (empty) empty.remove();
+            var inp = addRow(a); add.value = ""; list.hidden = true; if (inp) inp.focus();
+          } }, h("b", null, a.code), " ", a.name_ar, h("small", null, a.unit || "")));
+        });
+        list.hidden = !list.children.length;
+      };
+      add.onblur = function () { list.hidden = true; };
+
+      $("#valuesForm").onsubmit = function (e) {
+        e.preventDefault(); err.hidden = true;
+        var ups = [], dels = [], bad = null;
+        $$("input[name]", tb).forEach(function (inp) {
+          var v = parseNum(inp.value), id = inp.name;
+          if (inp.value.trim() !== "" && v == null) { bad = bad || inp; return; }
+          if (v == null) { if (cur[id] != null) dels.push(id); }
+          else if (cur[id] == null || Number(cur[id]) !== v) ups.push({ order_id: o.id, analyte_id: id, value: v });
+        });
+        if (bad) { showErr(err, "في قيمة مش رقم. صححها أو امسحها."); bad.focus(); return; }
+        if (!ups.length && !dels.length) { dlg.close(); return; }
+        var btn = $("#valuesSave"); busy(btn, true);
+        var jobs = [];
+        if (ups.length) jobs.push(sb.from("result_values").upsert(ups, { onConflict: "order_id,analyte_id" }));
+        if (dels.length) jobs.push(sb.from("result_values").delete().eq("order_id", o.id).in("analyte_id", dels));
+        Promise.all(jobs).then(function (rs) {
+          busy(btn, false);
+          var e2 = rs.map(function (x) { return x.error; }).filter(Boolean)[0];
+          if (e2) { showErr(err, e2); return; }
+          dlg.close(); toast("اتحفظت " + (ups.length + dels.length) + " قيمة.");
+          if (!$("#v-patient").hidden) openPatient(o.patient_id);
+        });
+      };
+      dlg.showModal();
+      var first = tb.querySelector("input"); if (first) first.focus();
+    });
+  }
+
+  /* ---- patients list ---- */
+  var patientsInit = false, pTimer;
+  function ageOf(by) { return by ? new Date().getFullYear() - by : null; }
+  function loadPatients() {
+    if (!patientsInit) {
+      patientsInit = true;
+      $("#pSearch").addEventListener("input", function () { clearTimeout(pTimer); pTimer = setTimeout(loadPatients, 300); });
+    }
+    var term = $("#pSearch").value.trim(), d = digits(term);
+    var q = sb.from("patients").select("id,full_name,phone,sex,birth_year,created_at").order("created_at", { ascending: false }).limit(100);
+    if (term) {
+      if (d.length >= 4 && d.length === term.replace(/\s/g, "").length) q = q.like("phone", "%" + d + "%");
+      else q = q.ilike("full_name", "%" + term.replace(/[%_,()]/g, " ") + "%");
+    }
+    q.then(function (r) {
+      var tb = $("#patientsTable tbody"); tb.innerHTML = "";
+      if (r.error) { toast(errText(r.error), true); return; }
+      $("#patientsEmpty").hidden = r.data.length > 0;
+      if (!r.data.length) return;
+      sb.from("orders").select("patient_id,created_at,status").in("patient_id", r.data.map(function (p) { return p.id; })).then(function (o) {
+        var stats = {};
+        (o.data || []).forEach(function (x) {
+          if (x.status === "cancelled") return;
+          var s = stats[x.patient_id] = stats[x.patient_id] || { n: 0, last: null };
+          s.n++; if (!s.last || x.created_at > s.last) s.last = x.created_at;
+        });
+        r.data.forEach(function (p) {
+          var s = stats[p.id] || { n: 0 };
+          tb.appendChild(h("tr", { class: "rowlink", onclick: function () { go("patient/" + p.id); } },
+            h("td", null, h("a", { class: "plink", href: "#patient/" + p.id, onclick: function (e) { e.preventDefault(); } }, p.full_name)),
+            h("td", { dir: "ltr" }, p.phone),
+            h("td", null, ageOf(p.birth_year) != null ? ageOf(p.birth_year) + " سنة" : "—"),
+            h("td", null, s.n),
+            h("td", null, s.last ? fmtDate(s.last) : "—")));
+        });
+      });
+    });
+  }
+
+  /* ---- one patient's file ---- */
+  function openPatient(id) {
+    var box = $("#patientBody");
+    box.innerHTML = ""; box.appendChild(h("p", { class: "empty" }, "بيحمّل…"));
+    Promise.all([
+      sb.from("patients").select("*").eq("id", id).maybeSingle(),
+      sb.from("orders").select("id,code,status,net,paid,created_at,released_at,result_path,doctors(name),order_tests(name,test_key),patient_id,patients!inner(id,full_name,phone,sex,birth_year)").eq("patient_id", id).order("created_at"),
+      sb.from("result_values").select("order_id,analyte_id,value,ref_low,ref_high,orders!inner(patient_id)").eq("orders.patient_id", id)
+    ]).then(function (r) {
+      var err = r[0].error || r[1].error || r[2].error;
+      if (err || !r[0].data) { box.innerHTML = ""; box.appendChild(h("p", { class: "alert" }, err ? errText(err) : "المريض ده مش موجود.")); return; }
+      renderPatient(r[0].data, r[1].data, r[2].data);
+    });
+  }
+
+  function renderPatient(pt, orders, values) {
+    var box = $("#patientBody"); box.innerHTML = "";
+    var visits = orders.filter(function (o) { return o.status !== "cancelled"; });
+    var byOrder = {}; values.forEach(function (v) { (byOrder[v.order_id] = byOrder[v.order_id] || {})[v.analyte_id] = v; });
+    var withVals = visits.filter(function (o) { return byOrder[o.id]; });
+    var age = ageOf(pt.birth_year);
+
+    // print-only header
+    box.appendChild(h("header", { class: "print-head" },
+      h("img", { src: "../images/brand/emblem.png", alt: "", width: 56, height: 56 }),
+      h("div", null, h("strong", null, "معمل الراعي الصالح للتحاليل الطبية"), h("small", null, "تقرير متابعة نتايج التحاليل · " + fmtDate(new Date().toISOString())))));
+
+    // header
+    box.appendChild(h("div", { class: "phead" },
+      h("div", null,
+        h("a", { class: "back no-print", href: "#patients", onclick: function (e) { e.preventDefault(); go("patients"); } }, "← المرضى"),
+        h("h1", { class: "view__title" }, pt.full_name),
+        h("p", { class: "muted" }, h("span", { dir: "ltr" }, pt.phone),
+          pt.sex ? " · " + (pt.sex === "m" ? "ذكر" : "أنثى") : "", age != null ? " · " + age + " سنة" : "",
+          " · " + visits.length + " زيارة", visits.length ? " · أول زيارة " + fmtDate(visits[0].created_at) : "")),
+      h("div", { class: "acts no-print" },
+        h("button", { type: "button", class: "btn btn--primary", onclick: function () {
+          go("new"); if (selectPatient) selectPatient(pt);
+        } }, "+ زيارة جديدة للمريض"),
+        withVals.length ? h("button", { type: "button", class: "btn btn--ghost", onclick: function () {
+          document.body.classList.add("printing-patient"); window.print();
+        } }, "طباعة تقرير المتابعة") : null,
+        h("button", { type: "button", class: "btn btn--ghost", onclick: function () { editPatient(pt); } }, "تعديل البيانات"))));
+
+    // follow-up
+    var fu = h("section", { class: "panel fu" });
+    box.appendChild(fu);
+    fu.appendChild(h("h2", null, "متابعة النتايج"));
+    if (!withVals.length) {
+      fu.appendChild(h("p", { class: "empty" }, "لسه مفيش قيم متسجلة للمريض ده. من «الزيارات والنتايج» دوس «إدخال القيم» لأي زيارة، وهنا هتظهر المقارنة."));
+    } else {
+      var sel = h("div", { class: "fu__pick no-print" });
+      var opts = withVals.map(function (o) { return [o.id, fmtDate(o.created_at) + " – " + o.code]; });
+      function mk(label, val) {
+        var s = h("select", { "aria-label": label });
+        opts.forEach(function (x) { s.appendChild(h("option", { value: x[0], selected: x[0] === val }, x[1])); });
+        return s;
+      }
+      var lastId = withVals[withVals.length - 1].id, prevId = withVals.length > 1 ? withVals[withVals.length - 2].id : lastId;
+      var sA = mk("الزيارة القديمة", prevId), sB = mk("الزيارة الجديدة", lastId);
+      sel.appendChild(h("label", { class: "inline" }, h("span", null, "قارن"), sA));
+      sel.appendChild(h("label", { class: "inline" }, h("span", null, "بـ"), sB));
+      fu.appendChild(sel);
+      var cmpBox = h("div"); fu.appendChild(cmpBox);
+      var renderCmp = function () { renderCompare(cmpBox, pt, withVals, byOrder, sA.value, sB.value); };
+      sA.addEventListener("change", renderCmp); sB.addEventListener("change", renderCmp);
+      renderCmp();
+
+      fu.appendChild(h("h3", null, "كل القراءات"));
+      fu.appendChild(historyTable(withVals, byOrder));
+      fu.appendChild(h("p", { class: "hint" }, "↑ أعلى من الطبيعي · ↓ أقل من الطبيعي. «تحسن» يعني القيمة قربت من المعدل الطبيعي أو رجعتله، و«تراجع» يعني بعدت عنه. ده توضيح حسابي للأرقام، والتفسير الطبي للطبيب المعالج."));
+    }
+
+    // visits
+    var vp = h("section", { class: "panel no-print" }, h("h2", null, "الزيارات"));
+    var t = h("table", { class: "table" }, h("thead", null, h("tr", null, h("th", null, "التاريخ"), h("th", null, "الكود"), h("th", null, "الدكتور"), h("th", null, "التحاليل"), h("th", null, "قيم"), h("th", null, "الحالة"), h("th", null, ""))));
+    var tb = h("tbody"); t.appendChild(tb);
+    orders.slice().reverse().forEach(function (o) {
+      var acts = h("div", { class: "acts" },
+        h("button", { type: "button", class: "btn btn--sm btn--ghost", onclick: function () { openReceipt(o.id); } }, "الإيصال"),
+        o.result_path ? h("button", { type: "button", class: "btn btn--sm btn--ghost", onclick: function () { viewResult(o); } }, "PDF") : null,
+        o.status !== "cancelled" && canResults() && (o.status !== "released" || isAdmin())
+          ? h("button", { type: "button", class: "btn btn--sm btn--ghost", onclick: function () { enterValues(o); } }, "إدخال القيم") : null);
+      tb.appendChild(h("tr", { class: o.status === "cancelled" ? "is-cancelled" : null },
+        h("td", null, fmtDate(o.created_at, true)), h("td", { dir: "ltr", class: "mono" }, o.code),
+        h("td", null, o.doctors ? o.doctors.name : "—"),
+        h("td", null, o.order_tests.map(function (x) { return x.name; }).join("، ")),
+        h("td", null, byOrder[o.id] ? Object.keys(byOrder[o.id]).length : "—"),
+        h("td", null, h("span", { class: "badge badge--" + o.status }, STATUS_AR[o.status])), h("td", null, acts)));
+    });
+    vp.appendChild(h("div", { class: "table-wrap" }, t));
+    box.appendChild(vp);
+  }
+
+  function renderCompare(box, pt, withVals, byOrder, aId, bId) {
+    box.innerHTML = "";
+    var A = withVals.filter(function (o) { return o.id === aId; })[0], B = withVals.filter(function (o) { return o.id === bId; })[0];
+    if (!A || !B) return;
+    if (A.created_at > B.created_at) { var tmp = A; A = B; B = tmp; }
+    var va = byOrder[A.id] || {}, vb = byOrder[B.id] || {};
+    var ids = Object.keys(Object.assign({}, va, vb)).sort(function (x, y) { return ((ANALYTE[x] || {}).sort_order || 0) - ((ANALYTE[y] || {}).sort_order || 0); });
+    var same = A.id === B.id;
+    var count = { better: 0, worse: 0, normal: 0, same: 0, first: 0, change: 0 };
+    var rows = ids.map(function (id) {
+      var a = ANALYTE[id] || { code: id, name_ar: id, decimals: 2 };
+      var o = va[id], n = vb[id];
+      if (!n) return h("tr", { class: "muted" }, h("td", null, h("b", { dir: "ltr" }, a.code), " ", a.name_ar), h("td", null, flagCell(o.value, o.ref_low, o.ref_high, a.decimals)), h("td", { colspan: 5 }, "ما اتحللش في الزيارة الجديدة"));
+      var c = same ? { state: "first" } : compare(o ? o.value : null, n.value, n.ref_low, n.ref_high);
+      count[c.state]++;
+      return h("tr", null,
+        h("td", null, h("b", { dir: "ltr" }, a.code), " ", a.name_ar, h("small", { dir: "ltr" }, a.unit || "")),
+        h("td", null, o && !same ? flagCell(o.value, o.ref_low, o.ref_high, a.decimals) : h("span", { class: "muted" }, "—")),
+        h("td", null, flagCell(n.value, n.ref_low, n.ref_high, a.decimals)),
+        h("td", { dir: "ltr" }, c.diff != null ? diffText(c.diff, a.decimals) : ""),
+        h("td", { dir: "ltr" }, c.pct != null ? pctText(c.pct) : ""),
+        h("td", { class: "muted", dir: "ltr" }, rangeText(n.ref_low, n.ref_high)),
+        h("td", null, stateChip(c)));
+    });
+    var sum = h("div", { class: "fu__sum" });
+    [["better", "تحسن"], ["worse", "تراجع"], ["normal", "طبيعي"], ["same", "زي ما هو برة الطبيعي"], ["first", "أول مرة"]].forEach(function (x) {
+      if (count[x[0]]) sum.appendChild(h("span", { class: "chip-st chip-st--" + STATE[x[0]].cls }, x[1] + ": " + count[x[0]]));
+    });
+    box.appendChild(h("p", { class: "fu__title" }, same ? "نتايج زيارة " + fmtDate(B.created_at) : "مقارنة " + fmtDate(A.created_at) + " ← " + fmtDate(B.created_at)));
+    box.appendChild(sum);
+    var t = h("table", { class: "table cmp" }, h("thead", null, h("tr", null,
+      h("th", null, "التحليل"), h("th", null, same ? "—" : "قبل (" + fmtDate(A.created_at) + ")"), h("th", null, "بعد (" + fmtDate(B.created_at) + ")"),
+      h("th", null, "الفرق"), h("th", null, "نسبة التغير"), h("th", null, "الطبيعي"), h("th", null, "الحالة"))));
+    var tb = h("tbody"); rows.forEach(function (r) { tb.appendChild(r); }); t.appendChild(tb);
+    box.appendChild(h("div", { class: "table-wrap" }, t));
+  }
+
+  function historyTable(visits, byOrder) {
+    var ids = {};
+    visits.forEach(function (o) { Object.keys(byOrder[o.id]).forEach(function (id) { ids[id] = 1; }); });
+    ids = Object.keys(ids).sort(function (x, y) { return ((ANALYTE[x] || {}).sort_order || 0) - ((ANALYTE[y] || {}).sort_order || 0); });
+    var head = h("tr", null, h("th", null, "التحليل"));
+    visits.forEach(function (o) { head.appendChild(h("th", null, fmtDate(o.created_at))); });
+    head.appendChild(h("th", null, "الاتجاه"));
+    head.appendChild(h("th", null, "من أول مرة"));
+    var tb = h("tbody");
+    ids.forEach(function (id) {
+      var a = ANALYTE[id] || { code: id, name_ar: id, decimals: 2 };
+      var tr = h("tr", null, h("td", null, h("b", { dir: "ltr" }, a.code), " ", a.name_ar));
+      var pts = [];
+      visits.forEach(function (o) {
+        var v = byOrder[o.id][id];
+        tr.appendChild(h("td", null, v ? flagCell(v.value, v.ref_low, v.ref_high, a.decimals) : h("span", { class: "muted" }, "·")));
+        if (v) pts.push(v);
+      });
+      tr.appendChild(h("td", null, pts.length > 1 ? spark(pts) : ""));
+      var c = pts.length > 1 ? compare(pts[0].value, pts[pts.length - 1].value, pts[pts.length - 1].ref_low, pts[pts.length - 1].ref_high) : null;
+      tr.appendChild(h("td", null, c ? h("span", null, h("small", null, h("bdi", { dir: "ltr" }, pctText(c.pct))), stateChip(c)) : ""));
+      tb.appendChild(tr);
+    });
+    return h("div", { class: "table-wrap" }, h("table", { class: "table hist" }, h("thead", null, head), tb));
+  }
+
+  // Small trend line with the normal band shaded.
+  function spark(pts) {
+    var W = 120, H = 34, P = 4, NS = "http://www.w3.org/2000/svg";
+    var vals = pts.map(function (p) { return Number(p.value); });
+    var last = pts[pts.length - 1], lo = num0(last.ref_low), hi = num0(last.ref_high);
+    var all = vals.concat([lo, hi].filter(function (x) { return x != null; }));
+    var mn = Math.min.apply(null, all), mx = Math.max.apply(null, all);
+    if (mx === mn) { mx += 1; mn -= 1; }
+    var y = function (v) { return H - P - (v - mn) / (mx - mn) * (H - 2 * P); };
+    var x = function (i) { return P + i * (W - 2 * P) / Math.max(vals.length - 1, 1); };
+    var svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("viewBox", "0 0 " + W + " " + H); svg.setAttribute("width", W); svg.setAttribute("height", H);
+    svg.setAttribute("class", "spark"); svg.setAttribute("role", "img");
+    svg.setAttribute("aria-label", "القراءات: " + vals.map(function (v) { return fmtNum(v, 2); }).join(" ← "));
+    if (lo != null || hi != null) {
+      var top = y(hi != null ? Math.min(hi, mx) : mx), bot = y(lo != null ? Math.max(lo, mn) : mn);
+      var band = document.createElementNS(NS, "rect");
+      band.setAttribute("x", 0); band.setAttribute("width", W); band.setAttribute("y", Math.min(top, bot)); band.setAttribute("height", Math.abs(bot - top));
+      band.setAttribute("class", "spark__band"); svg.appendChild(band);
+    }
+    var line = document.createElementNS(NS, "polyline");
+    line.setAttribute("points", vals.map(function (v, i) { return x(i) + "," + y(v); }).join(" "));
+    line.setAttribute("class", "spark__line"); svg.appendChild(line);
+    vals.forEach(function (v, i) {
+      var c = document.createElementNS(NS, "circle");
+      c.setAttribute("cx", x(i)); c.setAttribute("cy", y(v)); c.setAttribute("r", i === vals.length - 1 ? 3.2 : 2.2);
+      var f = flagOf(v, pts[i].ref_low, pts[i].ref_high);
+      c.setAttribute("class", "spark__dot spark__dot--" + (f || "x")); svg.appendChild(c);
+    });
+    return svg;
+  }
+
+  function editPatient(pt) {
+    formDialog("تعديل بيانات " + pt.full_name, [
+      { name: "full_name", label: "الاسم", value: pt.full_name, required: true },
+      { name: "phone", label: "الموبايل", value: pt.phone, type: "tel", attrs: { dir: "ltr" } },
+      { name: "sex", label: "النوع", type: "select", value: pt.sex || "", options: [["", "—"], ["m", "ذكر"], ["f", "أنثى"]] },
+      { name: "age", label: "السن", type: "number", value: ageOf(pt.birth_year) != null ? ageOf(pt.birth_year) : "", attrs: { min: 0, max: 120 } },
+      { name: "note", type: "note", label: "النوع مهم: المعدلات الطبيعية لبعض التحاليل بتختلف بين الرجال والستات." }
+    ], function (d) {
+      var p = phone(d.phone);
+      if (!validPhone(p)) return "رقم الموبايل لازم يكون ١١ رقم ويبدأ بـ 01.";
+      if (d.full_name.length < 2) return "اكتب الاسم.";
+      var age = parseInt(digits(d.age), 10);
+      return sb.from("patients").update({ full_name: d.full_name, phone: p, sex: d.sex || null, birth_year: isFinite(age) && age > 0 ? new Date().getFullYear() - age : null })
+        .eq("id", pt.id).select("id").single().then(function (r) { if (r.error) throw r.error; toast("اتحفظ."); openPatient(pt.id); });
+    });
+  }
+  window.addEventListener("afterprint", function () { document.body.classList.remove("printing-patient"); });
+
+  /* ---- reference ranges (admin) ---- */
+  var rangesInit = false;
+  function loadRanges() {
+    if (!isAdmin()) return;
+    if (!rangesInit) { rangesInit = true; $("#rgSearch").addEventListener("input", renderRanges); }
+    loadAnalytes().then(renderRanges);
+  }
+  function renderRanges() {
+    var q = norm($("#rgSearch").value), tb = $("#rangesTable tbody"); tb.innerHTML = "";
+    ANALYTES.filter(function (a) { return !q || q.split(" ").every(function (w) { return a._n.indexOf(w) > -1; }); }).forEach(function (a) {
+      var inp = function (k, w) { var i = h("input", { inputmode: "decimal", dir: "ltr", class: "rin" + (w ? " rin--w" : ""), "aria-label": k }); i.value = a[k] == null ? "" : String(a[k]); i.dataset.k = k; return i; };
+      var act = h("input", { type: "checkbox", checked: a.active, "aria-label": "مفعّل" });
+      var save = h("button", { type: "button", class: "btn btn--sm btn--ghost", onclick: function () {
+        var patch = { active: act.checked }, bad = false;
+        $$("input[data-k]", tr).forEach(function (i) {
+          if (i.dataset.k === "unit") { patch.unit = i.value.trim() || null; return; }
+          var v = parseNum(i.value);
+          if (i.value.trim() !== "" && v == null) bad = true;
+          patch[i.dataset.k] = i.dataset.k === "decimals" ? Math.min(Math.max(parseInt(v || 0, 10), 0), 3) : v;
+        });
+        if (bad) { toast("في خانة مش رقم.", true); return; }
+        if (patch.ref_low != null && patch.ref_high != null && patch.ref_low > patch.ref_high) { toast("الحد الأدنى أكبر من الأعلى.", true); return; }
+        busy(save, true);
+        sb.from("analytes").update(patch).eq("id", a.id).select().single().then(function (r) {
+          busy(save, false);
+          if (r.error) { toast(errText(r.error), true); return; }
+          Object.assign(a, r.data); toast("اتحفظ " + a.code + ".");
+        });
+      } }, "حفظ");
+      var tr = h("tr", null,
+        h("td", null, h("b", { dir: "ltr" }, a.code), " ", a.name_ar),
+        h("td", null, inp("unit", true)),
+        h("td", null, h("div", { class: "rpair" }, inp("ref_low"), "–", inp("ref_high"))),
+        h("td", null, h("div", { class: "rpair" }, inp("ref_low_f"), "–", inp("ref_high_f"))),
+        h("td", null, inp("decimals")),
+        h("td", null, act),
+        h("td", null, save));
+      tb.appendChild(tr);
+    });
+  }
+
   /* ================= BACKUP (admin) ================= */
   var BACKUP_DAYS = 7;
   function lastBackup() {
@@ -897,9 +1381,10 @@
       fetchAll("doctor_rates", "doctor_id,percent,updated_at", "doctor_id"),
       fetchAll("order_commissions", "order_id,month,base,percent,amount,doctors(name),orders(code,created_at)", "order_id"),
       fetchAll("commission_payouts", "id,month,amount,note,paid_at,doctors(name)", "month"),
-      fetchAll("staff", "id,full_name,role,job_title_ar,phone,active,show_on_site,created_at", "created_at")
+      fetchAll("staff", "id,full_name,role,job_title_ar,phone,active,show_on_site,created_at", "created_at"),
+      fetchAll("result_values", "id,value,ref_low,ref_high,analyte_id,orders(code,created_at,patients(full_name,phone))", "id")
     ]).then(function (d) {
-      var orders = d[0], tests = d[1], patients = d[2], docs = d[3], rates = d[4], comms = d[5], pays = d[6], staff = d[7];
+      var orders = d[0], tests = d[1], patients = d[2], docs = d[3], rates = d[4], comms = d[5], pays = d[6], staff = d[7], vals = d[8];
       var who = {}; staff.forEach(function (x) { who[x.id] = x.full_name; });
       var rate = {}; rates.forEach(function (x) { rate[x.doctor_id] = Number(x.percent); });
       var testsBy = {}; tests.forEach(function (t) { var c = t.orders && t.orders.code; (testsBy[c] = testsBy[c] || []).push(t.name); });
@@ -933,6 +1418,12 @@
           .concat(comms.map(function (c) { return [month(c.month), c.doctors && c.doctors.name, c.orders && c.orders.code, day(c.orders && c.orders.created_at), n(c.base), n(c.percent), n(c.amount)]; })) },
         { name: "مدفوعات الدكاترة", rows: [["الشهر", "الدكتور", "المبلغ", "تاريخ الدفع", "ملاحظة"]]
           .concat(pays.map(function (x) { return [month(x.month), x.doctors && x.doctors.name, n(x.amount), day(x.paid_at), x.note || ""]; })) },
+        { name: "قيم النتايج", rows: [["كود الزيارة", "التاريخ", "المريض", "الموبايل", "التحليل", "القيمة", "الوحدة", "الطبيعي من", "الطبيعي لحد", "الحالة"]]
+          .concat(vals.map(function (v) {
+            var a = ANALYTE[v.analyte_id] || {}, o = v.orders || {}, pt = o.patients || {};
+            return [o.code, day(o.created_at), pt.full_name, pt.phone, (a.code || v.analyte_id) + " – " + (a.name_ar || ""), n(v.value), a.unit || "",
+              v.ref_low == null ? "" : n(v.ref_low), v.ref_high == null ? "" : n(v.ref_high), FLAG_AR[flagOf(v.value, v.ref_low, v.ref_high)] || ""];
+          })) },
         { name: "الموظفين", rows: [["الاسم", "الدور", "الوظيفة", "الموبايل", "نشط", "يظهر في الموقع", "من تاريخ"]]
           .concat(staff.map(function (x) { return [x.full_name, ROLE_AR[x.role], x.job_title_ar || "", x.phone || "", x.active ? "نعم" : "لا", x.show_on_site ? "نعم" : "لا", day(x.created_at)]; })) }
       ];
