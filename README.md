@@ -50,7 +50,7 @@ python3 -m http.server 8000
 ### خطوات التشغيل (مرة واحدة)
 
 1. **اعمل مشروع على Supabase:** من supabase.com ← New project، والأفضل تختار المنطقة Frankfurt أو أقرب منطقة لمصر.
-2. **قاعدة البيانات:** من SQL Editor ← New query، الصق محتوى ملف `supabase/schema.sql` كله واضغط Run. بعدها اعمل نفس الحكاية مع `supabase/002_followup.sql` (قيم النتايج ومتابعة المرضى) وبعده `supabase/003_more_chemistry.sql` (باقي التحاليل الكيميائية).
+2. **قاعدة البيانات:** من SQL Editor ← New query، الصق محتوى ملف `supabase/schema.sql` كله واضغط Run. بعدها اعمل نفس الحكاية مع `supabase/002_followup.sql` (قيم النتايج ومتابعة المرضى) وبعده `supabase/003_more_chemistry.sql` (باقي التحاليل الكيميائية) و`supabase/004_hormones.sql` (الهرمونات).
 3. **اقفل التسجيل العام:** من Authentication ← Sign In / Providers، اقفل «Allow new users to sign up». الموظفين بيتضافوا من اللوحة بس.
 4. **حساب المدير الأول:**
    - من Authentication ← Users ← Add user ← Create new user، اكتب إيميل د. ناني وكلمة سر، وعلّم على Auto Confirm.
