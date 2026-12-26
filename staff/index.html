@@ -44,10 +44,12 @@
       <nav class="tabs" id="tabs" aria-label="الأقسام">
         <button type="button" data-view="new">زيارة جديدة</button>
         <button type="button" data-view="orders">الزيارات والنتايج</button>
+        <button type="button" data-view="work">ورق الشغل</button>
         <button type="button" data-view="patients">المرضى</button>
         <button type="button" data-view="doctors">الدكاترة</button>
         <button type="button" data-view="report" data-role="admin">حساب الدكاترة</button>
         <button type="button" data-view="staff" data-role="admin">الموظفين</button>
+        <button type="button" data-view="groups" data-role="admin">مجموعات التحاليل</button>
         <button type="button" data-view="ranges" data-role="admin">المعدلات الطبيعية</button>
       </nav>
       <div class="bar__me">
@@ -95,6 +97,7 @@
 
         <div class="panel">
           <h2>التحاليل</h2>
+          <div class="groups" id="groupChips" hidden></div>
           <div class="picker">
             <input id="testSearch" type="search" autocomplete="off" placeholder="ابحث بالاسم أو الاختصار: CBC، سكر، غدة…" aria-label="ابحث عن تحليل">
             <ul class="picker__list" id="testResults" role="listbox" hidden></ul>
@@ -106,6 +109,31 @@
           <p class="empty" id="linesEmpty">لسه مفيش تحاليل. ابحث فوق واختار، أو اكتب اسم تحليل مش في القايمة واضغط Enter.</p>
         </div>
 
+        <div class="panel">
+          <h2>قبل السحب</h2>
+          <div class="clin">
+            <label class="check"><input type="checkbox" name="c_fasting"><span>صايم</span></label>
+            <label class="clin__hours" id="fastHoursWrap" hidden><span>بقاله كام ساعة؟</span><input name="c_hours" type="number" min="1" max="24" inputmode="numeric"></label>
+          </div>
+          <p class="clin__q">بياخد علاج لـ:</p>
+          <div class="clin">
+            <label class="check"><input type="checkbox" name="m_diabetes"><span>السكر</span></label>
+            <label class="check"><input type="checkbox" name="m_anticoag"><span>السيولة (مسيل للدم)</span></label>
+            <label class="check"><input type="checkbox" name="m_thyroid"><span>الغدة الدرقية</span></label>
+            <label class="check"><input type="checkbox" name="m_antibiotic"><span>مضاد حيوي</span></label>
+            <label class="check"><input type="checkbox" name="m_steroid"><span>كورتيزون</span></label>
+            <label class="check"><input type="checkbox" name="m_liver"><span>الكبد</span></label>
+            <label class="check"><input type="checkbox" name="m_antiviral"><span>الفيروسات</span></label>
+          </div>
+          <div class="clin">
+            <label class="check" id="pregWrap"><input type="checkbox" name="c_pregnant"><span>حامل</span></label>
+            <label class="check"><input type="checkbox" name="c_transfusion"><span>نقل دم آخر ٣ شهور</span></label>
+            <label class="check"><input type="checkbox" name="c_contrast"><span>أشعة بصبغة آخر أسبوع</span></label>
+            <label class="check"><input type="checkbox" name="c_smoker"><span>مدخّن</span></label>
+            <label class="check"><input type="checkbox" name="c_outside"><span>العينة اتسحبت برّه المعمل</span></label>
+          </div>
+        </div>
+
         <div class="panel panel--money">
           <div class="money">
             <div><span>الإجمالي</span><strong id="sumTotal">0</strong></div>
@@ -113,11 +141,44 @@
             <div><span>الصافي</span><strong id="sumNet">0</strong></div>
             <label><span>المدفوع</span><input name="paid" type="number" min="0" step="1" inputmode="numeric"></label>
           </div>
+          <label class="due-in"><span>ميعاد استلام النتيجة</span><input name="due_at" id="dueAt" type="datetime-local"></label>
+          <p class="hint" id="dueHint">بيتحسب لوحده من التحاليل، وتقدر تغيّره.</p>
           <label><span>ملاحظات</span><textarea name="notes" rows="2"></textarea></label>
           <p class="alert" id="newError" role="alert" hidden></p>
           <button class="btn btn--primary btn--lg" type="submit">تسجيل وطباعة الإيصال</button>
         </div>
       </form>
+    </section>
+
+    <!-- Work sheets -->
+    <section class="view" id="v-work" hidden>
+      <div class="view__head">
+        <h1 class="view__title">ورق الشغل</h1>
+        <button class="btn btn--primary" type="button" id="wPrint">طباعة</button>
+      </div>
+      <div class="filters">
+        <label class="inline"><span>من</span><input id="wFrom" type="date"></label>
+        <label class="inline"><span>لحد</span><input id="wTo" type="date"></label>
+        <select id="wMode" aria-label="الترتيب">
+          <option value="patient">بأسماء المرضى</option>
+          <option value="section">بالأقسام والتحاليل</option>
+        </select>
+        <label class="check"><input type="checkbox" id="wPending" checked><span>اللي لسه ما اتعتمدش بس</span></label>
+        <button class="btn btn--ghost" type="button" id="wRefresh">تحديث</button>
+      </div>
+      <div class="work" id="workBody"></div>
+      <p class="empty" id="workEmpty" hidden>مفيش زيارات في الفترة دي.</p>
+    </section>
+
+    <!-- Test groups (admin) -->
+    <section class="view" id="v-groups" hidden>
+      <div class="view__head">
+        <h1 class="view__title">مجموعات التحاليل</h1>
+        <button class="btn btn--primary" type="button" id="addGroup">+ مجموعة جديدة</button>
+      </div>
+      <p class="hint">المجموعة بتظهر كزرار في «زيارة جديدة»، ودوسة واحدة عليه بتضيف كل تحاليلها بأسعارها.</p>
+      <div class="groups-grid" id="groupsGrid"></div>
+      <p class="empty" id="groupsEmpty" hidden>لسه مفيش مجموعات.</p>
     </section>
 
     <!-- Orders -->
@@ -256,6 +317,7 @@
     <div class="receipt" id="receiptBody"></div>
     <div class="dlg__actions no-print">
       <button class="btn btn--primary" type="button" id="printReceipt">طباعة</button>
+      <button class="btn btn--ghost" type="button" id="receiptLabels">استيكرات الباركود</button>
       <a class="btn btn--wa" id="receiptWa" target="_blank" rel="noopener">ابعت الإيصال واتساب</a>
       <button class="btn btn--ghost" type="button" data-close>قفل</button>
     </div>
@@ -298,10 +360,57 @@
     </div>
   </dialog>
 
+  <dialog class="dlg dlg--wide" id="groupDlg">
+    <form id="groupForm" novalidate>
+      <h2 id="groupTitle">مجموعة</h2>
+      <div class="grid2">
+        <label><span>اسم المجموعة</span><input name="name" required autocomplete="off"></label>
+        <label><span>الترتيب</span><input name="sort_order" type="number" step="1" inputmode="numeric"></label>
+      </div>
+      <label class="check"><input type="checkbox" name="active"><span>ظاهرة في «زيارة جديدة»</span></label>
+      <div class="picker">
+        <input id="groupSearch" type="search" autocomplete="off" placeholder="ضيف تحليل: CBC، سكر، غدة…" aria-label="ضيف تحليل للمجموعة">
+        <ul class="picker__list" id="groupResults" role="listbox" hidden></ul>
+      </div>
+      <table class="lines">
+        <thead><tr><th>التحليل</th><th>السعر</th><th></th></tr></thead>
+        <tbody id="groupLines"></tbody>
+      </table>
+      <p class="hint" id="groupSum"></p>
+      <p class="alert" id="groupError" role="alert" hidden></p>
+      <div class="dlg__actions">
+        <button class="btn btn--danger" type="button" id="groupDelete">حذف</button>
+        <button class="btn btn--ghost" type="button" data-close>إلغاء</button>
+        <button class="btn btn--primary" type="submit">حفظ</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="dlg" id="labelsDlg">
+    <h2 id="labelsTitle">استيكرات الباركود</h2>
+    <p class="hint">استيكر لكل أنبوبة، وواحد للملف. شيل علامة اللي مش محتاجه.</p>
+    <div id="labelsList"></div>
+    <label><span>مقاس الاستيكر</span>
+      <select id="labelSize">
+        <option value="50x25">50 × 25 مم</option>
+        <option value="40x25">40 × 25 مم</option>
+        <option value="38x25">38 × 25 مم</option>
+        <option value="50x30">50 × 30 مم</option>
+      </select>
+    </label>
+    <div class="dlg__actions">
+      <button class="btn btn--ghost" type="button" data-close>قفل</button>
+      <button class="btn btn--primary" type="button" id="labelsPrint">طباعة</button>
+    </div>
+  </dialog>
+
+  <div class="labels-print" id="labelsSheet" aria-hidden="true"></div>
+
   <script src="../js/config.js"></script>
   <script src="../js/tests-data.js"></script>
   <script src="../js/vendor/supabase.js"></script>
   <script src="../js/xlsx-lite.js"></script>
+  <script src="../js/barcode.js"></script>
   <script src="../js/staff.js"></script>
 </body>
 </html>

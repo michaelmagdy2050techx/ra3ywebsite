@@ -179,7 +179,7 @@
   });
 
   /* ---------------- navigation ---------------- */
-  var VIEWS = { new: initNew, orders: loadOrders, patients: loadPatients, doctors: renderDoctors, report: loadReport, staff: loadStaff, ranges: loadRanges, me: initMe };
+  var VIEWS = { new: initNew, orders: loadOrders, work: loadWork, groups: loadGroupsView, patients: loadPatients, doctors: renderDoctors, report: loadReport, staff: loadStaff, ranges: loadRanges, me: initMe };
   function go(view) {
     var pm = /^patient\/([0-9a-f-]{36})$/.exec(view || "");
     if (pm) {
@@ -230,6 +230,76 @@
   var patientId = null;
   var newInit = false;
   TESTS.forEach(function (t) { t._n = norm([t.code, t.ar, t.en, (t.aka || []).join(" ")].join(" ")); });
+  var TEST_BY = {}; TESTS.forEach(function (t) { TEST_BY[t.id] = t; });
+  var CAT_AR = {}; (window.TEST_CATS || []).forEach(function (c) { CAT_AR[c.id] = c.ar; });
+  var groups = [];
+
+  /* ---- pre-sampling questions ---- */
+  var MEDS = [["diabetes", "علاج سكر"], ["anticoag", "مسيل للدم"], ["thyroid", "علاج غدة"], ["antibiotic", "مضاد حيوي"],
+    ["steroid", "كورتيزون"], ["liver", "علاج كبد"], ["antiviral", "علاج فيروسات"]];
+  var CLIN_FLAGS = [["pregnant", "حامل"], ["transfusion", "نقل دم آخر ٣ شهور"], ["contrast", "أشعة بصبغة آخر أسبوع"],
+    ["smoker", "مدخّن"], ["outside_sample", "العينة متسحبة برّه"]];
+  function clinicalText(c) {
+    c = c || {}; var out = [];
+    if (c.fasting) out.push("صايم" + (c.fasting_hours ? " " + c.fasting_hours + " س" : ""));
+    else if (c.fasting === false) out.push("مش صايم");
+    var m = MEDS.filter(function (x) { return (c.meds || []).indexOf(x[0]) > -1; }).map(function (x) { return x[1]; });
+    if (m.length) out.push("بياخد: " + m.join("، "));
+    CLIN_FLAGS.forEach(function (x) { if (c[x[0]]) out.push(x[1]); });
+    return out.join(" • ");
+  }
+
+  /* ---- result due time ----
+   * Days a section usually takes. Same-day sections are ready 3 hours after the
+   * visit; after 8 pm, or on Sunday (closed), it moves to the next working day.
+   */
+  var DUE_DAYS = { checkup: 0, blood: 0, coag: 0, sugar: 0, liver: 0, kidney: 0, lipids: 0, cardiac: 0, urine: 0,
+    thyroid: 1, hormones: 1, vitamins: 1, tumor: 1, infect: 1, immuno: 2, drugs: 2, micro: 3, genetic: 14 };
+  function nextOpen(d) { while (d.getDay() === 0) d.setDate(d.getDate() + 1); return d; }
+  function dueFor(keys, from) {
+    var now = from ? new Date(from) : new Date(), days = 0;
+    keys.forEach(function (k) { var t = TEST_BY[k]; var n = t ? DUE_DAYS[t.cat] : 1; if (n == null) n = 1; if (n > days) days = n; });
+    var d = new Date(now.getTime());
+    if (days === 0) {
+      d.setHours(d.getHours() + 3, 0, 0, 0);
+      if (d.getHours() >= 20 || d.getDate() !== now.getDate() || now.getDay() === 0) {
+        d = new Date(now.getTime()); d.setDate(d.getDate() + 1); d.setHours(12, 0, 0, 0);
+      } else if (d.getHours() < 12) d.setHours(12);
+    } else {
+      d.setDate(d.getDate() + days); d.setHours(18, 0, 0, 0);
+    }
+    return nextOpen(d);
+  }
+  function toLocalInput(d) {
+    var p = function (n) { return (n < 10 ? "0" : "") + n; };
+    return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + "T" + p(d.getHours()) + ":" + p(d.getMinutes());
+  }
+  function fmtDue(iso) {
+    return new Date(iso).toLocaleString("ar-EG-u-nu-latn", { timeZone: "Africa/Cairo", weekday: "long", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+  }
+  function isLate(o) { return o.due_at && (o.status === "registered" || o.status === "ready") && new Date(o.due_at) < new Date(); }
+
+  /* ---- tubes for barcode labels ---- */
+  var TUBES = {
+    edta: "EDTA (دم)", esr: "ESR (دم)", serum: "سيرم", fluoride: "فلوريد (سكر)", citrate: "سترات (سيولة)",
+    heparin: "هيبارين", qft: "QuantiFERON", bcult: "مزرعة دم", urine: "بول", stool: "براز", semen: "سائل منوي",
+    swab: "مسحة", sputum: "بلغم", fluid: "سائل", scraping: "قشور", saliva: "لعاب", stone: "حصوة", tape: "شريط لاصق", breath: "نفس"
+  };
+  var SPLIT = { bloodurine: ["serum", "urine"], bloodstool: ["serum", "stool"], all3: ["serum", "urine", "stool"] };
+  function shortName(t) { return t.test_key && TEST_BY[t.test_key] ? TEST_BY[t.test_key].code : String(t.name).split(" – ")[0]; }
+  function tubesOf(tests) {
+    var map = {}, order = [];
+    tests.forEach(function (t) {
+      var x = t.test_key && TEST_BY[t.test_key];
+      var keys = x ? (SPLIT[x.sample] || [x.sample]) : ["other"];
+      keys.forEach(function (k) {
+        if (k === "skin") return;
+        if (!map[k]) { map[k] = { key: k, label: TUBES[k] || (k === "other" ? "عينة" : (TEST_SAMPLES[k] && TEST_SAMPLES[k].ar) || k), tests: [] }; order.push(k); }
+        map[k].tests.push(shortName(t));
+      });
+    });
+    return order.map(function (k) { return map[k]; });
+  }
 
   function initNew() {
     if (newInit) return; newInit = true;
@@ -260,6 +330,7 @@
       patientId = pt ? pt.id : null;
       f.full_name.value = pt ? pt.full_name : "";
       f.sex.value = pt && pt.sex || "";
+      $("#pregWrap").hidden = f.sex.value === "m";
       f.age.value = pt && pt.birth_year ? new Date().getFullYear() - pt.birth_year : "";
       [f.full_name, f.sex, f.age].forEach(function (x) { x.disabled = !!pt; });
       var hint = $("#patientHint");
@@ -330,6 +401,12 @@
 
     f.discount.addEventListener("input", sums);
     f.paid.addEventListener("input", function () { f.paid.dataset.touched = "1"; });
+    f.c_fasting.addEventListener("change", function () {
+      $("#fastHoursWrap").hidden = !f.c_fasting.checked;
+      if (f.c_fasting.checked) f.c_hours.focus();
+    });
+    f.sex.addEventListener("change", function () { $("#pregWrap").hidden = f.sex.value === "m"; if (f.sex.value === "m") f.c_pregnant.checked = false; });
+    f.due_at.addEventListener("input", function () { f.due_at.dataset.touched = "1"; });
 
     f.addEventListener("submit", function (e) {
       e.preventDefault();
@@ -350,7 +427,9 @@
         p_discount: disc,
         p_paid: f.paid.value === "" ? total - disc : num(f.paid.value),
         p_notes: f.notes.value,
-        p_tests: lines.map(function (l) { return { key: l.key, name: l.name, price: num(l.price) }; })
+        p_tests: lines.map(function (l) { return { key: l.key, name: l.name, price: num(l.price) }; }),
+        p_clinical: readClinical(f),
+        p_due_at: f.due_at.value ? new Date(f.due_at.value).toISOString() : null
       }).then(function (r) {
         busy(btn, false);
         if (r.error) { showErr(err, r.error); return; }
@@ -362,6 +441,52 @@
     });
     fillDoctorSelect();
     renderLines();
+    loadGroups().then(renderGroupChips);
+  }
+
+  function readClinical(f) {
+    var c = {};
+    if (f.c_fasting.checked) { c.fasting = true; var hrs = parseInt(digits(f.c_hours.value), 10); if (hrs > 0) c.fasting_hours = hrs; }
+    var meds = MEDS.filter(function (m) { return f["m_" + m[0]].checked; }).map(function (m) { return m[0]; });
+    if (meds.length) c.meds = meds;
+    if (f.c_pregnant.checked && f.sex.value !== "m") c.pregnant = true;
+    if (f.c_transfusion.checked) c.transfusion = true;
+    if (f.c_contrast.checked) c.contrast = true;
+    if (f.c_smoker.checked) c.smoker = true;
+    if (f.c_outside.checked) c.outside_sample = true;
+    return c;
+  }
+
+  function loadGroups() {
+    return sb.from("test_groups").select("*").order("sort_order").order("name").then(function (r) {
+      if (r.error) { console.warn(r.error); return; }
+      groups = r.data || [];
+    });
+  }
+  function renderGroupChips() {
+    var box = $("#groupChips"); box.innerHTML = "";
+    var act = groups.filter(function (g) { return g.active && g.items && g.items.length; });
+    if (!act.length) { box.hidden = true; return; }
+    box.appendChild(h("span", { class: "muted" }, "مجموعات:"));
+    act.forEach(function (g) {
+      box.appendChild(h("button", { type: "button", class: "chip chip--ghost", title: g.items.map(function (x) { return x.name; }).join("\n"),
+        onclick: function () { addGroup(g); } }, g.name));
+    });
+    box.hidden = false;
+  }
+  function addGroup(g) {
+    var added = 0;
+    g.items.forEach(function (x) {
+      var dup = lines.some(function (l) { return (x.key && l.key === x.key) || (!x.key && l.name === x.name); });
+      if (dup) return;
+      lines.push({ key: x.key || "", name: x.name, price: x.price || 0 }); added++;
+    });
+    renderLines();
+    toast(added ? "اتضاف " + added + " تحليل من «" + g.name + "»" : "تحاليل «" + g.name + "» متضافة بالفعل");
+  }
+  function updateDue() {
+    var f = $("#newForm"); if (!f || f.due_at.dataset.touched) return;
+    f.due_at.value = lines.length ? toLocalInput(dueFor(lines.map(function (l) { return l.key; }).filter(Boolean))) : "";
   }
 
   function sumTotal() { return lines.reduce(function (s, l) { return s + num(l.price); }, 0); }
@@ -370,6 +495,7 @@
     $("#sumTotal").textContent = money(total);
     $("#sumNet").textContent = money(net);
     if (!f.paid.dataset.touched) f.paid.placeholder = String(net);
+    updateDue();
   }
   function renderLines(focusLast) {
     var tb = $("#lines"); tb.innerHTML = "";
@@ -387,14 +513,15 @@
   }
   function resetNew() {
     var f = $("#newForm");
-    f.reset(); delete f.paid.dataset.touched; patientId = null; lines = [];
+    f.reset(); delete f.paid.dataset.touched; delete f.due_at.dataset.touched; patientId = null; lines = [];
+    $("#fastHoursWrap").hidden = true; $("#pregWrap").hidden = false;
     [f.full_name, f.sex, f.age].forEach(function (x) { x.disabled = false; });
     $("#matches").hidden = true; $("#patientHint").hidden = true;
     fillDoctorSelect(""); renderLines();
   }
 
   /* ---------------- receipt ---------------- */
-  var ORDER_SELECT = "id,code,status,total,discount,net,paid,notes,created_at,result_path,released_at,result_expires_at,doctor_id," +
+  var ORDER_SELECT = "id,code,status,total,discount,net,paid,notes,created_at,result_path,released_at,result_expires_at,doctor_id,clinical,due_at," +
     "patient_id,patients!inner(id,full_name,phone,sex,birth_year),doctors(name),order_tests(name,price,test_key)";
 
   function openReceipt(id) {
@@ -408,7 +535,8 @@
       b.appendChild(h("div", { class: "receipt__meta" },
         h("div", null, h("span", null, "المريض"), h("b", null, o.patients.full_name)),
         h("div", null, h("span", null, "التاريخ"), h("b", null, fmtDate(o.created_at, true))),
-        o.doctors ? h("div", null, h("span", null, "تحويل من"), h("b", null, o.doctors.name)) : null));
+        o.doctors ? h("div", null, h("span", null, "تحويل من"), h("b", null, o.doctors.name)) : null,
+        o.due_at ? h("div", { class: "receipt__due" }, h("span", null, "ميعاد النتيجة"), h("b", null, fmtDue(o.due_at))) : null));
       var t = h("table", { class: "receipt__tests" });
       o.order_tests.forEach(function (x) { t.appendChild(h("tr", null, h("td", null, x.name), h("td", null, money(x.price)))); });
       t.appendChild(h("tr", { class: "sum" }, h("td", null, "الإجمالي"), h("td", null, money(o.total))));
@@ -426,10 +554,14 @@
       $("#receiptWa").href = waTo(o.patients.phone,
         "أهلاً " + o.patients.full_name.split(" ")[0] + "، اتسجلت زيارتك في معمل الراعي الصالح.\n" +
         "كود النتيجة: " + o.code + "\n" +
+        (o.due_at ? "ميعاد النتيجة: " + fmtDue(o.due_at) + "\n" : "") +
         "أول ما النتيجة تجهز هنبعتلك رسالة، وتقدر تفتحها من هنا بالكود وآخر ٤ أرقام من موبايلك:\n" + link);
+      receiptOrder = o;
       $("#receipt").showModal();
     });
   }
+  var receiptOrder = null;
+  $("#receiptLabels").addEventListener("click", function () { if (receiptOrder) openLabels(receiptOrder); });
   $("#printReceipt").addEventListener("click", function () { document.body.classList.add("printing-receipt"); window.print(); });
   window.addEventListener("afterprint", function () { document.body.classList.remove("printing-receipt"); });
 
@@ -467,6 +599,7 @@
     var rest = Number(o.net) - Number(o.paid);
     var acts = h("div", { class: "acts" });
     acts.appendChild(h("button", { type: "button", class: "btn btn--sm btn--ghost", onclick: function () { openReceipt(o.id); } }, "الإيصال"));
+    if (o.status !== "cancelled") acts.appendChild(h("button", { type: "button", class: "btn btn--sm btn--ghost", onclick: function () { openLabels(o); } }, "استيكرات"));
     if (o.status !== "cancelled") {
       if (canResults() && o.status !== "released") {
         acts.appendChild(h("button", { type: "button", class: "btn btn--sm " + (o.result_path ? "btn--ghost" : "btn--primary"), onclick: function () { uploadResult(o); } },
@@ -488,7 +621,9 @@
 
     return h("tr", { class: o.status === "cancelled" ? "is-cancelled" : null },
       h("td", { dir: "ltr", class: "mono" }, o.code),
-      h("td", null, fmtDate(o.created_at, true)),
+      h("td", null, fmtDate(o.created_at, true),
+        o.due_at && o.status !== "released" && o.status !== "cancelled"
+          ? h("small", { class: isLate(o) ? "due" : "muted" }, (isLate(o) ? "متأخرة — كانت " : "النتيجة ") + fmtDue(o.due_at)) : null),
       h("td", null, h("a", { class: "plink", href: "#patient/" + o.patient_id, onclick: function (e) { e.preventDefault(); go("patient/" + o.patient_id); } }, o.patients.full_name), h("small", { dir: "ltr" }, o.patients.phone)),
       h("td", null, o.doctors ? o.doctors.name : h("span", { class: "muted" }, "—")),
       h("td", null, money(o.net), rest > 0 ? h("small", { class: "due" }, "باقي " + money(rest)) : null),
@@ -572,6 +707,8 @@
       h("dt", null, "التحاليل"), h("dd", null, o.order_tests.map(function (t) { return t.name + " (" + money(t.price) + ")"; }).join("، ")),
       h("dt", null, "الإجمالي / الخصم / الصافي"), h("dd", null, money(o.total) + " / " + money(o.discount) + " / " + money(o.net)),
       h("dt", null, "المدفوع"), h("dd", null, money(o.paid)),
+      o.due_at ? h("dt", null, "ميعاد النتيجة") : null, o.due_at ? h("dd", null, fmtDue(o.due_at)) : null,
+      clinicalText(o.clinical) ? h("dt", null, "قبل السحب") : null, clinicalText(o.clinical) ? h("dd", null, clinicalText(o.clinical)) : null,
       o.notes ? h("dt", null, "ملاحظات") : null, o.notes ? h("dd", null, o.notes) : null));
     var actions = h("div", { class: "acts" });
     box.appendChild(actions);
@@ -1385,7 +1522,7 @@
     var btn = $("#backupBtn"), err = $("#backupError"); err.hidden = true; busy(btn, true);
     var label = btn.textContent; btn.textContent = "بيتجهز…";
     Promise.all([
-      fetchAll("orders", "id,code,status,total,discount,net,paid,notes,created_at,released_at,result_expires_at,created_by,patients(full_name,phone),doctors(name)", "created_at"),
+      fetchAll("orders", "id,code,status,total,discount,net,paid,notes,clinical,due_at,created_at,released_at,result_expires_at,created_by,patients(full_name,phone),doctors(name)", "created_at"),
       fetchAll("order_tests", "id,name,price,test_key,orders(code,created_at)", "id"),
       fetchAll("patients", "id,full_name,phone,sex,birth_year,created_at", "created_at"),
       fetchAll("doctors", "id,name,specialty,phone,clinic,notes,active,created_at", "name"),
@@ -1413,11 +1550,11 @@
           ["عدد الدكاترة", docs.length],
           ["ملاحظة", "ملفات النتايج PDF مش جوه الملف ده"]
         ] },
-        { name: "الزيارات", rows: [["الكود", "التاريخ", "المريض", "الموبايل", "الدكتور", "التحاليل", "الإجمالي", "الخصم", "الصافي", "المدفوع", "الباقي", "الحالة", "تاريخ الاعتماد", "متاحة لحد", "سجّلها", "ملاحظات"]]
+        { name: "الزيارات", rows: [["الكود", "التاريخ", "المريض", "الموبايل", "الدكتور", "التحاليل", "الإجمالي", "الخصم", "الصافي", "المدفوع", "الباقي", "الحالة", "ميعاد النتيجة", "تاريخ الاعتماد", "متاحة لحد", "سجّلها", "قبل السحب", "ملاحظات"]]
           .concat(orders.map(function (o) {
             return [o.code, day(o.created_at), o.patients && o.patients.full_name, o.patients && o.patients.phone, o.doctors ? o.doctors.name : "",
               (testsBy[o.code] || []).join("، "), n(o.total), n(o.discount), n(o.net), n(o.paid), Number(o.net) - Number(o.paid),
-              STATUS_AR[o.status] || o.status, day(o.released_at), day(o.result_expires_at), who[o.created_by] || "", o.notes || ""];
+              STATUS_AR[o.status] || o.status, day(o.due_at), day(o.released_at), day(o.result_expires_at), who[o.created_by] || "", clinicalText(o.clinical), o.notes || ""];
           })) },
         { name: "تحاليل الزيارات", rows: [["كود الزيارة", "التاريخ", "التحليل", "السعر"]]
           .concat(tests.map(function (t) { return [t.orders && t.orders.code, day(t.orders && t.orders.created_at), t.name, n(t.price)]; })) },
@@ -1450,6 +1587,247 @@
       $("#backupNag").hidden = true;
       showLast();
     }, function (e) { busy(btn, false); btn.textContent = label; showErr(err, e); });
+  }
+
+  /* ================= BARCODE LABELS ================= */
+  var LABEL_KEY = "lab-label-size";
+  function ageText(p) { return p && p.birth_year ? (new Date().getFullYear() - p.birth_year) + " سنة" : ""; }
+  function sexText(p) { return p && p.sex === "m" ? "ذكر" : p && p.sex === "f" ? "أنثى" : ""; }
+  function openLabels(o) {
+    var list = $("#labelsList"); list.innerHTML = "";
+    $("#labelsTitle").textContent = "استيكرات " + o.patients.full_name + " (" + o.code + ")";
+    var items = tubesOf(o.order_tests || []).map(function (t) { return { kind: "tube", label: t.label, tests: t.tests }; });
+    items.push({ kind: "file", label: "ملف المريض", tests: [] });
+    items.forEach(function (it) {
+      var cb = h("input", { type: "checkbox", checked: true });
+      var copies = h("input", { type: "number", min: 1, max: 9, value: 1, class: "copies", "aria-label": "عدد النسخ" });
+      it.cb = cb; it.copies = copies;
+      list.appendChild(h("div", { class: "label-pick" },
+        h("label", { class: "check" }, cb, h("span", null, it.label)),
+        h("small", { class: "muted" }, it.tests.join("، ")),
+        copies));
+    });
+    var size = $("#labelSize"); size.value = localStorage.getItem(LABEL_KEY) || "50x25";
+    $("#labelsPrint").onclick = function () {
+      localStorage.setItem(LABEL_KEY, size.value);
+      var picked = items.filter(function (it) { return it.cb.checked; });
+      if (!picked.length) { toast("اختار استيكر واحد على الأقل", true); return; }
+      printLabels(o, picked, size.value);
+    };
+    $("#labelsDlg").showModal();
+  }
+  function labelEl(o, it) {
+    var p = o.patients, meta = [sexText(p), ageText(p), fmtDate(o.created_at)].filter(Boolean).join(" • ");
+    return h("div", { class: "label" },
+      h("div", { class: "label__name" }, p.full_name),
+      LabBarcode.svg(o.code),
+      h("div", { class: "label__code" }, h("b", { dir: "ltr" }, o.code), h("span", null, meta)),
+      h("div", { class: "label__tube" }, h("b", null, it.label), it.tests.length ? h("span", { dir: "ltr" }, it.tests.join(" ")) : null));
+  }
+  function printLabels(o, picked, size) {
+    var dims = size.split("x"), sheet = $("#labelsSheet"); sheet.innerHTML = "";
+    var st = $("#labelPageStyle");
+    if (!st) { st = h("style", { id: "labelPageStyle" }); document.head.appendChild(st); }
+    st.textContent = "@media print { @page { size: " + dims[0] + "mm " + dims[1] + "mm; margin: 0; } " +
+      "body.printing-labels .label { width: " + dims[0] + "mm; height: " + dims[1] + "mm; } }";
+    picked.forEach(function (it) {
+      var n = Math.min(Math.max(parseInt(it.copies.value, 10) || 1, 1), 9);
+      for (var i = 0; i < n; i++) sheet.appendChild(labelEl(o, it));
+    });
+    $("#labelsDlg").close();
+    if ($("#receipt").open) $("#receipt").close();
+    document.body.classList.add("printing-labels");
+    setTimeout(function () { window.print(); }, 50);
+  }
+  window.addEventListener("afterprint", function () {
+    if (!document.body.classList.contains("printing-labels")) return;
+    document.body.classList.remove("printing-labels");
+    $("#labelsSheet").innerHTML = "";
+    var st = $("#labelPageStyle"); if (st) st.textContent = "";
+  });
+
+  /* ================= WORK SHEETS ================= */
+  var workInit = false;
+  function dayInput(d) { return new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo" }).format(d || new Date()); }
+  function loadWork() {
+    if (!workInit) {
+      workInit = true;
+      $("#wFrom").value = $("#wTo").value = dayInput();
+      ["#wFrom", "#wTo", "#wMode", "#wPending"].forEach(function (s) { $(s).addEventListener("change", loadWork); });
+      $("#wRefresh").addEventListener("click", loadWork);
+      $("#wPrint").addEventListener("click", function () { document.body.classList.add("printing-work"); window.print(); });
+      window.addEventListener("afterprint", function () { document.body.classList.remove("printing-work"); });
+    }
+    var from = $("#wFrom").value, to = $("#wTo").value || from;
+    if (!from) return;
+    if (to < from) { var x = from; from = to; to = x; }
+    var start = new Date(from + "T00:00:00"), end = new Date(to + "T00:00:00"); end.setDate(end.getDate() + 1);
+    var q = sb.from("orders").select(ORDER_SELECT).gte("created_at", start.toISOString()).lt("created_at", end.toISOString())
+      .neq("status", "cancelled").order("created_at");
+    if ($("#wPending").checked) q = q.in("status", ["registered", "ready"]);
+    q.then(function (r) {
+      var box = $("#workBody"); box.innerHTML = "";
+      if (r.error) { toast(errText(r.error), true); return; }
+      $("#workEmpty").hidden = r.data.length > 0;
+      if (!r.data.length) return;
+      var title = "ورقة شغل " + ($("#wMode").value === "patient" ? "بأسماء المرضى" : "بالأقسام") + " — " +
+        (from === to ? fmtDate(start.toISOString()) : fmtDate(start.toISOString()) + " لحد " + fmtDate(new Date(to + "T00:00:00").toISOString()));
+      box.appendChild(h("header", { class: "work__head" },
+        h("img", { src: "../images/brand/emblem.png", alt: "", width: 40, height: 40 }),
+        h("div", null, h("strong", null, "معمل الراعي الصالح للتحاليل الطبية"), h("span", null, title)),
+        h("small", null, r.data.length + " زيارة • طبعها " + me.full_name)));
+      if ($("#wMode").value === "patient") workByPatient(box, r.data); else workBySection(box, r.data);
+      box.appendChild(h("footer", { class: "work__sign" }, h("span", null, "موظف الاستقبال: ................"), h("span", null, "مسؤول العينات: ................")));
+    });
+  }
+  function workByPatient(box, orders) {
+    orders.forEach(function (o, i) {
+      var p = o.patients, clin = clinicalText(o.clinical);
+      var t = h("table", { class: "work__tests" },
+        h("thead", null, h("tr", null, h("th", null, "التحليل"), h("th", null, "العينة"), h("th", null, "النتيجة"), h("th", null, "توقيع"))));
+      var tb = h("tbody"); t.appendChild(tb);
+      o.order_tests.forEach(function (x) {
+        var d = x.test_key && TEST_BY[x.test_key];
+        tb.appendChild(h("tr", null, h("td", null, x.name), h("td", null, d ? (TUBES[d.sample] || (TEST_SAMPLES[d.sample] || {}).ar || "") : ""), h("td"), h("td")));
+      });
+      box.appendChild(h("section", { class: "work__visit" },
+        h("div", { class: "work__who" },
+          h("b", { class: "work__n" }, String(i + 1)),
+          h("div", null,
+            h("strong", null, p.full_name),
+            h("span", null, [sexText(p), ageText(p), o.doctors ? "د. " + o.doctors.name : "", fmtDate(o.created_at, true)].filter(Boolean).join(" • ")),
+            clin ? h("span", { class: "work__clin" }, clin) : null,
+            o.notes ? h("span", { class: "work__clin" }, "ملاحظة: " + o.notes) : null),
+          h("div", { class: "work__bc" }, LabBarcode.svg(o.code), h("span", { dir: "ltr" }, o.code))),
+        t));
+    });
+  }
+  function workBySection(box, orders) {
+    var secs = {}, order = [];
+    orders.forEach(function (o) {
+      o.order_tests.forEach(function (x) {
+        var d = x.test_key && TEST_BY[x.test_key], cat = d ? d.cat : "other";
+        var key = x.test_key || x.name;
+        if (!secs[cat]) { secs[cat] = { tests: {}, list: [] }; order.push(cat); }
+        if (!secs[cat].tests[key]) { secs[cat].tests[key] = { name: x.name, rows: [] }; secs[cat].list.push(key); }
+        secs[cat].tests[key].rows.push(o);
+      });
+    });
+    var catOrder = (window.TEST_CATS || []).map(function (c) { return c.id; }).concat(["other"]);
+    order.sort(function (a, b) { return catOrder.indexOf(a) - catOrder.indexOf(b); });
+    order.forEach(function (cat) {
+      var sec = h("section", { class: "work__sec" }, h("h2", null, CAT_AR[cat] || "تحاليل تانية"));
+      secs[cat].list.forEach(function (k) {
+        var test = secs[cat].tests[k];
+        var t = h("table", { class: "work__tests" },
+          h("thead", null, h("tr", null, h("th", null, "الكود"), h("th", null, "المريض"), h("th", null, "النوع / السن"), h("th", null, "النتيجة"), h("th", null, "توقيع"))));
+        var tb = h("tbody"); t.appendChild(tb);
+        test.rows.forEach(function (o) {
+          var c = o.clinical || {};
+          tb.appendChild(h("tr", null, h("td", { dir: "ltr", class: "mono" }, o.code),
+            h("td", null, o.patients.full_name, c.fasting ? h("small", null, "صايم" + (c.fasting_hours ? " " + c.fasting_hours + " س" : "")) : null),
+            h("td", null, [sexText(o.patients), ageText(o.patients)].filter(Boolean).join(" • ")), h("td"), h("td")));
+        });
+        sec.appendChild(h("div", { class: "work__test" }, h("h3", null, test.name, h("small", null, test.rows.length + " مريض")), t));
+      });
+      box.appendChild(sec);
+    });
+  }
+
+  /* ================= TEST GROUPS (admin) ================= */
+  var groupsInit = false, editingGroup = null, groupLines = [];
+  function loadGroupsView() {
+    if (!groupsInit) {
+      groupsInit = true;
+      $("#addGroup").addEventListener("click", function () { editGroup(null); });
+      initGroupDialog();
+    }
+    loadGroups().then(function () {
+      var grid = $("#groupsGrid"); grid.innerHTML = "";
+      $("#groupsEmpty").hidden = groups.length > 0;
+      groups.forEach(function (g) {
+        var total = (g.items || []).reduce(function (s, x) { return s + num(x.price); }, 0);
+        grid.appendChild(h("article", { class: "card gcard" + (g.active ? "" : " is-off") },
+          h("header", null, h("strong", null, g.name), g.active ? null : h("span", { class: "badge badge--cancelled" }, "مخفية")),
+          h("p", null, (g.items || []).map(function (x) { return shortName({ test_key: x.key, name: x.name }); }).join("، ") || "—"),
+          h("footer", null, h("span", null, (g.items || []).length + " تحليل • " + money(total)),
+            h("button", { type: "button", class: "btn btn--sm btn--ghost", onclick: function () { editGroup(g); } }, "تعديل"))));
+      });
+      renderGroupChips();
+    });
+  }
+  function renderGroupLines() {
+    var tb = $("#groupLines"); tb.innerHTML = "";
+    groupLines.forEach(function (l, i) {
+      var price = h("input", { type: "number", min: 0, step: 1, inputmode: "numeric", value: l.price, "aria-label": "سعر " + l.name });
+      price.addEventListener("input", function () { l.price = price.value; groupSum(); });
+      tb.appendChild(h("tr", null, h("td", null, l.name), h("td", null, price),
+        h("td", null, h("button", { type: "button", class: "x", "aria-label": "شيل " + l.name, onclick: function () { groupLines.splice(i, 1); renderGroupLines(); } }, "×"))));
+    });
+    groupSum();
+  }
+  function groupSum() {
+    var t = groupLines.reduce(function (s, l) { return s + num(l.price); }, 0);
+    $("#groupSum").textContent = groupLines.length ? groupLines.length + " تحليل • الإجمالي " + money(t) : "ابحث فوق وضيف تحاليل المجموعة.";
+  }
+  function initGroupDialog() {
+    var search = $("#groupSearch"), list = $("#groupResults"), shown = [];
+    function add(t) {
+      if (groupLines.some(function (l) { return l.key === t.id; })) { toast("التحليل ده في المجموعة بالفعل"); return; }
+      groupLines.push({ key: t.id, name: t.code + " – " + t.ar, price: t.price || 0 });
+      search.value = ""; list.hidden = true; renderGroupLines();
+    }
+    search.addEventListener("input", function () {
+      var q = norm(search.value); list.innerHTML = "";
+      if (!q) { list.hidden = true; return; }
+      var words = q.split(" ");
+      shown = TESTS.filter(function (t) { return words.every(function (w) { return t._n.indexOf(w) > -1; }); }).slice(0, 8);
+      shown.forEach(function (t) {
+        list.appendChild(h("li", { role: "option", onmousedown: function (e) { e.preventDefault(); add(t); } }, h("b", null, t.code), " ", t.ar));
+      });
+      list.hidden = !shown.length;
+    });
+    search.addEventListener("keydown", function (e) {
+      if (e.key === "Enter") { e.preventDefault(); if (shown.length) add(shown[0]); }
+      else if (e.key === "Escape") list.hidden = true;
+    });
+    search.addEventListener("blur", function () { list.hidden = true; });
+    $("#groupForm").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var f = e.target, err = $("#groupError"); err.hidden = true;
+      var name = f.name.value.trim();
+      if (name.length < 2) { showErr(err, "اكتب اسم المجموعة."); f.name.focus(); return; }
+      if (!groupLines.length) { showErr(err, "ضيف تحليل واحد على الأقل."); search.focus(); return; }
+      var row = { name: name, sort_order: parseInt(digits(f.sort_order.value), 10) || 0, active: f.active.checked,
+        items: groupLines.map(function (l) { return { key: l.key || "", name: l.name, price: num(l.price) }; }) };
+      var btn = f.querySelector('button[type="submit"]'); busy(btn, true);
+      var q = editingGroup ? sb.from("test_groups").update(row).eq("id", editingGroup.id) : sb.from("test_groups").insert(row);
+      q.select("id").single().then(function (r) {
+        busy(btn, false);
+        if (r.error) { showErr(err, r.error); return; }
+        $("#groupDlg").close(); toast("اتحفظت المجموعة."); loadGroupsView();
+      });
+    });
+    $("#groupDelete").addEventListener("click", function () {
+      if (!editingGroup || !confirm("حذف مجموعة «" + editingGroup.name + "»؟ الزيارات القديمة مش هتتأثر.")) return;
+      sb.from("test_groups").delete().eq("id", editingGroup.id).then(function (r) {
+        if (r.error) { showErr($("#groupError"), r.error); return; }
+        $("#groupDlg").close(); toast("اتحذفت المجموعة."); loadGroupsView();
+      });
+    });
+  }
+  function editGroup(g) {
+    editingGroup = g;
+    var f = $("#groupForm"); f.reset(); $("#groupError").hidden = true;
+    $("#groupTitle").textContent = g ? "تعديل «" + g.name + "»" : "مجموعة جديدة";
+    f.name.value = g ? g.name : "";
+    f.sort_order.value = g ? g.sort_order : groups.length + 1;
+    f.active.checked = g ? g.active : true;
+    groupLines = g ? (g.items || []).map(function (x) { return { key: x.key, name: x.name, price: x.price || 0 }; }) : [];
+    $("#groupDelete").hidden = !g;
+    renderGroupLines();
+    $("#groupDlg").showModal();
+    f.name.focus();
   }
 
   /* ================= ME ================= */
