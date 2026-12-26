@@ -70,9 +70,13 @@
       <h1 class="view__title">تسجيل زيارة جديدة</h1>
       <form class="visit" id="newForm" novalidate>
         <div class="panel">
-          <h2>المريض</h2>
+          <div class="panel__head">
+            <h2>المريض</h2>
+            <span class="pid" id="patientNo">مريض جديد — الكود بيطلع بعد التسجيل</span>
+          </div>
           <div class="grid2">
             <label><span>رقم الموبايل</span><input name="phone" type="tel" inputmode="tel" dir="ltr" placeholder="01xxxxxxxxx" required autocomplete="off"></label>
+            <label><span>أو كود المريض (ID) لو متسجل قبل كده</span><input name="patient_no" id="patientNoSearch" type="text" inputmode="numeric" dir="ltr" placeholder="مثلاً 1024" autocomplete="off"></label>
             <div class="matches" id="matches" hidden></div>
             <label><span>اسم المريض</span><input name="full_name" required autocomplete="off"></label>
             <div class="grid2 grid2--tight">
@@ -86,9 +90,25 @@
         </div>
 
         <div class="panel">
-          <h2>جاي من طرف</h2>
+          <h2>الحساب والدكتور</h2>
+          <fieldset class="seg" id="accountType">
+            <legend>نوع الحساب</legend>
+            <label><input type="radio" name="account_type" value="individual" checked><span>Individual<small>فردي</small></span></label>
+            <label><input type="radio" name="account_type" value="lab"><span>Lab to Lab<small>معمل لمعمل</small></span></label>
+            <label><input type="radio" name="account_type" value="contract"><span>Contracts<small>تعاقدات</small></span></label>
+            <label><input type="radio" name="account_type" value="free"><span>Free<small>مجاني</small></span></label>
+          </fieldset>
+          <label id="accountNameWrap" hidden><span id="accountNameLabel">اسم المعمل</span><input name="account_name" list="accountNames" autocomplete="off"></label>
+          <datalist id="accountNames"></datalist>
           <div class="row-inline">
-            <label class="grow"><span>الدكتور</span>
+            <label class="title-pick"><span>اللقب</span>
+              <select name="doctor_title" id="doctorTitle">
+                <option value="">الكل</option>
+                <option value="dr">د. (دكتور)</option>
+                <option value="prof">أ.د. (أستاذ دكتور)</option>
+              </select>
+            </label>
+            <label class="grow"><span>الطبيب المعالج</span>
               <select name="doctor_id" id="doctorSelect"></select>
             </label>
             <button class="btn btn--ghost" type="button" id="quickDoctor">+ دكتور جديد</button>
@@ -97,8 +117,14 @@
 
         <div class="panel">
           <h2>التحاليل</h2>
-          <div class="groups" id="groupChips" hidden></div>
-          <div class="picker">
+          <div class="tabs3" role="tablist" aria-label="طريقة إضافة التحاليل">
+            <button type="button" role="tab" data-pane="tm" aria-selected="true">TM<small>تحاليل فردية</small></button>
+            <button type="button" role="tab" data-pane="tg" aria-selected="false">TG<small>مجموعات التحاليل</small></button>
+            <button type="button" role="tab" data-pane="cg" aria-selected="false">CG<small>مجموعات خاصة</small></button>
+          </div>
+          <div class="groups" id="tgChips" data-pane-body="tg" hidden></div>
+          <div class="groups" id="cgChips" data-pane-body="cg" hidden></div>
+          <div class="picker" data-pane-body="tm">
             <input id="testSearch" type="search" autocomplete="off" placeholder="ابحث بالاسم أو الاختصار: CBC، سكر، غدة…" aria-label="ابحث عن تحليل">
             <ul class="picker__list" id="testResults" role="listbox" hidden></ul>
           </div>
@@ -176,7 +202,25 @@
         <h1 class="view__title">مجموعات التحاليل</h1>
         <button class="btn btn--primary" type="button" id="addGroup">+ مجموعة جديدة</button>
       </div>
-      <p class="hint">المجموعة بتظهر كزرار في «زيارة جديدة»، ودوسة واحدة عليه بتضيف كل تحاليلها بأسعارها.</p>
+      <div class="tabs3" role="tablist" aria-label="نوع المجموعة" id="groupTabs">
+        <button type="button" role="tab" data-gk="tm" aria-selected="false">TM<small>تحاليل فردية وأسعارها</small></button>
+        <button type="button" role="tab" data-gk="tg" aria-selected="true">TG<small>مجموعات التحاليل</small></button>
+        <button type="button" role="tab" data-gk="cg" aria-selected="false">CG<small>مجموعات خاصة</small></button>
+      </div>
+      <p class="hint" id="groupsHint"></p>
+      <div id="tmBox" hidden>
+        <div class="filters">
+          <input id="tmSearch" type="search" placeholder="ابحث عن تحليل: CBC، سكر، غدة…" aria-label="ابحث عن تحليل">
+          <label class="check"><input type="checkbox" id="tmPriced"><span>اللي ليها سعر بس</span></label>
+        </div>
+        <div class="table-wrap">
+          <table class="table" id="tmTable">
+            <thead><tr><th>الكود</th><th>التحليل</th><th>القسم</th><th>السعر</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <p class="hint" id="tmCount"></p>
+      </div>
       <div class="groups-grid" id="groupsGrid"></div>
       <p class="empty" id="groupsEmpty" hidden>لسه مفيش مجموعات.</p>
     </section>
@@ -214,11 +258,11 @@
     <section class="view" id="v-patients" hidden>
       <h1 class="view__title">المرضى</h1>
       <div class="filters">
-        <input id="pSearch" type="search" placeholder="ابحث بالاسم أو الموبايل" aria-label="بحث عن مريض">
+        <input id="pSearch" type="search" placeholder="ابحث بالاسم أو الموبايل أو كود المريض" aria-label="بحث عن مريض">
       </div>
       <div class="table-wrap">
         <table class="table" id="patientsTable">
-          <thead><tr><th>المريض</th><th>الموبايل</th><th>السن</th><th>عدد الزيارات</th><th>آخر زيارة</th></tr></thead>
+          <thead><tr><th>الكود</th><th>المريض</th><th>الموبايل</th><th>السن</th><th>عدد الزيارات</th><th>آخر زيارة</th></tr></thead>
           <tbody></tbody>
         </table>
       </div>
@@ -247,6 +291,7 @@
     <section class="view" id="v-doctors" hidden>
       <h1 class="view__title">الدكاترة</h1>
       <form class="panel inline-form" id="doctorForm" novalidate>
+        <label><span>اللقب</span><select name="title"><option value="dr">د.</option><option value="prof">أ.د.</option></select></label>
         <label><span>اسم الدكتور</span><input name="name" required></label>
         <label><span>التخصص</span><input name="specialty"></label>
         <label><span>الموبايل</span><input name="phone" type="tel" dir="ltr"></label>
@@ -366,10 +411,11 @@
       <div class="grid2">
         <label><span>اسم المجموعة</span><input name="name" required autocomplete="off"></label>
         <label><span>الترتيب</span><input name="sort_order" type="number" step="1" inputmode="numeric"></label>
+        <label><span>النوع</span><select name="kind"><option value="tg">TG — مجموعة تحاليل</option><option value="cg">CG — مجموعة خاصة</option></select></label>
       </div>
       <label class="check"><input type="checkbox" name="active"><span>ظاهرة في «زيارة جديدة»</span></label>
       <div class="picker">
-        <input id="groupSearch" type="search" autocomplete="off" placeholder="ضيف تحليل: CBC، سكر، غدة…" aria-label="ضيف تحليل للمجموعة">
+        <input id="groupSearch" type="search" autocomplete="off" placeholder="ضيف تحليل: CBC، سكر، غدة…" aria-label="ضيف تحليل أو مجموعة للمجموعة">
         <ul class="picker__list" id="groupResults" role="listbox" hidden></ul>
       </div>
       <table class="lines">

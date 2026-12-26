@@ -372,3 +372,39 @@ tr.is-cancelled td { opacity: .5; }
   .barcode { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 .gcard header strong { font-size: 1.05rem; }
+
+/* ---- patient ID, account type, doctor title, TM/TG/CG ---- */
+.panel__head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.panel__head h2 { margin: 0; }
+.pid { font-size: .85rem; color: var(--muted); background: #F2F7F8; border-radius: 999px; padding: 4px 12px; }
+.pid.is-set { color: var(--teal); background: #E4F4F5; font-weight: 800; }
+.seg { border: 0; margin: 0 0 12px; padding: 0; min-width: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.seg legend { font-weight: 700; color: var(--muted); font-size: .9rem; margin-bottom: 6px; padding: 0; }
+.seg label { margin: 0; cursor: pointer; }
+.seg label { position: relative; }
+.seg input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; pointer-events: none; }
+.seg span { display: grid; text-align: center; padding: 8px 6px; border-radius: 10px; border: 1.5px solid var(--line); font-weight: 800; font-size: .92rem; background: #fff; }
+.seg span small { font-weight: 600; color: var(--muted); font-size: .8rem; }
+.seg input:checked + span { border-color: var(--teal); background: #E4F4F5; color: var(--teal); }
+.seg input:focus-visible + span { outline: 2px solid var(--teal); outline-offset: 2px; }
+
+.tabs3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; background: #F2F7F8; padding: 5px; border-radius: 12px; margin-bottom: 12px; }
+.tabs3 button { border: 0; background: transparent; border-radius: 9px; padding: 8px 6px; font: inherit; font-weight: 800; cursor: pointer; display: grid; color: var(--ink, #123); }
+.tabs3 button small { font-weight: 600; font-size: .78rem; color: var(--muted); }
+.tabs3 button[aria-selected="true"] { background: #fff; color: var(--teal); box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+.gchip { display: inline-grid; text-align: center; line-height: 1.3; }
+.gchip small { font-weight: 600; color: var(--muted); font-size: .75rem; }
+.groups .empty { margin: 0; }
+.kind { display: inline-block; font-size: .7rem; font-weight: 800; padding: 1px 6px; border-radius: 6px; vertical-align: middle; direction: ltr; }
+.kind--tg { background: #E4F4F5; color: var(--teal); }
+.kind--cg { background: var(--warn-bg); color: var(--warn); }
+.table td small.acct { color: var(--teal); }
+input.is-saved { border-color: #2E9E6A !important; background: #EAF8F0; }
+@media (max-width: 640px) {
+  .seg { grid-template-columns: repeat(2, 1fr); }
+  .tabs3 button { font-size: .9rem; }
+}
+.visit > * { min-width: 0; }
+.row-inline { flex-wrap: wrap; }
+.title-pick { flex: 0 1 150px; }
+.title-pick select { min-width: 0; width: 100%; }
