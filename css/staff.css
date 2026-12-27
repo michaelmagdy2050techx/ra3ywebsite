@@ -415,3 +415,8 @@ input.is-saved { border-color: #2E9E6A !important; background: #EAF8F0; }
 .dates3 input { min-width: 0; width: 100%; }
 .dates-ol { margin: 0; padding-inline-start: 18px; }
 @media (max-width: 760px) { .dates3 { grid-template-columns: 1fr; } }
+
+/* ---- outside sample types ---- */
+.outside { border: 1.5px dashed var(--teal); border-radius: 12px; padding: 8px 14px 6px; margin: 10px 0 0; min-width: 0; background: #F6FBFB; }
+.outside legend { font-weight: 800; color: var(--teal); font-size: .9rem; padding: 0 6px; }
+.outside .check small { color: var(--muted); font-weight: 600; }

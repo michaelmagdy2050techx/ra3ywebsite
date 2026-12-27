@@ -261,7 +261,11 @@
   var MEDS = [["diabetes", "علاج سكر"], ["anticoag", "مسيل للدم"], ["thyroid", "علاج غدة"], ["antibiotic", "مضاد حيوي"],
     ["steroid", "كورتيزون"], ["liver", "علاج كبد"], ["antiviral", "علاج فيروسات"]];
   var CLIN_FLAGS = [["pregnant", "حامل"], ["transfusion", "نقل دم آخر ٣ شهور"], ["contrast", "أشعة بصبغة آخر أسبوع"],
-    ["smoker", "مدخّن"], ["outside_sample", "العينة متسحبة برّه"]];
+    ["smoker", "مدخّن"]];
+  var OUTSIDE = [["blood", "Blood"], ["serum", "Serum"], ["urine", "Urine"], ["stool", "Stool"], ["csf", "CSF"]];
+  // Which outside sample a test usually needs, to pre-tick the boxes.
+  var SAMPLE_TO_OUT = { edta: "blood", esr: "blood", citrate: "blood", heparin: "blood", bcult: "blood", qft: "blood",
+    serum: "serum", fluoride: "serum", urine: "urine", stool: "stool", bloodurine: ["serum", "urine"], bloodstool: ["serum", "stool"], all3: ["serum", "urine", "stool"] };
   function clinicalText(c) {
     c = c || {}; var out = [];
     if (c.fasting) out.push("صايم" + (c.fasting_hours ? " " + c.fasting_hours + " س" : ""));
@@ -269,6 +273,10 @@
     var m = MEDS.filter(function (x) { return (c.meds || []).indexOf(x[0]) > -1; }).map(function (x) { return x[1]; });
     if (m.length) out.push("بياخد: " + m.join("، "));
     CLIN_FLAGS.forEach(function (x) { if (c[x[0]]) out.push(x[1]); });
+    if (c.outside_sample) {
+      var os = OUTSIDE.filter(function (x) { return (c.outside_samples || []).indexOf(x[0]) > -1; }).map(function (x) { return x[1]; });
+      out.push("عينة من برّه المعمل" + (os.length ? ": " + os.join("، ") : ""));
+    }
     return out.join(" • ");
   }
 
@@ -490,6 +498,17 @@
       $("#fastHoursWrap").hidden = !f.c_fasting.checked;
       if (f.c_fasting.checked) f.c_hours.focus();
     });
+    f.c_outside.addEventListener("change", function () {
+      var on = f.c_outside.checked;
+      $("#outsideWrap").hidden = !on;
+      if (!on) { OUTSIDE.forEach(function (x) { f["os_" + x[0]].checked = false; }); return; }
+      // pre-tick from the tests already picked
+      lines.forEach(function (l) {
+        var t = l.key && TEST_BY[l.key], k = t && SAMPLE_TO_OUT[t.sample];
+        if (t && t.sample === "fluid" && /csf|نخاع/i.test(t.en + " " + t.ar + " " + (t.aka || []).join(" "))) k = "csf";
+        [].concat(k || []).forEach(function (x) { f["os_" + x].checked = true; });
+      });
+    });
     f.sex.addEventListener("change", function () { $("#pregWrap").hidden = f.sex.value === "m"; if (f.sex.value === "m") f.c_pregnant.checked = false; });
     f.due_at.addEventListener("input", function () { f.due_at.dataset.touched = "1"; });
     f.print_at.addEventListener("input", function () { f.print_at.dataset.touched = "1"; updateDue(); });
@@ -507,6 +526,9 @@
       if (disc > total) { showErr(err, "الخصم أكبر من الإجمالي."); f.discount.focus(); return; }
       if ((acc === "lab" || acc === "contract") && f.account_name.value.trim().length < 2) {
         showErr(err, acc === "lab" ? "اكتب اسم المعمل اللي باعت العينة." : "اكتب اسم الجهة المتعاقدة."); f.account_name.focus(); return;
+      }
+      if (f.c_outside.checked && !OUTSIDE.some(function (x) { return f["os_" + x[0]].checked; })) {
+        showErr(err, "اختار نوع العينة اللي جت من برّه المعمل."); f.os_blood.focus(); return;
       }
       var tS = f.sample_at.value ? new Date(f.sample_at.value) : new Date(), tP = f.print_at.value && new Date(f.print_at.value), tD = f.due_at.value && new Date(f.due_at.value);
       if (f.sample_at.dataset.touched && tS > new Date(Date.now() + 10 * 60000)) { showErr(err, "تاريخ استلام العينة لسه مجاش."); f.sample_at.focus(); return; }
@@ -552,7 +574,10 @@
     if (f.c_transfusion.checked) c.transfusion = true;
     if (f.c_contrast.checked) c.contrast = true;
     if (f.c_smoker.checked) c.smoker = true;
-    if (f.c_outside.checked) c.outside_sample = true;
+    if (f.c_outside.checked) {
+      c.outside_sample = true;
+      c.outside_samples = OUTSIDE.filter(function (x) { return f["os_" + x[0]].checked; }).map(function (x) { return x[0]; });
+    }
     return c;
   }
 
@@ -641,7 +666,7 @@
   function resetNew() {
     var f = $("#newForm");
     f.reset(); delete f.paid.dataset.touched; delete f.due_at.dataset.touched; delete f.print_at.dataset.touched; delete f.sample_at.dataset.touched; patientId = null; lines = [];
-    $("#fastHoursWrap").hidden = true; $("#pregWrap").hidden = false;
+    $("#fastHoursWrap").hidden = true; $("#pregWrap").hidden = false; $("#outsideWrap").hidden = true;
     [f.full_name, f.sex, f.age, f.discount, f.paid].forEach(function (x) { x.disabled = false; });
     delete f.discount.dataset.free;
     $("#accountNameWrap").hidden = true;
