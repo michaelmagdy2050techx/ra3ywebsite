@@ -408,3 +408,10 @@ input.is-saved { border-color: #2E9E6A !important; background: #EAF8F0; }
 .row-inline { flex-wrap: wrap; }
 .title-pick { flex: 0 1 150px; }
 .title-pick select { min-width: 0; width: 100%; }
+
+/* ---- visit dates ---- */
+.dates3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.dates3 label span b { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--teal); color: #fff; font-size: .75rem; margin-inline-end: 4px; }
+.dates3 input { min-width: 0; width: 100%; }
+.dates-ol { margin: 0; padding-inline-start: 18px; }
+@media (max-width: 760px) { .dates3 { grid-template-columns: 1fr; } }

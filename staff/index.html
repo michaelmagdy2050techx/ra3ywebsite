@@ -167,8 +167,12 @@
             <div><span>الصافي</span><strong id="sumNet">0</strong></div>
             <label><span>المدفوع</span><input name="paid" type="number" min="0" step="1" inputmode="numeric"></label>
           </div>
-          <label class="due-in"><span>ميعاد استلام النتيجة</span><input name="due_at" id="dueAt" type="datetime-local"></label>
-          <p class="hint" id="dueHint">بيتحسب لوحده من التحاليل، وتقدر تغيّره.</p>
+          <div class="dates3">
+            <label><span><b>١</b> تاريخ استلام العينة</span><input name="sample_at" id="sampleAt" type="datetime-local"></label>
+            <label><span><b>٢</b> تاريخ الطباعة</span><input name="print_at" id="printAt" type="datetime-local"></label>
+            <label><span><b>٣</b> تاريخ استلام النتيجة</span><input name="due_at" id="dueAt" type="datetime-local"></label>
+          </div>
+          <p class="hint" id="dueHint">استلام العينة = دلوقتي، والطباعة بتتحسب من التحاليل، واستلام النتيجة نفس ميعاد الطباعة. تقدر تغيّر أي تاريخ.</p>
           <label><span>ملاحظات</span><textarea name="notes" rows="2"></textarea></label>
           <p class="alert" id="newError" role="alert" hidden></p>
           <button class="btn btn--primary btn--lg" type="submit">تسجيل وطباعة الإيصال</button>

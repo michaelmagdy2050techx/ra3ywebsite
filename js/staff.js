@@ -300,7 +300,16 @@
   function fmtDue(iso) {
     return new Date(iso).toLocaleString("ar-EG-u-nu-latn", { timeZone: "Africa/Cairo", weekday: "long", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
   }
-  function isLate(o) { return o.due_at && (o.status === "registered" || o.status === "ready") && new Date(o.due_at) < new Date(); }
+  // Late = not printed/released by the print date (or pickup date for old visits).
+  function readyBy(o) { return o.print_at || o.due_at; }
+  function isLate(o) { return readyBy(o) && (o.status === "registered" || o.status === "ready") && new Date(readyBy(o)) < new Date(); }
+  function datesList(o, short) {
+    return [
+      ["استلام العينة", o.sample_at || o.created_at],
+      ["الطباعة", o.print_at],
+      ["استلام النتيجة", o.due_at]
+    ].filter(function (x) { return x[1]; }).map(function (x) { return [x[0], short ? fmtDate(x[1], true) : fmtDue(x[1])]; });
+  }
 
   /* ---- tubes for barcode labels ---- */
   var TUBES = {
@@ -483,6 +492,8 @@
     });
     f.sex.addEventListener("change", function () { $("#pregWrap").hidden = f.sex.value === "m"; if (f.sex.value === "m") f.c_pregnant.checked = false; });
     f.due_at.addEventListener("input", function () { f.due_at.dataset.touched = "1"; });
+    f.print_at.addEventListener("input", function () { f.print_at.dataset.touched = "1"; updateDue(); });
+    f.sample_at.addEventListener("input", function () { f.sample_at.dataset.touched = "1"; updateDue(); });
 
     f.addEventListener("submit", function (e) {
       e.preventDefault();
@@ -497,6 +508,10 @@
       if ((acc === "lab" || acc === "contract") && f.account_name.value.trim().length < 2) {
         showErr(err, acc === "lab" ? "اكتب اسم المعمل اللي باعت العينة." : "اكتب اسم الجهة المتعاقدة."); f.account_name.focus(); return;
       }
+      var tS = f.sample_at.value ? new Date(f.sample_at.value) : new Date(), tP = f.print_at.value && new Date(f.print_at.value), tD = f.due_at.value && new Date(f.due_at.value);
+      if (f.sample_at.dataset.touched && tS > new Date(Date.now() + 10 * 60000)) { showErr(err, "تاريخ استلام العينة لسه مجاش."); f.sample_at.focus(); return; }
+      if (tP && tP < tS) { showErr(err, "تاريخ الطباعة لازم يكون بعد استلام العينة."); f.print_at.focus(); return; }
+      if (tD && tD < (tP || tS)) { showErr(err, "تاريخ استلام النتيجة لازم يكون بعد الطباعة."); f.due_at.focus(); return; }
       var age = parseInt(digits(f.age.value), 10);
       var btn = f.querySelector('button[type="submit"]'); busy(btn, true);
       var doctorId = f.doctor_id.value || null;
@@ -510,6 +525,8 @@
         p_tests: lines.map(function (l) { return { key: l.key, name: l.name, price: num(l.price) }; }),
         p_clinical: readClinical(f),
         p_due_at: f.due_at.value ? new Date(f.due_at.value).toISOString() : null,
+        p_sample_at: f.sample_at.dataset.touched && f.sample_at.value ? new Date(f.sample_at.value).toISOString() : null,
+        p_print_at: f.print_at.value ? new Date(f.print_at.value).toISOString() : null,
         p_account_type: acc,
         p_account_name: (acc === "lab" || acc === "contract") ? f.account_name.value.trim() : null
       }).then(function (r) {
@@ -588,8 +605,13 @@
     toast(added ? "اتضاف " + added + " تحليل من «" + g.name + "»" : "تحاليل «" + g.name + "» متضافة بالفعل");
   }
   function updateDue() {
-    var f = $("#newForm"); if (!f || f.due_at.dataset.touched) return;
-    f.due_at.value = lines.length ? toLocalInput(dueFor(lines.map(function (l) { return l.key; }).filter(Boolean))) : "";
+    var f = $("#newForm"); if (!f) return;
+    if (!f.sample_at.dataset.touched) f.sample_at.value = toLocalInput(new Date());
+    var from = f.sample_at.value ? new Date(f.sample_at.value) : new Date();
+    if (!f.print_at.dataset.touched) {
+      f.print_at.value = lines.length ? toLocalInput(dueFor(lines.map(function (l) { return l.key; }).filter(Boolean), from)) : "";
+    }
+    if (!f.due_at.dataset.touched) f.due_at.value = f.print_at.value;
   }
 
   function sumTotal() { return lines.reduce(function (s, l) { return s + num(l.price); }, 0); }
@@ -618,7 +640,7 @@
   }
   function resetNew() {
     var f = $("#newForm");
-    f.reset(); delete f.paid.dataset.touched; delete f.due_at.dataset.touched; patientId = null; lines = [];
+    f.reset(); delete f.paid.dataset.touched; delete f.due_at.dataset.touched; delete f.print_at.dataset.touched; delete f.sample_at.dataset.touched; patientId = null; lines = [];
     $("#fastHoursWrap").hidden = true; $("#pregWrap").hidden = false;
     [f.full_name, f.sex, f.age, f.discount, f.paid].forEach(function (x) { x.disabled = false; });
     delete f.discount.dataset.free;
@@ -629,7 +651,7 @@
   }
 
   /* ---------------- receipt ---------------- */
-  var ORDER_SELECT = "id,code,status,total,discount,net,paid,notes,created_at,result_path,released_at,result_expires_at,doctor_id,clinical,due_at,account_type,account_name," +
+  var ORDER_SELECT = "id,code,status,total,discount,net,paid,notes,created_at,result_path,released_at,result_expires_at,doctor_id,clinical,sample_at,print_at,due_at,account_type,account_name," +
     "patient_id,patients!inner(id,patient_no,full_name,phone,sex,birth_year),doctors(name,title),order_tests(name,price,test_key)";
 
   function openReceipt(id) {
@@ -646,7 +668,8 @@
         h("div", null, h("span", null, "التاريخ"), h("b", null, fmtDate(o.created_at, true))),
         o.doctors ? h("div", null, h("span", null, "تحويل من"), h("b", null, drName(o.doctors))) : null,
         accountText(o) ? h("div", null, h("span", null, "نوع الحساب"), h("b", null, accountText(o))) : null,
-        o.due_at ? h("div", { class: "receipt__due" }, h("span", null, "ميعاد النتيجة"), h("b", null, fmtDue(o.due_at))) : null));
+        h("div", null, h("span", null, "استلام العينة"), h("b", null, fmtDate(o.sample_at || o.created_at, true))),
+        o.due_at ? h("div", { class: "receipt__due" }, h("span", null, "استلام النتيجة"), h("b", null, fmtDue(o.due_at))) : null));
       var t = h("table", { class: "receipt__tests" });
       o.order_tests.forEach(function (x) { t.appendChild(h("tr", null, h("td", null, x.name), h("td", null, money(x.price)))); });
       t.appendChild(h("tr", { class: "sum" }, h("td", null, "الإجمالي"), h("td", null, money(o.total))));
@@ -664,7 +687,7 @@
       $("#receiptWa").href = waTo(o.patients.phone,
         "أهلاً " + o.patients.full_name.split(" ")[0] + "، اتسجلت زيارتك في معمل الراعي الصالح.\n" +
         "كود النتيجة: " + o.code + "\n" +
-        (o.due_at ? "ميعاد النتيجة: " + fmtDue(o.due_at) + "\n" : "") +
+        (o.due_at ? "ميعاد استلام النتيجة: " + fmtDue(o.due_at) + "\n" : "") +
         "أول ما النتيجة تجهز هنبعتلك رسالة، وتقدر تفتحها من هنا بالكود وآخر ٤ أرقام من موبايلك:\n" + link);
       receiptOrder = o;
       $("#receipt").showModal();
@@ -733,8 +756,8 @@
     return h("tr", { class: o.status === "cancelled" ? "is-cancelled" : null },
       h("td", { dir: "ltr", class: "mono" }, o.code),
       h("td", null, fmtDate(o.created_at, true),
-        o.due_at && o.status !== "released" && o.status !== "cancelled"
-          ? h("small", { class: isLate(o) ? "due" : "muted" }, (isLate(o) ? "متأخرة — كانت " : "النتيجة ") + fmtDue(o.due_at)) : null),
+        readyBy(o) && o.status !== "released" && o.status !== "cancelled"
+          ? h("small", { class: isLate(o) ? "due" : "muted" }, (isLate(o) ? "متأخرة — الطباعة كانت " : (o.print_at ? "الطباعة " : "النتيجة ")) + fmtDue(readyBy(o))) : null),
       h("td", null, h("a", { class: "plink", href: "#patient/" + o.patient_id, onclick: function (e) { e.preventDefault(); go("patient/" + o.patient_id); } }, o.patients.full_name), h("small", { dir: "ltr" }, o.patients.phone + " · " + pidText(o.patients))),
       h("td", null, o.doctors ? drName(o.doctors) : h("span", { class: "muted" }, "—")),
       h("td", null, money(o.net), accountText(o) ? h("small", { class: "acct" }, accountText(o)) : null, rest > 0 ? h("small", { class: "due" }, "باقي " + money(rest)) : null),
@@ -819,7 +842,7 @@
       h("dt", null, "التحاليل"), h("dd", null, o.order_tests.map(function (t) { return t.name + " (" + money(t.price) + ")"; }).join("، ")),
       h("dt", null, "الإجمالي / الخصم / الصافي"), h("dd", null, money(o.total) + " / " + money(o.discount) + " / " + money(o.net)),
       h("dt", null, "المدفوع"), h("dd", null, money(o.paid)),
-      o.due_at ? h("dt", null, "ميعاد النتيجة") : null, o.due_at ? h("dd", null, fmtDue(o.due_at)) : null,
+      h("dt", null, "التواريخ"), h("dd", null, h("ol", { class: "dates-ol" }, datesList(o).map(function (x) { return h("li", null, h("b", null, x[0] + ": "), x[1]); }))),
       clinicalText(o.clinical) ? h("dt", null, "قبل السحب") : null, clinicalText(o.clinical) ? h("dd", null, clinicalText(o.clinical)) : null,
       o.notes ? h("dt", null, "ملاحظات") : null, o.notes ? h("dd", null, o.notes) : null));
     var actions = h("div", { class: "acts" });
@@ -1637,7 +1660,7 @@
     var btn = $("#backupBtn"), err = $("#backupError"); err.hidden = true; busy(btn, true);
     var label = btn.textContent; btn.textContent = "بيتجهز…";
     Promise.all([
-      fetchAll("orders", "id,code,status,total,discount,net,paid,notes,clinical,due_at,account_type,account_name,created_at,released_at,result_expires_at,created_by,patients(patient_no,full_name,phone),doctors(name,title)", "created_at"),
+      fetchAll("orders", "id,code,status,total,discount,net,paid,notes,clinical,sample_at,print_at,due_at,account_type,account_name,created_at,released_at,result_expires_at,created_by,patients(patient_no,full_name,phone),doctors(name,title)", "created_at"),
       fetchAll("order_tests", "id,name,price,test_key,orders(code,created_at)", "id"),
       fetchAll("patients", "id,patient_no,full_name,phone,sex,birth_year,created_at", "created_at"),
       fetchAll("doctors", "id,title,name,specialty,phone,clinic,notes,active,created_at", "name"),
@@ -1665,11 +1688,11 @@
           ["عدد الدكاترة", docs.length],
           ["ملاحظة", "ملفات النتايج PDF مش جوه الملف ده"]
         ] },
-        { name: "الزيارات", rows: [["الكود", "التاريخ", "كود المريض", "المريض", "الموبايل", "الدكتور", "نوع الحساب", "التحاليل", "الإجمالي", "الخصم", "الصافي", "المدفوع", "الباقي", "الحالة", "ميعاد النتيجة", "تاريخ الاعتماد", "متاحة لحد", "سجّلها", "قبل السحب", "ملاحظات"]]
+        { name: "الزيارات", rows: [["الكود", "التاريخ", "كود المريض", "المريض", "الموبايل", "الدكتور", "نوع الحساب", "التحاليل", "الإجمالي", "الخصم", "الصافي", "المدفوع", "الباقي", "الحالة", "تاريخ استلام العينة", "تاريخ الطباعة", "تاريخ استلام النتيجة", "تاريخ الاعتماد", "متاحة لحد", "سجّلها", "قبل السحب", "ملاحظات"]]
           .concat(orders.map(function (o) {
             return [o.code, day(o.created_at), o.patients && n(o.patients.patient_no), o.patients && o.patients.full_name, o.patients && o.patients.phone, o.doctors ? drName(o.doctors) : "", accountText(o) || "فردي",
               (testsBy[o.code] || []).join("، "), n(o.total), n(o.discount), n(o.net), n(o.paid), Number(o.net) - Number(o.paid),
-              STATUS_AR[o.status] || o.status, day(o.due_at), day(o.released_at), day(o.result_expires_at), who[o.created_by] || "", clinicalText(o.clinical), o.notes || ""];
+              STATUS_AR[o.status] || o.status, day(o.sample_at), day(o.print_at), day(o.due_at), day(o.released_at), day(o.result_expires_at), who[o.created_by] || "", clinicalText(o.clinical), o.notes || ""];
           })) },
         { name: "تحاليل الزيارات", rows: [["كود الزيارة", "التاريخ", "التحليل", "السعر"]]
           .concat(tests.map(function (t) { return [t.orders && t.orders.code, day(t.orders && t.orders.created_at), t.name, n(t.price)]; })) },
@@ -1810,7 +1833,8 @@
           h("b", { class: "work__n" }, String(i + 1)),
           h("div", null,
             h("strong", null, p.full_name),
-            h("span", null, [pidText(p), sexText(p), ageText(p), o.doctors ? drName(o.doctors) : "", accountText(o), fmtDate(o.created_at, true)].filter(Boolean).join(" • ")),
+            h("span", null, [pidText(p), sexText(p), ageText(p), o.doctors ? drName(o.doctors) : "", accountText(o)].filter(Boolean).join(" • ")),
+            h("span", null, datesList(o, true).map(function (x) { return x[0] + " " + x[1]; }).join(" ← ")),
             clin ? h("span", { class: "work__clin" }, clin) : null,
             o.notes ? h("span", { class: "work__clin" }, "ملاحظة: " + o.notes) : null),
           h("div", { class: "work__bc" }, LabBarcode.svg(o.code), h("span", { dir: "ltr" }, o.code))),
