@@ -168,9 +168,12 @@
       me = r.data;
       $("#login").hidden = true; $("#app").hidden = false;
       $("#meName").textContent = me.full_name;
+      $("#meAvatar").textContent = initials(me.full_name);
+      var hr = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Cairo", hour: "numeric", hour12: false }).format(new Date()));
+      $("#hello").textContent = (hr < 12 ? "صباح الخير، " : "مساء الخير، ") + me.full_name.split(" ").filter(function (w) { return !/^(د|أ\.?د|دكتور)\.?$/.test(w); })[0];
       $("#meRole").textContent = ROLE_AR[me.role];
       document.body.dataset.role = me.role;
-      Promise.all([loadDoctors(), loadAnalytes(), loadPrices()]).then(function () { go(location.hash.slice(1) || "new"); checkBackup(); });
+      Promise.all([loadDoctors(), loadAnalytes(), loadPrices()]).then(function () { go(location.hash.slice(1) || "home"); checkBackup(); });
     });
   }
 
@@ -188,30 +191,76 @@
       $$("[data-view]").forEach(function (b) { b.setAttribute("aria-current", b.dataset.view === "patients" ? "page" : "false"); });
       if (location.hash.slice(1) !== view) history.pushState(null, "", "#" + view);
       openPatient(pm[1]);
-      setTopTitle("patients"); closeSide();
+      closeMega(); setTopTitle("patients"); closeSide();
       window.scrollTo(0, 0);
       return;
     }
-    if (!VIEWS[view]) view = "new";
+    var vm = /^visit\/([0-9a-f-]{36})$/.exec(view || "");
+    var arg = vm ? vm[1] : null; if (vm) view = "visit";
+    if (!VIEWS[view]) view = "home";
     var btn = $('#tabs [data-view="' + view + '"]');
-    if (btn && btn.dataset.role === "admin" && !isAdmin()) view = "new";
+    if (btn && btn.dataset.role === "admin" && !isAdmin()) view = "home";
     $$(".view").forEach(function (v) { v.hidden = v.id !== "v-" + view; });
     $$("[data-view]").forEach(function (b) { b.setAttribute("aria-current", b.dataset.view === view ? "page" : "false"); });
-    if (location.hash.slice(1) !== view) history.replaceState(null, "", "#" + view);
-    VIEWS[view]();
+    var hash = arg ? view + "/" + arg : view;
+    if (location.hash.slice(1) !== hash) history[arg ? "pushState" : "replaceState"](null, "", "#" + hash);
+    closeMega();
+    VIEWS[view](arg);
     setTopTitle(view); closeSide();
     window.scrollTo(0, 0);
   }
 
   /* ---- side menu (drawer on small screens) ---- */
+  var VIEW_TITLES = { visit: "الزيارة", me: "حسابي" };
   function setTopTitle(view) {
-    var b = $('[data-view="' + view + '"]', $("#side"));
-    $("#topTitle").textContent = b ? (b.querySelector("span#meName") ? "حسابي" : b.textContent.replace(/^\S\s*/, "").trim()) : "";
+    var b = $('#tabs [data-view="' + view + '"]');
+    var t = VIEW_TITLES[view] || (b ? (b.querySelector("b") || b).textContent.trim() : "");
+    $("#topTitle").textContent = t;
+    $$("#tabs .mnav__top").forEach(function (x) { x.classList.remove("is-current"); });
+    var top = b ? (b.classList.contains("mnav__top") ? b : b.closest(".mnav__item").querySelector(".mnav__top")) : null;
+    if (view === "patient") top = $('#tabs [data-view="patients"]').closest(".mnav__item").querySelector(".mnav__top");
+    if (view === "visit") top = $('#tabs [data-view="orders"]').closest(".mnav__item").querySelector(".mnav__top");
+    if (top) top.classList.add("is-current");
+    document.title = (t ? t + " — " : "") + "لوحة المعمل";
   }
+  function initials(n) {
+    var w = String(n || "").split(" ").filter(function (x) { return x && !/^(د|أ\.?د|دكتور)\.?$/.test(x); });
+    return w.slice(0, 2).map(function (x) { return x[0]; }).join(" ");
+  }
+  /* ---- mega menus ---- */
+  function closeMega(except) {
+    $$("#tabs .mnav__top[aria-expanded]").forEach(function (t) {
+      if (t === except) return;
+      t.setAttribute("aria-expanded", "false");
+      var m = document.getElementById(t.getAttribute("aria-controls")); if (m) m.hidden = true;
+    });
+  }
+  $$("#tabs .mnav__top[aria-controls]").forEach(function (t) {
+    var m = document.getElementById(t.getAttribute("aria-controls"));
+    t.addEventListener("click", function (e) {
+      e.stopPropagation();
+      var open = t.getAttribute("aria-expanded") !== "true";
+      closeMega(t);
+      t.setAttribute("aria-expanded", open ? "true" : "false"); m.hidden = !open;
+      if (open && e.detail === 0) { var f = m.querySelector("button"); if (f) f.focus(); }
+    });
+    m.addEventListener("keydown", function (e) {
+      var items = $$("button", m).filter(function (b) { return b.offsetParent; });
+      var i = items.indexOf(document.activeElement);
+      if (e.key === "ArrowDown") { e.preventDefault(); items[(i + 1) % items.length].focus(); }
+      if (e.key === "ArrowUp") { e.preventDefault(); items[(i - 1 + items.length) % items.length].focus(); }
+    });
+  });
+  document.addEventListener("click", function (e) { if (!e.target.closest(".mnav__item")) closeMega(); });
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Escape") return;
+    var open = $('#tabs .mnav__top[aria-expanded="true"]');
+    if (open) { closeMega(); open.focus(); }
+  });
   function openSide() {
     document.body.classList.add("side-open"); $("#sideShade").hidden = false;
     $("#menuBtn").setAttribute("aria-expanded", "true");
-    var cur = $('#tabs [aria-current="page"]') || $("#tabs button"); if (cur) cur.focus();
+    var cur = $("#tabs .mnav__top"); if (cur) cur.focus();
   }
   function closeSide() {
     if (!document.body.classList.contains("side-open")) return;
@@ -221,7 +270,7 @@
   $("#menuBtn").addEventListener("click", function () { document.body.classList.contains("side-open") ? closeSide() : openSide(); });
   $("#sideShade").addEventListener("click", closeSide);
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && document.body.classList.contains("side-open")) { closeSide(); $("#menuBtn").focus(); } });
-  window.addEventListener("popstate", function () { if (me) go(location.hash.slice(1) || "new"); });
+  window.addEventListener("popstate", function () { if (me) go(location.hash.slice(1) || "home"); });
   $$("[data-view]").forEach(function (b) { b.addEventListener("click", function () { go(b.dataset.view); }); });
 
   // Names saved before titles existed may already start with "د." or "أ.د." — don't repeat it.
@@ -428,6 +477,7 @@
       var acc = f.account_type.value, wrap = $("#accountNameWrap");
       wrap.hidden = acc !== "lab" && acc !== "contract";
       $("#accountNameLabel").textContent = acc === "lab" ? "اسم المعمل اللي باعت العينة" : "اسم الجهة المتعاقدة";
+      fillPartnerList(acc); applyPartner();
       var free = acc === "free";
       f.discount.disabled = free; f.paid.disabled = free;
       if (free) { f.paid.value = ""; delete f.paid.dataset.touched; }
@@ -436,10 +486,12 @@
       sums();
     }
     $$('input[name="account_type"]', f).forEach(function (r) { r.addEventListener("change", accountChanged); });
-    sb.from("orders").select("account_name").not("account_name", "is", null).order("created_at", { ascending: false }).limit(500).then(function (r) {
-      var seen = {}, dl = $("#accountNames");
-      (r.data || []).forEach(function (x) { if (!seen[x.account_name]) { seen[x.account_name] = 1; dl.appendChild(h("option", { value: x.account_name })); } });
-    });
+    loadPartners();
+    f.account_name.addEventListener("change", applyPartner);
+    f.account_name.addEventListener("input", function () { clearTimeout(f._pt); f._pt = setTimeout(applyPartner, 400); });
+    // discount code
+    $("#applyCode").addEventListener("click", function () { applyCode(true); });
+    f.discount_code.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); applyCode(true); } });
 
     $("#doctorTitle").addEventListener("change", function () { fillDoctorSelect(); });
 
@@ -478,7 +530,7 @@
       shown = TESTS.filter(function (t) { return words.every(function (w) { return t._n.indexOf(w) > -1; }); }).slice(0, 8);
       shown.forEach(function (t, i) {
         list.appendChild(h("li", { role: "option", id: "opt" + i, onmousedown: function (e) { e.preventDefault(); addTest(t); } },
-          h("b", null, t.code), " ", t.ar, t.price ? h("small", null, money(t.price)) : null));
+          h("b", null, t.code), " ", t.ar, priceOf(t.id) ? h("small", null, money(priceOf(t.id))) : null));
       });
       list.appendChild(h("li", { role: "option", class: "free", id: "opt" + shown.length, onmousedown: function (e) { e.preventDefault(); addFree(); } },
         "+ إضافة «" + search.value.trim() + "» كتحليل تاني"));
@@ -492,7 +544,7 @@
     }
     function addTest(t) {
       if (lines.some(function (l) { return l.key === t.id; })) { toast("التحليل ده متضاف بالفعل"); return; }
-      lines.push({ key: t.id, name: t.code + " – " + t.ar, price: t.price || 0 });
+      lines.push({ key: t.id, name: t.code + " – " + t.ar, price: priceOf(t.id) });
       search.value = ""; list.hidden = true; renderLines(true);
     }
     function addFree() {
@@ -571,14 +623,24 @@
         p_sample_at: f.sample_at.dataset.touched && f.sample_at.value ? new Date(f.sample_at.value).toISOString() : null,
         p_print_at: f.print_at.value ? new Date(f.print_at.value).toISOString() : null,
         p_account_type: acc,
-        p_account_name: (acc === "lab" || acc === "contract") ? f.account_name.value.trim() : null
+        p_account_name: (acc === "lab" || acc === "contract") ? f.account_name.value.trim() : null,
+        p_extra: {
+          weight: f.weight.value, height: f.height.value, address: f.address.value.trim(),
+          pay_method: f.pay_method.value, discount_code: codeApplied ? codeApplied.code : ""
+        }
       }).then(function (r) {
-        busy(btn, false);
-        if (r.error) { showErr(err, r.error); return; }
-        var row = r.data && r.data[0];
-        toast("اتسجلت الزيارة — الكود " + row.order_code);
-        resetNew();
-        openReceipt(row.order_id);
+        if (r.error) { busy(btn, false); showErr(err, r.error); return; }
+        var row = r.data && r.data[0], file = f.rx.files && f.rx.files[0];
+        var up = file ? uploadRx(row.order_id, file) : Promise.resolve();
+        return up.then(function () {
+          busy(btn, false);
+          var paidNow = free ? 0 : f.paid.value === "" ? total - disc : num(f.paid.value);
+          document.dispatchEvent(new CustomEvent("lab:visit-saved", { detail: { order_id: row.order_id } }));
+          resetNew();
+          okPop("تم حفظ الزيارة", [["كود الزيارة", row.order_code], ["الصافي", money(Math.max(total - disc, 0))], ["المدفوع", money(paidNow)]], 1300);
+          go("visit/" + row.order_id);
+          setTimeout(function () { openReceipt(row.order_id); }, 1300);
+        });
       });
     });
     fillDoctorSelect();
@@ -586,6 +648,27 @@
     loadGroups().then(renderGroupChips);
   }
 
+  function uploadRx(orderId, file) {
+    if (file.size > 8 * 1024 * 1024) { toast("صورة الروشتة أكبر من ٨ ميجا، ما اترفعتش.", true); return Promise.resolve(); }
+    var ext = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 5) || "jpg";
+    var path = orderId + "/rx-" + Date.now() + "." + ext;
+    return sb.storage.from("prescriptions").upload(path, file, { contentType: file.type || "application/octet-stream" }).then(function (r) {
+      if (r.error) { toast("الزيارة اتسجلت، بس الروشتة ما اترفعتش: " + errText(r.error), true); return; }
+      return sb.from("orders").update({ prescription_path: path }).eq("id", orderId).then(function () {});
+    });
+  }
+  /* ---- success popup ---- */
+  function okPop(title, rows, ms) {
+    var old = $(".okpop"); if (old) old.remove();
+    var card = h("div", { class: "okpop__card", role: "status" },
+      h("span", { class: "okpop__ic", "aria-hidden": "true" }, "✓"),
+      h("h3", null, title),
+      rows && rows.length ? h("dl", { class: "okpop__rows" }, rows.map(function (r) { return h("div", null, h("dt", null, r[0]), h("dd", null, r[1])); })) : null,
+      h("p", null, "الرسالة هتختفي لوحدها خلال ثواني…"));
+    var pop = h("div", { class: "okpop", onclick: function () { pop.remove(); } }, card);
+    document.body.appendChild(pop);
+    setTimeout(function () { if (pop.parentNode) pop.remove(); }, ms || 2200);
+  }
   function readClinical(f) {
     var c = {};
     if (f.c_fasting.checked) { c.fasting = true; var hrs = parseInt(digits(f.c_hours.value), 10); if (hrs > 0) c.fasting_hours = hrs; }
@@ -636,19 +719,96 @@
       act.forEach(function (g) {
         var items = expandItems(g.items);
         box.appendChild(h("button", { type: "button", class: "chip chip--ghost gchip", title: items.map(function (x) { return x.name; }).join("\n"),
-          onclick: function () { addGroup(g); } }, g.name, h("small", null, items.length + " تحليل" + (groupTotal(g) ? " • " + money(groupTotal(g)) : ""))));
+          onclick: function () { addGroup(g); } }, g.name, h("small", null, items.length + " تحليل" + (offerOn(g) ? " • عرض " + money(g.offer_price) : groupTotal(g) ? " • " + money(groupTotal(g)) : ""))));
       });
     });
   }
+  function offerOn(g) {
+    return g.offer_price != null && (!g.valid_until || g.valid_until >= toLocalInput(new Date()).slice(0, 10));
+  }
   function addGroup(g) {
-    var added = 0;
-    expandItems(g.items).forEach(function (x) {
+    var added = [], items = expandItems(g.items);
+    items.forEach(function (x) {
       var dup = lines.some(function (l) { return (x.key && l.key === x.key) || (!x.key && l.name === x.name); });
       if (dup) return;
-      lines.push({ key: x.key || "", name: x.name, price: x.price || 0 }); added++;
+      var l = { key: x.key || "", name: x.name, price: x.key && listPrices && listPrices[x.key] != null ? listPrices[x.key] : (x.price || 0) };
+      lines.push(l); added.push(l);
+    });
+    // offer: spread the offer price over the tests just added
+    if (offerOn(g) && added.length === items.length && !listPrices) {
+      var full = added.reduce(function (s, l) { return s + num(l.price); }, 0), left = Number(g.offer_price);
+      added.forEach(function (l, i) {
+        var p = i === added.length - 1 ? left : full ? Math.round(num(l.price) * g.offer_price / full) : Math.round(g.offer_price / added.length);
+        l.price = Math.max(p, 0); left -= l.price;
+      });
+    }
+    renderLines();
+    toast(added.length ? "اتضاف " + added.length + " تحليل من «" + g.name + "»" + (offerOn(g) && !listPrices ? " بسعر العرض " + money(g.offer_price) : "") : "تحاليل «" + g.name + "» متضافة بالفعل");
+  }
+
+  /* ---- partners, price lists, discount codes ---- */
+  var partners = [], listPrices = null;
+  function priceOf(key, fallback) {
+    if (listPrices && listPrices[key] != null) return listPrices[key];
+    var t = TEST_BY[key]; return t ? (t.price || 0) : (fallback || 0);
+  }
+  function loadPartners() {
+    return sb.from("partners").select("id,kind,name,price_list_id,terms,active").eq("active", true).order("name").then(function (r) {
+      partners = r.error ? [] : r.data;
+      if (r.error) {
+        // before migration 029: fall back to names typed on old visits
+        return sb.from("orders").select("account_type,account_name").not("account_name", "is", null).limit(500).then(function (o) {
+          var seen = {};
+          (o.data || []).forEach(function (x) { var k = x.account_type + x.account_name; if (!seen[k]) { seen[k] = 1; partners.push({ kind: x.account_type, name: x.account_name }); } });
+        });
+      }
+    }).then(function () { var f = $("#newForm"); if (f) fillPartnerList(f.account_type.value); });
+  }
+  function fillPartnerList(acc) {
+    var dl = $("#accountNames"); dl.innerHTML = "";
+    partners.filter(function (p) { return p.kind === acc; }).forEach(function (p) { dl.appendChild(h("option", { value: p.name })); });
+  }
+  function applyPartner() {
+    var f = $("#newForm"), acc = f.account_type.value, hint = $("#priceListHint");
+    var p = (acc === "lab" || acc === "contract") ? partners.filter(function (x) { return x.kind === acc && x.name === f.account_name.value.trim(); })[0] : null;
+    var id = p && p.price_list_id;
+    if (!id) {
+      hint.hidden = !p || p.terms !== "credit"; hint.textContent = p && p.terms === "credit" ? "الجهة دي حسابها آجل." : "";
+      if (listPrices) { listPrices = null; repriceLines(); }
+      return;
+    }
+    sb.from("price_list_items").select("test_key,price").eq("list_id", id).then(function (r) {
+      if (r.error) return;
+      listPrices = {}; r.data.forEach(function (x) { listPrices[x.test_key] = Number(x.price); });
+      repriceLines();
+      hint.hidden = false;
+      hint.textContent = "بنستخدم قايمة أسعار الجهة دي (" + r.data.length + " تحليل)" + (p.terms === "credit" ? "، وحسابها آجل." : ".");
+    });
+  }
+  function repriceLines() {
+    lines.forEach(function (l) {
+      if (!l.key) return;
+      if (listPrices && listPrices[l.key] != null) { if (l.base == null) l.base = l.price; l.price = listPrices[l.key]; }
+      else if (l.base != null) { l.price = l.base; delete l.base; }
     });
     renderLines();
-    toast(added ? "اتضاف " + added + " تحليل من «" + g.name + "»" : "تحاليل «" + g.name + "» متضافة بالفعل");
+  }
+  var codeApplied = null;
+  function applyCode(showMsg) {
+    var f = $("#newForm"), code = f.discount_code.value.trim().toUpperCase(), hint = $("#codeHint");
+    if (!code) { codeApplied = null; hint.hidden = true; return Promise.resolve(); }
+    return sb.from("discount_codes").select("*").eq("code", code).maybeSingle().then(function (r) {
+      var c = r.data, today = toLocalInput(new Date()).slice(0, 10);
+      var bad = !c ? "الكود ده مش موجود." : !c.active ? "الكود ده موقوف." : c.valid_until && c.valid_until < today ? "الكود ده انتهى." :
+        c.max_uses && c.uses >= c.max_uses ? "الكود ده اتستخدم العدد المسموح." : null;
+      hint.hidden = false; hint.classList.toggle("is-bad", !!bad);
+      if (bad) { codeApplied = null; hint.textContent = bad; return; }
+      codeApplied = c;
+      var total = sumTotal(), d = c.kind === "pct" ? Math.round(total * c.value / 100) : Math.min(Number(c.value), total);
+      f.discount.value = d; sums();
+      hint.textContent = "اتطبّق الكود: خصم " + (c.kind === "pct" ? c.value + "%" : money(c.value)) + " = " + money(d) + ".";
+      if (showMsg) toast("اتطبّق كود الخصم.");
+    });
   }
   function updateDue() {
     var f = $("#newForm"); if (!f) return;
@@ -690,7 +850,8 @@
     $("#fastHoursWrap").hidden = true; $("#pregWrap").hidden = false; $("#outsideWrap").hidden = true;
     [f.full_name, f.sex, f.age, f.discount, f.paid].forEach(function (x) { x.disabled = false; });
     delete f.discount.dataset.free;
-    $("#accountNameWrap").hidden = true;
+    $("#accountNameWrap").hidden = true; $("#priceListHint").hidden = true; $("#codeHint").hidden = true;
+    listPrices = null; codeApplied = null;
     $("#patientNo").textContent = "مريض جديد — الكود بيطلع بعد التسجيل"; $("#patientNo").classList.remove("is-set");
     $("#matches").hidden = true; $("#patientHint").hidden = true;
     fillDoctorSelect(""); renderLines();
@@ -761,6 +922,7 @@
       if (prevStep) q = q.not("pend." + prevStep + "_at", "is", null);
     }
     var acc = $("#oAccount").value; if (acc) q = q.eq("account_type", acc);
+    q = q.eq("hidden", false);
     var term = $("#oSearch").value.trim(), d = digits(term);
     if (term) {
       if (/^\d{8}$/.test(d)) q = q.eq("code", d);
@@ -888,6 +1050,7 @@
   function orderRow(o) {
     var rest = Number(o.net) - Number(o.paid);
     var acts = h("div", { class: "acts" });
+    acts.appendChild(h("button", { type: "button", class: "btn btn--sm btn--primary", onclick: function () { go("visit/" + o.id); } }, "فتح الزيارة"));
     acts.appendChild(h("button", { type: "button", class: "btn btn--sm btn--ghost", onclick: function () { openReceipt(o.id); } }, "الإيصال"));
     if (o.status !== "cancelled") acts.appendChild(h("button", { type: "button", class: "btn btn--sm btn--ghost", onclick: function () { openLabels(o); } }, "استيكرات"));
     if (o.status !== "cancelled") {
@@ -916,7 +1079,7 @@
     acts.appendChild(h("button", { type: "button", class: "btn btn--sm btn--ghost", onclick: function () { orderDetails(o); } }, "تفاصيل"));
 
     return h("tr", { class: o.status === "cancelled" ? "is-cancelled" : null, "data-id": o.id },
-      h("td", { dir: "ltr", class: "mono" }, o.code),
+      h("td", { dir: "ltr", class: "mono" }, h("a", { class: "plink", href: "#visit/" + o.id, onclick: function (e) { e.preventDefault(); go("visit/" + o.id); } }, o.code)),
       h("td", null, fmtDate(o.created_at, true),
         readyBy(o) && o.status !== "released" && o.status !== "cancelled"
           ? h("small", { class: isLate(o) ? "due" : "muted" }, (isLate(o) ? "متأخرة — الطباعة كانت " : (o.print_at ? "الطباعة " : "النتيجة ")) + fmtDue(readyBy(o))) : null),
@@ -1453,9 +1616,18 @@
     Promise.all([
       sb.from("result_values").select("analyte_id,value").eq("order_id", o.id),
       sb.from("result_values").select("analyte_id,value,ref_low,ref_high,orders!inner(patient_id,created_at,code)")
-        .eq("orders.patient_id", o.patient_id).lt("orders.created_at", o.created_at)
+        .eq("orders.patient_id", o.patient_id).lt("orders.created_at", o.created_at),
+      sb.from("analyte_ranges").select("analyte_id,sex,age_min,age_max,ref_low,ref_high")
     ]).then(function (r) {
       if (r[0].error || r[1].error) { toast(errText(r[0].error || r[1].error), true); return; }
+      // age-specific ranges (most specific match wins)
+      var age = o.patients.birth_year ? new Date(o.created_at).getFullYear() - Number(o.patients.birth_year) : null, AR = {};
+      (r[2].data || []).forEach(function (x) {
+        if (age == null || age < x.age_min || age > x.age_max || (x.sex && x.sex !== sex)) return;
+        var w = (x.sex ? 0 : 1000) + (x.age_max - x.age_min), old = AR[x.analyte_id];
+        if (!old || w < old.w) AR[x.analyte_id] = { lo: x.ref_low, hi: x.ref_high, w: w };
+      });
+      function rangeOf(a) { var g = AR[a.id]; return g ? { lo: g.lo, hi: g.hi, age: true } : rangeFor(a, sex); }
       var cur = {}; r[0].data.forEach(function (x) { cur[x.analyte_id] = x.value; });
       var prev = {};
       r[1].data.sort(function (a, b) { return a.orders.created_at < b.orders.created_at ? -1 : 1; })
@@ -1464,7 +1636,7 @@
       function addRow(a) {
         if (shown[a.id]) { var ex = tb.querySelector('[name="' + a.id + '"]'); if (ex) ex.focus(); return; }
         shown[a.id] = 1;
-        var rg = rangeFor(a, sex), p = prev[a.id];
+        var rg = rangeOf(a), p = prev[a.id];
         var input = h("input", { name: a.id, inputmode: "decimal", autocomplete: "off", dir: "ltr", "aria-label": a.name_ar });
         if (cur[a.id] != null) input.value = fmtNum(cur[a.id], 6).replace(/,/g, "");
         var cmp = h("td", { class: "vcmp" });
@@ -1487,10 +1659,10 @@
           recalc();
         });
         if (CALC[a.id]) input.dataset.calc = "1";
-        tb.appendChild(h("tr", null,
+        tb.appendChild(h("tr", { "data-tests": (a.test_keys || []).join(" ") },
           h("td", null, h("b", { dir: "ltr" }, a.code), " ", a.name_ar),
           h("td", null, h("div", { class: "vin" }, input, h("span", { class: "unit", dir: "ltr" }, a.unit || ""))),
-          h("td", { class: "muted", dir: "ltr" }, rangeText(rg.lo, rg.hi)),
+          h("td", { class: "muted", dir: "ltr" }, rangeText(rg.lo, rg.hi), rg.age ? h("small", { class: "agetag", dir: "rtl" }, " حسب السن") : null),
           h("td", null, p ? h("span", null, flagCell(p.value, p.ref_low, p.ref_high, a.decimals), h("small", null, fmtDate(p.orders.created_at))) : h("span", { class: "muted" }, "—")),
           cmp));
         upd();
@@ -1499,6 +1671,25 @@
       ANALYTES.filter(function (a) { return a.active && (a.test_keys || []).some(function (k) { return keys[k]; }); }).forEach(addRow);
       Object.keys(cur).forEach(function (id) { if (ANALYTE[id]) addRow(ANALYTE[id]); });
       if (!tb.children.length) tb.appendChild(h("tr", { class: "vempty" }, h("td", { colspan: 5, class: "muted" }, "التحاليل دي مالهاش قيم رقمية في القايمة. لو عايز تتابع قيمة، ضيفها من تحت.")));
+      // one tab per test of the visit
+      var tabs = $("#valuesTabs"); tabs.innerHTML = "";
+      var withRows = o.order_tests.filter(function (t) { return t.test_key && tb.querySelector('tr[data-tests~="' + t.test_key + '"]'); });
+      tabs.hidden = withRows.length < 2;
+      function showTab(key, btn) {
+        $$("button", tabs).forEach(function (b) { b.setAttribute("aria-selected", b === btn ? "true" : "false"); });
+        $$("tr", tb).forEach(function (tr) { tr.hidden = key && !(" " + (tr.dataset.tests || "") + " ").includes(" " + key + " "); });
+      }
+      function filled(key) {
+        var ins = $$('tr' + (key ? '[data-tests~="' + key + '"]' : "") + " input", tb);
+        return ins.filter(function (i) { return i.value.trim(); }).length + "/" + ins.length;
+      }
+      var allBtn = h("button", { type: "button", role: "tab", "aria-selected": "true", onclick: function () { showTab(null, allBtn); } }, "الكل", h("b", { "data-k": "" }, filled(null)));
+      tabs.appendChild(allBtn);
+      withRows.forEach(function (t) {
+        var b = h("button", { type: "button", role: "tab", "aria-selected": "false", onclick: function () { showTab(t.test_key, b); } }, shortName(t), h("b", { "data-k": t.test_key }, filled(t.test_key)));
+        tabs.appendChild(b);
+      });
+      tb.oninput = function () { $$("b[data-k]", tabs).forEach(function (x) { x.textContent = filled(x.dataset.k || null); }); };
 
       // calculated tests: filled from the others unless typed by hand
       function val(id) { var i = tb.querySelector('[name="' + id + '"]'); return i ? parseNum(i.value) : null; }
@@ -1943,8 +2134,38 @@
         h("td", null, h("div", { class: "rpair" }, inp("ref_low_f"), "–", inp("ref_high_f"))),
         h("td", null, inp("decimals")),
         h("td", null, act),
-        h("td", null, save));
+        h("td", null, h("div", { class: "row-btns" }, save, h("button", { type: "button", class: "btn btn--sm btn--ghost", onclick: function () { ageRanges(a); } }, "حسب السن"))));
       tb.appendChild(tr);
+    });
+  }
+
+  function ageRanges(a) {
+    sb.from("analyte_ranges").select("*").eq("analyte_id", a.id).order("age_min").then(function (r) {
+      if (r.error) { toast(errText(r.error), true); return; }
+      var SX = { "": "الاتنين", m: "ذكر", f: "أنثى" };
+      var box = h("div", { class: "explain" },
+        h("p", { class: "hint" }, "لو المريض سنه داخل في واحدة من دول، بتتطبق بدل المعدل العادي (" + rangeText(a.ref_low, a.ref_high) + ")."));
+      var tb = h("tbody");
+      r.data.forEach(function (x) {
+        tb.appendChild(h("tr", null, h("td", null, x.age_min + " – " + x.age_max + " سنة"), h("td", null, SX[x.sex || ""]), h("td", { dir: "ltr" }, rangeText(x.ref_low, x.ref_high)),
+          h("td", null, h("button", { type: "button", class: "x", "aria-label": "امسح", onclick: function () {
+            sb.from("analyte_ranges").delete().eq("id", x.id).then(function (d) { if (d.error) toast(errText(d.error), true); else ageRanges(a); });
+          } }, "×"))));
+      });
+      if (!r.data.length) tb.appendChild(h("tr", null, h("td", { colspan: 4, class: "muted" }, "مفيش معدلات حسب السن لسه.")));
+      box.appendChild(h("div", { class: "table-wrap" }, h("table", { class: "table" }, h("thead", null, h("tr", null, h("th", null, "السن"), h("th", null, "النوع"), h("th", null, "الطبيعي"), h("th", null, ""))), tb)));
+      var f = { min: h("input", { type: "number", min: 0, max: 120, placeholder: "من سن", "aria-label": "من سن" }), max: h("input", { type: "number", min: 0, max: 120, placeholder: "لحد سن", "aria-label": "لحد سن" }),
+        sex: h("select", { "aria-label": "النوع" }, h("option", { value: "" }, "الاتنين"), h("option", { value: "m" }, "ذكر"), h("option", { value: "f" }, "أنثى")),
+        lo: h("input", { inputmode: "decimal", dir: "ltr", placeholder: "أقل", "aria-label": "الحد الأدنى" }), hi: h("input", { inputmode: "decimal", dir: "ltr", placeholder: "أعلى", "aria-label": "الحد الأعلى" }) };
+      box.appendChild(h("div", { class: "agerow" }, f.min, f.max, f.sex, f.lo, f.hi, h("button", { type: "button", class: "btn btn--primary btn--sm", onclick: function () {
+        var mn = parseInt(f.min.value, 10), mx = parseInt(f.max.value, 10), lo = parseNum(f.lo.value), hi = parseNum(f.hi.value);
+        if (!(mn >= 0) || !(mx >= mn) || mx > 120) { toast("اكتب السن صح (من ٠ لـ ١٢٠).", true); return; }
+        if (lo == null && hi == null) { toast("اكتب حد واحد على الأقل.", true); return; }
+        sb.from("analyte_ranges").insert({ analyte_id: a.id, age_min: mn, age_max: mx, sex: f.sex.value || null, ref_low: lo, ref_high: hi }).then(function (d) {
+          if (d.error) toast(errText(d.error), true); else { toast("اتضاف المعدل."); ageRanges(a); }
+        });
+      } }, "إضافة")));
+      infoDialog("معدلات " + a.code + " حسب السن", box);
     });
   }
 
@@ -2482,4 +2703,22 @@
       f.reset(); toast("اتغيرت كلمة السر.");
     });
   });
+
+  /* ---- shared with js/staff-more.js ---- */
+  window.LabApp = {
+    sb: sb, $: $, $$: $$, h: h, LAB: LAB, VIEWS: VIEWS, VIEW_TITLES: VIEW_TITLES, go: go,
+    me: function () { return me; }, isAdmin: isAdmin, canResults: canResults,
+    doctors: function () { return doctors; }, analytes: function () { return ANALYTES; }, ANALYTE: ANALYTE,
+    TESTS: TESTS, TEST_BY: TEST_BY, CAT_AR: CAT_AR, TUBES: TUBES, ACCOUNT_AR: ACCOUNT_AR, STATUS_AR: STATUS_AR,
+    ORDER_SELECT: ORDER_SELECT, STEPS: STEPS, STEP_AR: STEP_AR,
+    toast: toast, errText: errText, showErr: showErr, money: money, num: num, digits: digits, norm: norm,
+    fmtDate: fmtDate, fmtNum: fmtNum, fmtDue: fmtDue, toLocalInput: toLocalInput, busy: busy,
+    formDialog: formDialog, infoDialog: infoDialog, okPop: okPop,
+    drName: drName, pidText: pidText, accountText: accountText, ageText: ageText, sexText: sexText,
+    clinicalText: clinicalText, datesList: datesList, tubesOf: tubesOf, shortName: shortName,
+    rangeFor: rangeFor, flagOf: flagOf, siteUrl: siteUrl, waTo: waTo, resultWa: resultWa, smsLink: smsLink, sendEmail: sendEmail,
+    openReceipt: openReceipt, openLabels: openLabels, printEnvelope: printEnvelope, openStatus: openStatus,
+    enterValues: enterValues, collect: collect, orderDetails: orderDetails, releaseResult: releaseResult, uploadResult: uploadResult,
+    setStep: setStep, orderRow: orderRow, isLate: isLate, readyBy: readyBy, lastBackup: lastBackup, refreshRow: refreshRow, openPatient: openPatient, loadOrders: loadOrders, priceOf: priceOf, loadPartners: loadPartners, initials: initials
+  };
 })();
