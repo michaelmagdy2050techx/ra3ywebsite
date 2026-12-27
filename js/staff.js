@@ -188,18 +188,39 @@
       $$("[data-view]").forEach(function (b) { b.setAttribute("aria-current", b.dataset.view === "patients" ? "page" : "false"); });
       if (location.hash.slice(1) !== view) history.pushState(null, "", "#" + view);
       openPatient(pm[1]);
+      setTopTitle("patients"); closeSide();
       window.scrollTo(0, 0);
       return;
     }
     if (!VIEWS[view]) view = "new";
-    var btn = $('.tabs [data-view="' + view + '"]');
+    var btn = $('#tabs [data-view="' + view + '"]');
     if (btn && btn.dataset.role === "admin" && !isAdmin()) view = "new";
     $$(".view").forEach(function (v) { v.hidden = v.id !== "v-" + view; });
     $$("[data-view]").forEach(function (b) { b.setAttribute("aria-current", b.dataset.view === view ? "page" : "false"); });
     if (location.hash.slice(1) !== view) history.replaceState(null, "", "#" + view);
     VIEWS[view]();
+    setTopTitle(view); closeSide();
     window.scrollTo(0, 0);
   }
+
+  /* ---- side menu (drawer on small screens) ---- */
+  function setTopTitle(view) {
+    var b = $('[data-view="' + view + '"]', $("#side"));
+    $("#topTitle").textContent = b ? (b.querySelector("span#meName") ? "حسابي" : b.textContent.replace(/^\S\s*/, "").trim()) : "";
+  }
+  function openSide() {
+    document.body.classList.add("side-open"); $("#sideShade").hidden = false;
+    $("#menuBtn").setAttribute("aria-expanded", "true");
+    var cur = $('#tabs [aria-current="page"]') || $("#tabs button"); if (cur) cur.focus();
+  }
+  function closeSide() {
+    if (!document.body.classList.contains("side-open")) return;
+    document.body.classList.remove("side-open"); $("#sideShade").hidden = true;
+    $("#menuBtn").setAttribute("aria-expanded", "false");
+  }
+  $("#menuBtn").addEventListener("click", function () { document.body.classList.contains("side-open") ? closeSide() : openSide(); });
+  $("#sideShade").addEventListener("click", closeSide);
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && document.body.classList.contains("side-open")) { closeSide(); $("#menuBtn").focus(); } });
   window.addEventListener("popstate", function () { if (me) go(location.hash.slice(1) || "new"); });
   $$("[data-view]").forEach(function (b) { b.addEventListener("click", function () { go(b.dataset.view); }); });
 

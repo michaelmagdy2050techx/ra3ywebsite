@@ -36,27 +36,37 @@
 
   <!-- ============ APP ============ -->
   <div class="app" id="app" hidden>
-    <header class="bar">
-      <a class="bar__brand" href="../index.html" target="_blank" rel="noopener">
-        <img src="../images/brand/emblem.png" alt="" width="40" height="40">
+    <header class="topbar">
+      <button type="button" class="topbar__menu" id="menuBtn" aria-controls="side" aria-expanded="false" aria-label="فتح القائمة">
+        <span></span><span></span><span></span>
+      </button>
+      <span class="topbar__title" id="topTitle">زيارة جديدة</span>
+      <img src="../images/brand/emblem.png" alt="" width="34" height="34">
+    </header>
+    <div class="side__shade" id="sideShade" hidden></div>
+    <aside class="side" id="side" aria-label="القائمة">
+      <a class="side__brand" href="../index.html" target="_blank" rel="noopener">
+        <img src="../images/brand/emblem.png" alt="" width="44" height="44">
         <span><strong>الراعي الصالح</strong><small>لوحة المعمل</small></span>
       </a>
-      <nav class="tabs" id="tabs" aria-label="الأقسام">
-        <button type="button" data-view="new">زيارة جديدة</button>
-        <button type="button" data-view="orders">الزيارات والنتايج</button>
-        <button type="button" data-view="work">ورق الشغل</button>
-        <button type="button" data-view="patients">المرضى</button>
-        <button type="button" data-view="doctors">الدكاترة</button>
-        <button type="button" data-view="report" data-role="admin">حساب الدكاترة</button>
-        <button type="button" data-view="staff" data-role="admin">الموظفين</button>
-        <button type="button" data-view="groups" data-role="admin">مجموعات التحاليل</button>
-        <button type="button" data-view="ranges" data-role="admin">المعدلات الطبيعية</button>
+      <nav class="side__nav" id="tabs" aria-label="الأقسام">
+        <p class="side__label">الشغل اليومي</p>
+        <button type="button" data-view="new"><i aria-hidden="true">＋</i>زيارة جديدة</button>
+        <button type="button" data-view="orders"><i aria-hidden="true">≡</i>الزيارات والنتايج</button>
+        <button type="button" data-view="work"><i aria-hidden="true">▤</i>ورق الشغل</button>
+        <button type="button" data-view="patients"><i aria-hidden="true">☺</i>المرضى</button>
+        <button type="button" data-view="doctors"><i aria-hidden="true">✚</i>الدكاترة</button>
+        <p class="side__label" data-role="admin">الإدارة</p>
+        <button type="button" data-view="report" data-role="admin"><i aria-hidden="true">%</i>حساب الدكاترة</button>
+        <button type="button" data-view="groups" data-role="admin"><i aria-hidden="true">▦</i>مجموعات التحاليل</button>
+        <button type="button" data-view="ranges" data-role="admin"><i aria-hidden="true">↕</i>المعدلات الطبيعية</button>
+        <button type="button" data-view="staff" data-role="admin"><i aria-hidden="true">♙</i>الموظفين</button>
       </nav>
-      <div class="bar__me">
+      <div class="side__me">
         <button type="button" class="me" data-view="me"><span id="meName"></span><small id="meRole"></small></button>
         <button type="button" class="btn btn--ghost btn--sm" id="logout">خروج</button>
       </div>
-    </header>
+    </aside>
 
     <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
     <div class="banner" id="backupNag" hidden>
