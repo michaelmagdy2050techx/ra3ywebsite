@@ -210,12 +210,25 @@
         <label class="inline"><span>من</span><input id="wFrom" type="date"></label>
         <label class="inline"><span>لحد</span><input id="wTo" type="date"></label>
         <select id="wMode" aria-label="الترتيب">
-          <option value="patient">بأسماء المرضى</option>
+          <option value="patient">بأسماء المرضى (كاملة)</option>
+          <option value="short">بأسماء المرضى (مختصرة)</option>
           <option value="section">بالأقسام والتحاليل</option>
         </select>
+        <select id="wRef" aria-label="جهة الإحالة"><option value="">كل جهات الإحالة</option></select>
+        <label class="inline"><span>من رقم</span><input id="wN1" type="number" min="1" inputmode="numeric" class="num-s"></label>
+        <label class="inline"><span>لرقم</span><input id="wN2" type="number" min="1" inputmode="numeric" class="num-s"></label>
         <label class="check"><input type="checkbox" id="wPending" checked><span>اللي لسه ما اتعتمدش بس</span></label>
+        <label class="check"><input type="checkbox" id="wUnfinished"><span>التحاليل اللي لسه ما خلصتش بس</span></label>
         <button class="btn btn--ghost" type="button" id="wRefresh">تحديث</button>
       </div>
+      <details class="wpick no-print" id="wPickBox">
+        <summary>اختيار المرضى <span id="wPickCount"></span></summary>
+        <div class="wpick__acts">
+          <button type="button" class="linkbtn" id="wPickAll">الكل</button>
+          <button type="button" class="linkbtn" id="wPickNone">ولا حد</button>
+        </div>
+        <div class="wpick__list" id="wPickList"></div>
+      </details>
       <div class="work" id="workBody"></div>
       <p class="empty" id="workEmpty" hidden>مفيش زيارات في الفترة دي.</p>
     </section>
@@ -267,8 +280,23 @@
           <option value="31">آخر شهر</option>
           <option value="0">الكل</option>
         </select>
+        <select id="oStep" aria-label="شغل متأخر">
+          <option value="">كل التحاليل</option>
+          <option value="finished">نتايج لم تُدخل</option>
+          <option value="verified">نتايج لم تُراجع</option>
+          <option value="printed">نتايج لم تُطبع</option>
+          <option value="delivered">نتايج لم تُسلّم</option>
+        </select>
+        <select id="oAccount" aria-label="نوع الحساب">
+          <option value="">كل الحسابات</option>
+          <option value="individual">Individual — فردي</option>
+          <option value="lab">Lab to Lab — معمل لمعمل</option>
+          <option value="contract">Contracts — تعاقدات</option>
+          <option value="free">Free — مجاني</option>
+        </select>
         <button class="btn btn--ghost" type="button" id="oRefresh">تحديث</button>
       </div>
+      <div class="today" id="todayBar" aria-live="polite"></div>
       <div class="table-wrap">
         <table class="table" id="ordersTable">
           <thead><tr><th>الكود</th><th>التاريخ</th><th>المريض</th><th>الدكتور</th><th>الصافي</th><th>الحالة</th><th>إجراءات</th></tr></thead>
@@ -283,6 +311,24 @@
       <h1 class="view__title">المرضى</h1>
       <div class="filters">
         <input id="pSearch" type="search" placeholder="ابحث بالاسم أو الموبايل أو كود المريض" aria-label="بحث عن مريض">
+        <button class="btn btn--ghost" type="button" id="pAdvBtn" aria-expanded="false" aria-controls="pAdv">بحث متقدم</button>
+      </div>
+      <div class="panel adv" id="pAdv" hidden>
+        <div class="adv__grid">
+          <label><span>النوع</span><select id="aSex"><option value="">الكل</option><option value="m">ذكر</option><option value="f">أنثى</option></select></label>
+          <label><span>السن من</span><input id="aAge1" type="number" min="0" max="120" inputmode="numeric"></label>
+          <label><span>لحد</span><input id="aAge2" type="number" min="0" max="120" inputmode="numeric"></label>
+          <label><span>الطبيب المعالج</span><select id="aDoctor"><option value="">الكل</option></select></label>
+          <label class="adv__test"><span>عمل تحليل</span><input id="aTest" list="aTestList" placeholder="CBC، TSH، سكر…" autocomplete="off"></label>
+          <datalist id="aTestList"></datalist>
+          <label><span>زيارة من تاريخ</span><input id="aFrom" type="date"></label>
+          <label><span>لحد تاريخ</span><input id="aTo" type="date"></label>
+        </div>
+        <div class="adv__acts">
+          <button class="btn btn--primary" type="button" id="aGo">بحث</button>
+          <button class="btn btn--ghost" type="button" id="aClear">مسح</button>
+          <span class="muted" id="aCount"></span>
+        </div>
       </div>
       <div class="table-wrap">
         <table class="table" id="patientsTable">
@@ -475,6 +521,7 @@
   </dialog>
 
   <div class="labels-print" id="labelsSheet" aria-hidden="true"></div>
+  <div class="envelope-print" id="envelopeSheet" aria-hidden="true"></div>
 
   <script src="../js/config.js"></script>
   <script src="../js/tests-data.js"></script>

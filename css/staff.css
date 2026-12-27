@@ -443,3 +443,70 @@ input.is-saved { border-color: #2E9E6A !important; background: #EAF8F0; }
 .outside { border: 1.5px dashed var(--teal); border-radius: 12px; padding: 8px 14px 6px; margin: 10px 0 0; min-width: 0; background: #F6FBFB; }
 .outside legend { font-weight: 800; color: var(--teal); font-size: .9rem; padding: 0 6px; }
 .outside .check small { color: var(--muted); font-weight: 600; }
+
+/* ---- per-test status F V P D ---- */
+.fvpd { display: flex; gap: 3px; margin-top: 4px; flex-wrap: wrap; direction: ltr; justify-content: flex-end; }
+.fvpd b { font: 700 .68rem/1 system-ui, sans-serif; padding: 3px 5px; border-radius: 5px; background: var(--bg); color: var(--muted); border: 1px solid var(--line); white-space: nowrap; }
+.fvpd b.is-part { background: var(--warn-bg); color: var(--warn); border-color: #EBCB85; }
+.fvpd b.is-done { background: var(--ok-bg); color: var(--ok); border-color: #A9D9B9; }
+.tstatus .hint { margin: 0 0 10px; color: var(--muted); font-size: .9rem; }
+.tstatus__t th { white-space: nowrap; font-size: .85rem; }
+.tstatus__t th span { font-weight: 800; color: var(--tq); }
+.tstatus__all { display: block; font-size: .78rem; margin-top: 2px; }
+.tstatus__c { text-align: center; }
+.tstatus__c input { width: 20px; height: 20px; accent-color: var(--tq); }
+.tstatus__c small { display: block; color: var(--muted); font-size: .7rem; white-space: nowrap; }
+
+/* ---- today bar ---- */
+.today { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: -4px 0 14px; }
+.today:empty { display: none; }
+.today__title { font-weight: 800; color: var(--tq-3); margin-inline-end: 4px; }
+.today__chip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: #fff; color: var(--ink); border-radius: 999px; padding: 4px 6px 4px 12px; font: inherit; font-size: .85rem; cursor: pointer; }
+.today__chip b { background: var(--tq); color: #fff; border-radius: 999px; min-width: 24px; padding: 0 7px; text-align: center; font-size: .8rem; }
+.today__chip.is-zero b { background: var(--line); color: var(--muted); }
+.today__chip.is-on { border-color: var(--tq); background: #E6F4F5; }
+.today__chip:focus-visible { outline: 3px solid var(--gold-light); outline-offset: 1px; }
+
+/* ---- advanced search ---- */
+.adv { margin-bottom: 16px; padding: 14px; }
+.adv__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.adv__grid label { display: grid; gap: 4px; font-size: .85rem; color: var(--muted); min-width: 0; }
+.adv__test { grid-column: span 2; }
+.adv__acts { display: flex; gap: 10px; align-items: center; margin-top: 12px; flex-wrap: wrap; }
+@media (max-width: 520px) { .adv__test { grid-column: auto; } }
+
+/* ---- work sheet extras ---- */
+.num-s { width: 84px !important; }
+.wpick { margin: -6px 0 14px; background: #fff; border: 1px solid var(--line); border-radius: var(--r); padding: 8px 12px; }
+.wpick summary { cursor: pointer; font-weight: 700; color: var(--tq-3); }
+.wpick__acts { display: flex; gap: 14px; margin: 8px 0; }
+.wpick__list { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 4px 12px; max-height: 260px; overflow: auto; }
+.wpick__list small { color: var(--muted); }
+.work__short td { vertical-align: top; font-size: .85rem; }
+.work__short td small { display: block; color: var(--muted); font-size: .72rem; }
+.work__codes { font-family: system-ui, sans-serif; font-weight: 700; letter-spacing: .02em; }
+.calc-tag { font-size: .7rem; color: var(--tq); background: #E6F4F5; border-radius: 5px; padding: 1px 6px; white-space: nowrap; }
+
+/* ---- envelope ---- */
+.envelope-print { display: none; }
+.envelope { width: 220mm; height: 110mm; padding: 9mm 12mm; display: grid; grid-template-columns: 1fr 1.1fr; grid-template-rows: 1fr auto; gap: 4mm 10mm; font-family: "Cairo", sans-serif; color: #000; background: #fff; box-sizing: border-box; }
+.envelope__lab { display: flex; gap: 10px; align-items: flex-start; }
+.envelope__lab div { display: grid; line-height: 1.35; }
+.envelope__lab strong { font-size: 13pt; color: #0E6A76; }
+.envelope__lab span { font-size: 9pt; color: #333; direction: ltr; text-align: right; }
+.envelope__lab small { font-size: 8.5pt; color: #444; }
+.envelope__to { align-self: end; border: 1.5px solid #0E6A76; border-radius: 4mm; padding: 5mm 6mm; display: grid; gap: 1.5mm; }
+.envelope__k { font-size: 9pt; color: #555; }
+.envelope__to strong { font-size: 17pt; line-height: 1.3; }
+.envelope__meta { display: flex; flex-wrap: wrap; gap: 2mm 5mm; font-size: 9.5pt; }
+.envelope__dr { font-size: 9.5pt; color: #333; }
+.envelope__bc svg { width: 52mm; height: 11mm; display: block; }
+.envelope__note { grid-column: 1 / -1; margin: 0; font-size: 8.5pt; color: #666; border-top: 1px dashed #999; padding-top: 2mm; }
+
+@media print {
+  body.printing-envelope .app, body.printing-envelope dialog, body.printing-envelope .labels-print { display: none !important; }
+  body.printing-envelope { margin: 0; background: #fff; }
+  body.printing-envelope .envelope-print { display: block; }
+  body.printing-envelope .envelope svg { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body.printing-work .wpick, body.printing-work .today { display: none !important; }
+}

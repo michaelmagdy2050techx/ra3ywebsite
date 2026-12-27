@@ -698,7 +698,7 @@
 
   /* ---------------- receipt ---------------- */
   var ORDER_SELECT = "id,code,status,total,discount,net,paid,notes,created_at,result_path,released_at,result_expires_at,doctor_id,clinical,sample_at,print_at,due_at,account_type,account_name," +
-    "patient_id,patients!inner(id,patient_no,full_name,phone,sex,birth_year),doctors(name,title),order_tests(name,price,test_key)";
+    "patient_id,patients!inner(id,patient_no,full_name,phone,sex,birth_year,email),doctors(name,title),order_tests(id,name,price,test_key,finished_at,verified_at,printed_at,delivered_at)";
 
   function openReceipt(id) {
     sb.from("orders").select(ORDER_SELECT).eq("id", id).single().then(function (r) {
@@ -750,10 +750,17 @@
     if (!ordersInit) {
       ordersInit = true;
       $("#oSearch").addEventListener("input", function () { clearTimeout(searchTimer); searchTimer = setTimeout(loadOrders, 300); });
-      ["#oStatus", "#oRange"].forEach(function (s) { $(s).addEventListener("change", loadOrders); });
+      ["#oStatus", "#oRange", "#oStep", "#oAccount"].forEach(function (s) { $(s).addEventListener("change", loadOrders); });
       $("#oRefresh").addEventListener("click", loadOrders);
     }
-    var q = sb.from("orders").select(ORDER_SELECT).order("created_at", { ascending: false }).limit(200);
+    var step = $("#oStep").value;
+    var q = sb.from("orders").select(ORDER_SELECT + (step ? ",pend:order_tests!inner(id)" : "")).order("created_at", { ascending: false }).limit(200);
+    if (step) {
+      var prevStep = STEPS[STEPS.indexOf(step) - 1];
+      q = q.is("pend." + step + "_at", null).neq("status", "cancelled");
+      if (prevStep) q = q.not("pend." + prevStep + "_at", "is", null);
+    }
+    var acc = $("#oAccount").value; if (acc) q = q.eq("account_type", acc);
     var term = $("#oSearch").value.trim(), d = digits(term);
     if (term) {
       if (/^\d{8}$/.test(d)) q = q.eq("code", d);
@@ -772,6 +779,109 @@
       if (r.error) { toast(errText(r.error), true); return; }
       $("#ordersEmpty").hidden = r.data.length > 0;
       r.data.forEach(function (o) { tb.appendChild(orderRow(o)); });
+    });
+    loadTodayBar();
+  }
+
+  /* ---- per-test status: F V P D ---- */
+  var STEPS = ["finished", "verified", "printed", "delivered"];
+  var STEP_AR = { finished: "خِلص", verified: "اتراجع", printed: "اتطبع", delivered: "اتسلّم" };
+  var STEP_LETTER = { finished: "F", verified: "V", printed: "P", delivered: "D" };
+  var STEP_LATE = { finished: "لم تُدخل", verified: "لم تُراجع", printed: "لم تُطبع", delivered: "لم تُسلّم" };
+  function stepAllowed(step) { return step === "printed" || step === "delivered" || canResults(); }
+  function progressEl(o) {
+    var t = o.order_tests || [], n = t.length;
+    if (!n || o.status === "cancelled") return null;
+    return h("span", { class: "fvpd", title: STEPS.map(function (s) { return STEP_AR[s] + ": " + t.filter(function (x) { return x[s + "_at"]; }).length + "/" + n; }).join("\n") },
+      STEPS.map(function (s) {
+        var c = t.filter(function (x) { return x[s + "_at"]; }).length;
+        return h("b", { class: c === n ? "is-done" : c ? "is-part" : null, dir: "ltr" }, STEP_LETTER[s] + (c === n ? "" : " " + c + "/" + n));
+      }));
+  }
+  // Which stage is waiting: the first step not done on some test (after the step before it).
+  function lateStepsOf(tests) {
+    var out = {};
+    (tests || []).forEach(function (x) {
+      for (var i = 0; i < STEPS.length; i++) {
+        if (!x[STEPS[i] + "_at"]) { out[STEPS[i]] = 1; break; }
+      }
+    });
+    return out;
+  }
+  function setStep(o, ids, step, on) {
+    return sb.rpc("set_test_status", { p_order: o.id, p_tests: ids, p_step: step, p_on: on }).then(function (r) {
+      if (r.error) throw r.error;
+      return sb.from("order_tests").select("id,name,price,test_key,finished_at,verified_at,printed_at,delivered_at").eq("order_id", o.id).order("id");
+    }).then(function (r) { if (r.error) throw r.error; o.order_tests = r.data; return o; });
+  }
+  function openStatus(o) {
+    var box = h("div", { class: "tstatus" });
+    function render() {
+      box.innerHTML = "";
+      box.appendChild(h("p", { class: "hint" }, "F خِلص على الجهاز • V اتراجع • P اتطبع • D اتسلّم للمريض. «خِلص» و«اتراجع» للأخصائي أو المدير."));
+      var t = h("table", { class: "table tstatus__t" });
+      var head = h("tr", null, h("th", null, "التحليل"));
+      STEPS.forEach(function (s) {
+        var all = o.order_tests.every(function (x) { return x[s + "_at"]; });
+        head.appendChild(h("th", null, h("span", { dir: "ltr" }, STEP_LETTER[s]), " ", STEP_AR[s],
+          stepAllowed(s) ? h("button", { type: "button", class: "linkbtn tstatus__all", onclick: function (e) { run(null, s, !all, e.target); } }, all ? "شيل الكل" : "الكل") : null));
+      });
+      t.appendChild(h("thead", null, head));
+      var tb = h("tbody"); t.appendChild(tb);
+      o.order_tests.forEach(function (x) {
+        var tr = h("tr", null, h("td", null, x.name));
+        STEPS.forEach(function (s) {
+          var cb = h("input", { type: "checkbox", checked: !!x[s + "_at"], disabled: !stepAllowed(s), "aria-label": STEP_AR[s] + " " + x.name });
+          cb.addEventListener("change", function () { run([x.id], s, cb.checked, cb); });
+          tr.appendChild(h("td", { class: "tstatus__c" }, cb, x[s + "_at"] ? h("small", null, fmtDate(x[s + "_at"], true)) : null));
+        });
+        tb.appendChild(tr);
+      });
+      box.appendChild(h("div", { class: "table-wrap" }, t));
+    }
+    function run(ids, step, on, el) {
+      busy(el, true);
+      setStep(o, ids, step, on).then(function () { render(); refreshRow(o); }, function (e) { busy(el, false); toast(errText(e), true); render(); });
+    }
+    render();
+    infoDialog("حالة تحاليل " + o.patients.full_name + " (" + o.code + ")", box);
+  }
+  function refreshRow(o) {
+    var old = $('#ordersTable tr[data-id="' + o.id + '"]'); if (old) old.replaceWith(orderRow(o));
+    loadTodayBar();
+  }
+
+  /* ---- today's summary bar ---- */
+  function loadTodayBar() {
+    var bar = $("#todayBar"); if (!bar) return;
+    var from = new Date(); from.setHours(0, 0, 0, 0);
+    sb.from("orders").select("id,account_type,order_tests(finished_at,verified_at,printed_at,delivered_at)")
+      .gte("created_at", from.toISOString()).neq("status", "cancelled").then(function (r) {
+      if (r.error) return;
+      var late = { finished: 0, verified: 0, printed: 0, delivered: 0 }, acc = {};
+      r.data.forEach(function (o) {
+        var l = lateStepsOf(o.order_tests); Object.keys(l).forEach(function (k) { late[k]++; });
+        acc[o.account_type] = (acc[o.account_type] || 0) + 1;
+      });
+      bar.innerHTML = "";
+      function chip(label, n, on, onclick) {
+        return h("button", { type: "button", class: "today__chip" + (on ? " is-on" : "") + (n ? "" : " is-zero"), onclick: onclick }, label, h("b", null, String(n)));
+      }
+      bar.appendChild(h("span", { class: "today__title" }, "النهارده"));
+      bar.appendChild(chip("كل الزيارات", r.data.length, $("#oRange").value === "1" && !$("#oStep").value && !$("#oAccount").value, function () {
+        $("#oRange").value = "1"; $("#oStep").value = ""; $("#oAccount").value = ""; loadOrders();
+      }));
+      STEPS.forEach(function (s) {
+        bar.appendChild(chip(STEP_LATE[s], late[s], $("#oStep").value === s, function () {
+          $("#oRange").value = "1"; $("#oStep").value = $("#oStep").value === s ? "" : s; loadOrders();
+        }));
+      });
+      ["individual", "lab", "contract", "free"].forEach(function (a) {
+        if (!acc[a]) return;
+        bar.appendChild(chip(ACCOUNT_AR[a].split(" (")[0], acc[a], $("#oAccount").value === a, function () {
+          $("#oRange").value = "1"; $("#oAccount").value = $("#oAccount").value === a ? "" : a; loadOrders();
+        }));
+      });
     });
   }
 
@@ -797,9 +907,15 @@
     if (o.status !== "cancelled" && canResults() && (o.status !== "released" || isAdmin())) {
       acts.appendChild(h("button", { type: "button", class: "btn btn--sm btn--ghost", onclick: function () { enterValues(o); } }, "إدخال القيم"));
     }
+    if (o.status !== "cancelled" && (o.order_tests || []).length) acts.appendChild(h("button", { type: "button", class: "btn btn--sm btn--ghost", onclick: function () { openStatus(o); } }, "حالة التحاليل"));
+    if (o.status !== "cancelled") acts.appendChild(h("button", { type: "button", class: "btn btn--sm btn--ghost", onclick: function () { printEnvelope(o); } }, "ظرف"));
+    if (o.status === "released") {
+      acts.appendChild(h("a", { class: "btn btn--sm btn--ghost", href: smsLink(o) }, "SMS"));
+      acts.appendChild(h("button", { type: "button", class: "btn btn--sm btn--ghost", onclick: function () { sendEmail(o); } }, "E-mail"));
+    }
     acts.appendChild(h("button", { type: "button", class: "btn btn--sm btn--ghost", onclick: function () { orderDetails(o); } }, "تفاصيل"));
 
-    return h("tr", { class: o.status === "cancelled" ? "is-cancelled" : null },
+    return h("tr", { class: o.status === "cancelled" ? "is-cancelled" : null, "data-id": o.id },
       h("td", { dir: "ltr", class: "mono" }, o.code),
       h("td", null, fmtDate(o.created_at, true),
         readyBy(o) && o.status !== "released" && o.status !== "cancelled"
@@ -807,11 +923,72 @@
       h("td", null, h("a", { class: "plink", href: "#patient/" + o.patient_id, onclick: function (e) { e.preventDefault(); go("patient/" + o.patient_id); } }, o.patients.full_name), h("small", { dir: "ltr" }, o.patients.phone + " · " + pidText(o.patients))),
       h("td", null, o.doctors ? drName(o.doctors) : h("span", { class: "muted" }, "—")),
       h("td", null, money(o.net), accountText(o) ? h("small", { class: "acct" }, accountText(o)) : null, rest > 0 ? h("small", { class: "due" }, "باقي " + money(rest)) : null),
-      h("td", null, h("span", { class: "badge badge--" + o.status }, STATUS_AR[o.status]),
+      h("td", null, h("span", { class: "badge badge--" + o.status }, STATUS_AR[o.status]), progressEl(o),
         o.status === "released" && o.result_expires_at ? h("small", null, "متاحة لحد " + fmtDate(o.result_expires_at)) : null,
         o.status === "released" && rest > 0 ? h("small", { class: "due" }, "مقفولة للمريض لحد ما يدفع الباقي") : null),
       h("td", null, acts));
   }
+
+  function resultText(o, plain) {
+    var rest = Number(o.net) - Number(o.paid), first = o.patients.full_name.split(" ")[0];
+    var url = siteUrl("result.html?code=" + o.code);
+    return "أهلاً " + first + "، نتيجة تحاليلك في معمل الراعي الصالح جاهزة.\n" +
+      (rest > 0 ? "فيه مبلغ متبقي " + money(rest) + "، ادفعه في المعمل وبعدها النتيجة هتفتح من اللينك: " : "افتحها من هنا: ") + url + "\n" +
+      "كود الزيارة " + o.code + "، واكتب آخر ٤ أرقام من موبايلك." + (plain ? "\n\nمعمل الراعي الصالح للتحاليل الطبية – الكشح" : "");
+  }
+  function smsLink(o) { return "sms:" + o.patients.phone + "?body=" + encodeURIComponent(resultText(o)); }
+  function sendEmail(o) {
+    function open(mail) {
+      location.href = "mailto:" + encodeURIComponent(mail) + "?subject=" + encodeURIComponent("نتيجة تحاليلك – معمل الراعي الصالح (" + o.code + ")") +
+        "&body=" + encodeURIComponent(resultText(o, true));
+    }
+    if (o.patients.email) { open(o.patients.email); return; }
+    formDialog("إيميل " + o.patients.full_name, [
+      { name: "email", label: "الإيميل", type: "email", attrs: { dir: "ltr", autocomplete: "off", required: true } }
+    ], function (d) {
+      var m = String(d.email || "").trim();
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m)) return "اكتب إيميل صحيح.";
+      return sb.from("patients").update({ email: m }).eq("id", o.patients.id).select("id").single().then(function (r) {
+        if (r.error) throw r.error; o.patients.email = m; open(m);
+      });
+    }, "حفظ وفتح الإيميل");
+  }
+
+  function envBarcode(code) {
+    var d = h("div", { class: "envelope__bc" });
+    if (window.LabBarcode) d.appendChild(LabBarcode.svg(code));
+    return d;
+  }
+  /* ---- envelope (DL 220 × 110 mm) ---- */
+  function printEnvelope(o) {
+    var p = o.patients, sheet = $("#envelopeSheet"); sheet.innerHTML = "";
+    sheet.appendChild(h("div", { class: "envelope" },
+      h("div", { class: "envelope__lab" },
+        h("img", { src: "../images/brand/emblem.png", alt: "", width: 56, height: 56 }),
+        h("div", null, h("strong", null, "معمل الراعي الصالح للتحاليل الطبية"), h("span", null, "Good Shepherd Medical Lab"),
+          h("small", null, (LAB.address && LAB.address.ar) || ""), h("small", { dir: "ltr" }, LAB.phone || ""))),
+      h("div", { class: "envelope__to" },
+        h("span", { class: "envelope__k" }, "السيد / السيدة"),
+        h("strong", null, p.full_name),
+        h("div", { class: "envelope__meta" },
+          h("span", null, "كود الزيارة ", h("bdi", { dir: "ltr" }, o.code)),
+          p.patient_no ? h("span", null, "كود المريض ", h("bdi", { dir: "ltr" }, String(p.patient_no))) : null,
+          h("span", null, fmtDate(o.created_at))),
+        o.doctors ? h("span", { class: "envelope__dr" }, "تحت إشراف " + drName(o.doctors)) : null,
+        envBarcode(o.code)),
+      h("p", { class: "envelope__note" }, "نتيجة تحاليل طبية • سرّي")));
+    var st = $("#labelPageStyle");
+    if (!st) { st = h("style", { id: "labelPageStyle" }); document.head.appendChild(st); }
+    st.textContent = "@media print { @page { size: 220mm 110mm; margin: 0; } }";
+    document.body.classList.add("printing-envelope");
+    setTimeout(function () { window.print(); }, 50);
+  }
+  window.addEventListener("afterprint", function () {
+    if (!document.body.classList.contains("printing-envelope")) return;
+    document.body.classList.remove("printing-envelope");
+    $("#envelopeSheet").innerHTML = "";
+    var st = $("#labelPageStyle"); if (st) st.textContent = "";
+  });
 
   function resultWa(o) {
     var rest = Number(o.net) - Number(o.paid);
@@ -862,7 +1039,8 @@
       if (r.error) { toast(errText(r.error), true); return; }
       var due = Number(r.data.net) - Number(r.data.paid);
       toast(due > 0 ? "اتعتمدت، بس فيه باقي " + money(due) + ": المريض مش هيقدر يفتح النتيجة لحد ما يدفعه." : "اتعتمدت. اضغط «ابعت للمريض» عشان تبعتله اللينك على واتساب.");
-      var row = btn.closest("tr"); row.replaceWith(orderRow(r.data));
+      var o2 = r.data;
+      setStep(o2, null, "verified", true).then(function () { refreshRow(o2); }, function () { refreshRow(o2); });
     });
   }
 
@@ -1304,6 +1482,11 @@
           }
         }
         input.addEventListener("input", upd);
+        input.addEventListener("input", function (ev) {
+          if (CALC[a.id] && ev.isTrusted) { input.dataset.manual = input.value.trim() ? "1" : ""; }
+          recalc();
+        });
+        if (CALC[a.id]) input.dataset.calc = "1";
         tb.appendChild(h("tr", null,
           h("td", null, h("b", { dir: "ltr" }, a.code), " ", a.name_ar),
           h("td", null, h("div", { class: "vin" }, input, h("span", { class: "unit", dir: "ltr" }, a.unit || ""))),
@@ -1316,6 +1499,25 @@
       ANALYTES.filter(function (a) { return a.active && (a.test_keys || []).some(function (k) { return keys[k]; }); }).forEach(addRow);
       Object.keys(cur).forEach(function (id) { if (ANALYTE[id]) addRow(ANALYTE[id]); });
       if (!tb.children.length) tb.appendChild(h("tr", { class: "vempty" }, h("td", { colspan: 5, class: "muted" }, "التحاليل دي مالهاش قيم رقمية في القايمة. لو عايز تتابع قيمة، ضيفها من تحت.")));
+
+      // calculated tests: filled from the others unless typed by hand
+      function val(id) { var i = tb.querySelector('[name="' + id + '"]'); return i ? parseNum(i.value) : null; }
+      function recalc() {
+        Object.keys(CALC).forEach(function (id) {
+          var inp = tb.querySelector('[name="' + id + '"]'); if (!inp || inp.dataset.manual) return;
+          var v = CALC[id].f(val);
+          var tag = inp.parentNode.querySelector(".calc-tag");
+          if (v == null || !isFinite(v)) {
+            if (inp.dataset.auto) { inp.value = ""; delete inp.dataset.auto; inp.dispatchEvent(new Event("input")); }
+            if (tag) tag.remove();
+            return;
+          }
+          var txt = String(Number(v.toFixed(Math.max(CALC[id].dec, ANALYTE[id] ? ANALYTE[id].decimals : 0))));
+          if (inp.value !== txt) { inp.value = txt; inp.dataset.auto = "1"; inp.dispatchEvent(new Event("input")); }
+          if (!tag) inp.parentNode.appendChild(h("small", { class: "calc-tag", title: CALC[id].how }, "محسوب"));
+        });
+      }
+      recalc();
 
       // add any other analyte
       var add = $("#valuesAdd"), list = $("#valuesAddList");
@@ -1357,13 +1559,39 @@
           var e2 = rs.map(function (x) { return x.error; }).filter(Boolean)[0];
           if (e2) { showErr(err, e2); return; }
           dlg.close(); toast("اتحفظت " + (ups.length + dels.length) + " قيمة.");
-          if (!$("#v-patient").hidden) openPatient(o.patient_id);
+          // a test is «finished» once all its values in this form are filled
+          var filled = {};
+          $$("input[name]", tb).forEach(function (inp) { filled[inp.name] = parseNum(inp.value) != null; });
+          var done = (o.order_tests || []).filter(function (t) {
+            if (!t.id || !t.test_key || t.finished_at) return false;
+            var ids = Object.keys(filled).filter(function (id) { return ANALYTE[id] && (ANALYTE[id].test_keys || []).indexOf(t.test_key) > -1; });
+            return ids.length && ids.every(function (id) { return filled[id]; });
+          }).map(function (t) { return t.id; });
+          var after = done.length ? setStep(o, done, "finished", true).catch(function () {}) : Promise.resolve();
+          after.then(function () {
+            if (!$("#v-patient").hidden) openPatient(o.patient_id);
+            else if (!$("#v-orders").hidden) refreshRow(o);
+          });
         });
       };
       dlg.showModal();
       var first = tb.querySelector("input"); if (first) first.focus();
     });
   }
+
+  /* ---- calculated values ---- */
+  var CALC = {
+    vldl: { dec: 1, how: "TG ÷ 5", f: function (v) { var tg = v("tg"); return tg != null && tg <= 400 ? tg / 5 : null; } },
+    ldl: { dec: 1, how: "Cholesterol − HDL − TG ÷ 5 (لو TG أقل من 400)", f: function (v) {
+      var c = v("chol"), hd = v("hdl"), tg = v("tg"); return c != null && hd != null && tg != null && tg <= 400 ? c - hd - tg / 5 : null; } },
+    nonhdl: { dec: 1, how: "Cholesterol − HDL", f: function (v) { var c = v("chol"), hd = v("hdl"); return c != null && hd != null ? c - hd : null; } },
+    cholhdl: { dec: 2, how: "Cholesterol ÷ HDL", f: function (v) { var c = v("chol"), hd = v("hdl"); return c != null && hd ? c / hd : null; } },
+    remnant: { dec: 1, how: "Cholesterol − HDL − LDL", f: function (v) {
+      var c = v("chol"), hd = v("hdl"), l = v("ldl"); return c != null && hd != null && l != null ? c - hd - l : null; } },
+    aip: { dec: 2, how: "log10(TG ÷ HDL) بالمول", f: function (v) {
+      var tg = v("tg"), hd = v("hdl"); return tg && hd ? Math.log10((tg / 88.57) / (hd / 38.67)) : null; } },
+    eag: { dec: 0, how: "28.7 × HbA1c − 46.7", f: function (v) { var a = v("hba1c"); return a != null ? 28.7 * a - 46.7 : null; } }
+  };
 
   /* ---- patients list ---- */
   var patientsInit = false, pTimer;
@@ -1372,18 +1600,29 @@
     if (!patientsInit) {
       patientsInit = true;
       $("#pSearch").addEventListener("input", function () { clearTimeout(pTimer); pTimer = setTimeout(loadPatients, 300); });
+      initAdvSearch();
     }
     var term = $("#pSearch").value.trim(), d = digits(term);
-    var q = sb.from("patients").select("id,patient_no,full_name,phone,sex,birth_year,created_at").order("created_at", { ascending: false }).limit(100);
+    var adv = advFilters();
+    var pre = adv.needOrders ? patientIdsFromOrders(adv) : Promise.resolve(null);
+    pre.then(function (ids) {
+    var q = sb.from("patients").select("id,patient_no,full_name,phone,sex,birth_year,created_at").order("created_at", { ascending: false }).limit(adv.any ? 500 : 100);
+    if (ids) q = q.in("id", ids.length ? ids.slice(0, 1000) : ["00000000-0000-0000-0000-000000000000"]);
+    if (adv.sex) q = q.eq("sex", adv.sex);
+    var yr = new Date().getFullYear();
+    if (adv.age1 != null) q = q.lte("birth_year", yr - adv.age1);
+    if (adv.age2 != null) q = q.gte("birth_year", yr - adv.age2);
     if (term) {
       if (d && d.length <= 7 && d.length === term.replace(/\s/g, "").length) q = q.or("patient_no.eq." + d + (d.length >= 4 ? ",phone.like.*" + d + "*" : ""));
       else if (d.length >= 4 && d.length === term.replace(/\s/g, "").length) q = q.like("phone", "%" + d + "%");
       else q = q.ilike("full_name", "%" + term.replace(/[%_,()]/g, " ") + "%");
     }
-    q.then(function (r) {
+    return q;
+    }).then(function (r) {
       var tb = $("#patientsTable tbody"); tb.innerHTML = "";
       if (r.error) { toast(errText(r.error), true); return; }
       $("#patientsEmpty").hidden = r.data.length > 0;
+      $("#aCount").textContent = adv.any ? r.data.length + " مريض" + (r.data.length >= 500 ? " (أول 500)" : "") : "";
       if (!r.data.length) return;
       sb.from("orders").select("patient_id,created_at,status").in("patient_id", r.data.map(function (p) { return p.id; })).then(function (o) {
         var stats = {};
@@ -1403,6 +1642,60 @@
             h("td", null, s.last ? fmtDate(s.last) : "—")));
         });
       });
+    }).catch(function (e) { toast(errText(e), true); });
+  }
+
+  /* ---- advanced patient search ---- */
+  function initAdvSearch() {
+    $("#pAdvBtn").addEventListener("click", function () {
+      var box = $("#pAdv"), open = box.hidden;
+      box.hidden = !open; $("#pAdvBtn").setAttribute("aria-expanded", open ? "true" : "false");
+      if (open) {
+        var sel = $("#aDoctor"), cur = sel.value; sel.innerHTML = "";
+        sel.appendChild(h("option", { value: "" }, "الكل"));
+        doctors.forEach(function (d) { sel.appendChild(h("option", { value: d.id }, drName(d))); });
+        sel.value = cur;
+        var dl = $("#aTestList"); if (!dl.children.length) TESTS.forEach(function (t) { dl.appendChild(h("option", { value: t.code + " – " + t.ar })); });
+      }
+    });
+    $("#aGo").addEventListener("click", loadPatients);
+    ["#aSex", "#aDoctor"].forEach(function (x) { $(x).addEventListener("change", loadPatients); });
+    $("#aTest").addEventListener("change", loadPatients);
+    $("#aClear").addEventListener("click", function () {
+      ["#aSex", "#aAge1", "#aAge2", "#aDoctor", "#aTest", "#aFrom", "#aTo"].forEach(function (x) { $(x).value = ""; });
+      loadPatients();
+    });
+  }
+  function advFilters() {
+    var box = $("#pAdv"), f = { any: false };
+    if (!box || box.hidden) return f;
+    var n = function (x) { var v = $(x).value.trim(); return v === "" ? null : parseInt(digits(v), 10); };
+    f.sex = $("#aSex").value || null;
+    f.age1 = n("#aAge1"); f.age2 = n("#aAge2");
+    if (f.age1 != null && f.age2 != null && f.age1 > f.age2) { var t = f.age1; f.age1 = f.age2; f.age2 = t; }
+    f.doctor = $("#aDoctor").value || null;
+    var tv = $("#aTest").value.trim();
+    if (tv) {
+      var code = norm(tv.split(" – ")[0]);
+      var hit = TESTS.filter(function (t) { return norm(t.code) === code; })[0] || TESTS.filter(function (t) { return t._n.indexOf(norm(tv)) > -1; })[0];
+      f.test = hit ? hit.id : null; f.testName = tv;
+    }
+    f.from = $("#aFrom").value || null; f.to = $("#aTo").value || null;
+    f.needOrders = !!(f.doctor || tv || f.from || f.to);
+    f.any = !!(f.sex || f.age1 != null || f.age2 != null || f.needOrders);
+    return f;
+  }
+  function patientIdsFromOrders(f) {
+    var q = sb.from("orders").select("patient_id" + (f.testName ? ",order_tests!inner(test_key,name)" : "")).neq("status", "cancelled").limit(5000);
+    if (f.doctor) q = q.eq("doctor_id", f.doctor);
+    if (f.from) q = q.gte("created_at", new Date(f.from + "T00:00:00").toISOString());
+    if (f.to) { var e = new Date(f.to + "T00:00:00"); e.setDate(e.getDate() + 1); q = q.lt("created_at", e.toISOString()); }
+    if (f.testName) q = f.test ? q.eq("order_tests.test_key", f.test) : q.ilike("order_tests.name", "%" + f.testName.replace(/[%_,()]/g, " ") + "%");
+    return q.then(function (r) {
+      if (r.error) throw r.error;
+      var seen = {}, out = [];
+      r.data.forEach(function (x) { if (!seen[x.patient_id]) { seen[x.patient_id] = 1; out.push(x.patient_id); } });
+      return out;
     });
   }
 
@@ -1412,7 +1705,7 @@
     box.innerHTML = ""; box.appendChild(h("p", { class: "empty" }, "بيحمّل…"));
     Promise.all([
       sb.from("patients").select("*").eq("id", id).maybeSingle(),
-      sb.from("orders").select("id,code,status,net,paid,created_at,released_at,result_path,doctors(name,title),order_tests(name,test_key),patient_id,patients!inner(id,patient_no,full_name,phone,sex,birth_year)").eq("patient_id", id).order("created_at"),
+      sb.from("orders").select("id,code,status,net,paid,created_at,released_at,result_path,doctors(name,title),order_tests(id,name,test_key,finished_at,verified_at,printed_at,delivered_at),patient_id,patients!inner(id,patient_no,full_name,phone,sex,birth_year,email)").eq("patient_id", id).order("created_at"),
       sb.from("result_values").select("order_id,analyte_id,value,ref_low,ref_high,orders!inner(patient_id)").eq("orders.patient_id", id)
     ]).then(function (r) {
       var err = r[0].error || r[1].error || r[2].error;
@@ -1833,12 +2126,17 @@
   /* ================= WORK SHEETS ================= */
   var workInit = false;
   function dayInput(d) { return toLocalInput(d || new Date()).slice(0, 10); }
+  var wData = [], wSkip = {}, wKey = "";
   function loadWork() {
     if (!workInit) {
       workInit = true;
       $("#wFrom").value = $("#wTo").value = dayInput();
-      ["#wFrom", "#wTo", "#wMode", "#wPending"].forEach(function (s) { $(s).addEventListener("change", loadWork); });
+      ["#wFrom", "#wTo", "#wPending"].forEach(function (s) { $(s).addEventListener("change", loadWork); });
+      ["#wMode", "#wRef", "#wUnfinished"].forEach(function (s) { $(s).addEventListener("change", renderWork); });
+      ["#wN1", "#wN2"].forEach(function (s) { $(s).addEventListener("input", function () { clearTimeout(wTimer); wTimer = setTimeout(renderWork, 300); }); });
       $("#wRefresh").addEventListener("click", loadWork);
+      $("#wPickAll").addEventListener("click", function () { wSkip = {}; renderWork(); });
+      $("#wPickNone").addEventListener("click", function () { wData.forEach(function (o) { wSkip[o.id] = 1; }); renderWork(); });
       $("#wPrint").addEventListener("click", function () { document.body.classList.add("printing-work"); window.print(); });
       window.addEventListener("afterprint", function () { document.body.classList.remove("printing-work"); });
     }
@@ -1846,26 +2144,89 @@
     if (!from) return;
     if (to < from) { var x = from; from = to; to = x; }
     var start = new Date(from + "T00:00:00"), end = new Date(to + "T00:00:00"); end.setDate(end.getDate() + 1);
+    var key = from + "|" + to + "|" + $("#wPending").checked;
+    if (key !== wKey) { wSkip = {}; wKey = key; }
     var q = sb.from("orders").select(ORDER_SELECT).gte("created_at", start.toISOString()).lt("created_at", end.toISOString())
       .neq("status", "cancelled").order("created_at");
     if ($("#wPending").checked) q = q.in("status", ["registered", "ready"]);
     q.then(function (r) {
-      var box = $("#workBody"); box.innerHTML = "";
       if (r.error) { toast(errText(r.error), true); return; }
-      $("#workEmpty").hidden = r.data.length > 0;
-      if (!r.data.length) return;
-      var title = "ورقة شغل " + ($("#wMode").value === "patient" ? "بأسماء المرضى" : "بالأقسام") + " — " +
-        (from === to ? fmtDate(start.toISOString()) : fmtDate(start.toISOString()) + " لحد " + fmtDate(new Date(to + "T00:00:00").toISOString()));
-      box.appendChild(h("header", { class: "work__head" },
-        h("img", { src: "../images/brand/emblem.png", alt: "", width: 40, height: 40 }),
-        h("div", null, h("strong", null, "معمل الراعي الصالح للتحاليل الطبية"), h("span", null, title)),
-        h("small", null, r.data.length + " زيارة • طبعها " + me.full_name)));
-      if ($("#wMode").value === "patient") workByPatient(box, r.data); else workBySection(box, r.data);
-      box.appendChild(h("footer", { class: "work__sign" }, h("span", null, "موظف الاستقبال: ................"), h("span", null, "مسؤول العينات: ................")));
+      wData = r.data; wData.forEach(function (o, i) { o._n = i + 1; });
+      wData._from = from; wData._to = to;
+      // referral list: doctors and labs / contracts in this period
+      var sel = $("#wRef"), cur = sel.value, seen = {};
+      sel.innerHTML = ""; sel.appendChild(h("option", { value: "" }, "كل جهات الإحالة"));
+      sel.appendChild(h("option", { value: "self" }, "جاي لوحده (بدون دكتور)"));
+      wData.forEach(function (o) {
+        if (o.doctor_id && !seen["d" + o.doctor_id]) { seen["d" + o.doctor_id] = 1; sel.appendChild(h("option", { value: "d:" + o.doctor_id }, drName(o.doctors))); }
+        if (o.account_name && !seen["a" + o.account_name]) { seen["a" + o.account_name] = 1; sel.appendChild(h("option", { value: "a:" + o.account_name }, accountText(o))); }
+      });
+      sel.value = cur; if (sel.value !== cur) sel.value = "";
+      renderWork();
     });
   }
+  var wTimer;
+  function workRows() {
+    var ref = $("#wRef").value, n1 = parseInt($("#wN1").value, 10), n2 = parseInt($("#wN2").value, 10), unf = $("#wUnfinished").checked;
+    return wData.filter(function (o) {
+      if (wSkip[o.id]) return false;
+      if (n1 && o._n < n1) return false;
+      if (n2 && o._n > n2) return false;
+      if (ref === "self" && (o.doctor_id || o.account_name)) return false;
+      if (ref.indexOf("d:") === 0 && o.doctor_id !== ref.slice(2)) return false;
+      if (ref.indexOf("a:") === 0 && o.account_name !== ref.slice(2)) return false;
+      return true;
+    }).map(function (o) {
+      if (!unf) return o;
+      var c = Object.assign({}, o); c.order_tests = o.order_tests.filter(function (t) { return !t.finished_at; }); return c;
+    }).filter(function (o) { return o.order_tests.length; });
+  }
+  function renderWork() {
+    var box = $("#workBody"); box.innerHTML = "";
+    // patient picker
+    var pl = $("#wPickList"); pl.innerHTML = "";
+    wData.forEach(function (o) {
+      var cb = h("input", { type: "checkbox", checked: !wSkip[o.id] });
+      cb.addEventListener("change", function () { if (cb.checked) delete wSkip[o.id]; else wSkip[o.id] = 1; renderWork(); });
+      pl.appendChild(h("label", { class: "check" }, cb, h("span", null, o._n + ". " + o.patients.full_name, h("small", { dir: "ltr" }, " " + pidText(o.patients)))));
+    });
+    var skipped = Object.keys(wSkip).length;
+    $("#wPickCount").textContent = wData.length ? "(" + (wData.length - skipped) + " من " + wData.length + ")" : "";
+    var rows = workRows();
+    $("#workEmpty").hidden = rows.length > 0;
+    $("#workEmpty").textContent = wData.length ? "مفيش زيارات بالاختيارات دي." : "مفيش زيارات في الفترة دي.";
+    if (!rows.length) return;
+    var mode = $("#wMode").value, from = wData._from, to = wData._to;
+    var title = "ورقة شغل " + (mode === "patient" ? "بأسماء المرضى (كاملة)" : mode === "short" ? "بأسماء المرضى (مختصرة)" : "بالأقسام") + " — " +
+      (from === to ? fmtDate(new Date(from + "T00:00:00").toISOString()) : fmtDate(new Date(from + "T00:00:00").toISOString()) + " لحد " + fmtDate(new Date(to + "T00:00:00").toISOString()));
+    var extra = [];
+    if ($("#wRef").value) extra.push($("#wRef").selectedOptions[0].textContent);
+    if ($("#wUnfinished").checked) extra.push("التحاليل اللي لسه ما خلصتش");
+    box.appendChild(h("header", { class: "work__head" },
+      h("img", { src: "../images/brand/emblem.png", alt: "", width: 40, height: 40 }),
+      h("div", null, h("strong", null, "معمل الراعي الصالح للتحاليل الطبية"), h("span", null, title), extra.length ? h("span", null, extra.join(" • ")) : null),
+      h("small", null, rows.length + " زيارة • طبعها " + me.full_name)));
+    if (mode === "patient") workByPatient(box, rows); else if (mode === "short") workShort(box, rows); else workBySection(box, rows);
+    box.appendChild(h("footer", { class: "work__sign" }, h("span", null, "موظف الاستقبال: ................"), h("span", null, "مسؤول العينات: ................")));
+  }
+  function workShort(box, orders) {
+    var t = h("table", { class: "work__tests work__short" },
+      h("thead", null, h("tr", null, h("th", null, "#"), h("th", null, "الكود"), h("th", null, "المريض"), h("th", null, "النوع / السن"), h("th", null, "التحاليل"), h("th", null, "ملاحظات"))));
+    var tb = h("tbody"); t.appendChild(tb);
+    orders.forEach(function (o) {
+      var p = o.patients, c = o.clinical || {};
+      tb.appendChild(h("tr", null,
+        h("td", null, String(o._n)),
+        h("td", { dir: "ltr", class: "mono" }, o.code, h("small", null, pidText(p))),
+        h("td", null, p.full_name, o.doctors ? h("small", null, drName(o.doctors)) : null),
+        h("td", null, [sexText(p), ageText(p)].filter(Boolean).join(" • ")),
+        h("td", { dir: "ltr", class: "work__codes" }, o.order_tests.map(function (x) { return shortName(x); }).join("  ")),
+        h("td", null, [c.fasting ? "صايم" + (c.fasting_hours ? " " + c.fasting_hours + " س" : "") : "", c.outside_sample ? "عينة من برّه" : "", o.notes || ""].filter(Boolean).join(" • "))));
+    });
+    box.appendChild(t);
+  }
   function workByPatient(box, orders) {
-    orders.forEach(function (o, i) {
+    orders.forEach(function (o) {
       var p = o.patients, clin = clinicalText(o.clinical);
       var t = h("table", { class: "work__tests" },
         h("thead", null, h("tr", null, h("th", null, "التحليل"), h("th", null, "العينة"), h("th", null, "النتيجة"), h("th", null, "توقيع"))));
@@ -1876,7 +2237,7 @@
       });
       box.appendChild(h("section", { class: "work__visit" },
         h("div", { class: "work__who" },
-          h("b", { class: "work__n" }, String(i + 1)),
+          h("b", { class: "work__n" }, String(o._n)),
           h("div", null,
             h("strong", null, p.full_name),
             h("span", null, [pidText(p), sexText(p), ageText(p), o.doctors ? drName(o.doctors) : "", accountText(o)].filter(Boolean).join(" • ")),
