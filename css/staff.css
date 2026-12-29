@@ -775,3 +775,88 @@ dialog.wr { width: min(1100px, 96vw); max-width: none; }
   .wr__in { grid-column: 1 / -1; }
   .wr__foot { flex-direction: column; align-items: stretch; }
 }
+
+/* ===== تسجيل زيارة جديدة: شاشة واحدة ===== */
+.nvhead { display: flex; flex-wrap: wrap; gap: 14px; justify-content: space-between; align-items: center; background: linear-gradient(120deg, var(--tq-4), var(--tq) 60%, var(--teal-2)); color: #fff; border-radius: 16px; padding: 16px 20px; margin-bottom: 16px; box-shadow: 0 10px 26px rgba(7, 76, 85, .18); }
+.nvhead__t { display: flex; align-items: center; gap: 12px; }
+.nvhead__ic { width: 46px; height: 46px; border-radius: 12px; background: rgba(255,255,255,.16); display: grid; place-items: center; flex: none; }
+.nvhead__ic svg { width: 24px; height: 24px; stroke: #fff; }
+.nvhead .view__title { color: #fff; border: 0; padding: 0; margin: 0; font-size: 1.4rem; }
+.nvhead p { margin: 0; color: #d3eef1; font-size: .9rem; }
+.nvhead__acts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.nvhead .pid { background: rgba(255,255,255,.14); color: #fff; }
+.nvhead .pid.is-set { background: var(--gold-light); color: #3d2800; }
+.btn--light { background: #fff; color: var(--tq-4); border: 0; font-weight: 800; }
+.btn--light:hover { background: #eaf6f7; }
+
+.nv { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 400px); gap: 16px; align-items: start; }
+.nv__main { display: grid; gap: 14px; min-width: 0; }
+.nv__side { position: sticky; top: 76px; display: grid; gap: 12px; max-height: calc(100vh - 92px); grid-template-rows: minmax(0, 1fr) auto; min-width: 0; }
+.nvp { padding: 16px 18px; margin: 0; }
+.nvp__h { display: flex; align-items: center; gap: 8px; font-size: 1.05rem; color: var(--tq-4); padding-bottom: 10px; margin-bottom: 12px; border-bottom: 1px solid var(--line); }
+.nvp__h svg { width: 20px; height: 20px; stroke: var(--tq); flex: none; }
+.nvg { display: grid; gap: 10px 12px; margin-bottom: 10px; }
+.nvg label { margin: 0; min-width: 0; }
+.nvg label > span:first-child { display: block; font-weight: 700; font-size: .88rem; color: var(--muted); margin-bottom: 4px; }
+.nvg input, .nvg select { width: 100%; }
+.nvg--patient { grid-template-columns: 2fr 1fr .8fr 1.3fr 1.1fr; }
+.nvg--4 { grid-template-columns: 2fr 1fr 1fr; }
+.nvg--2 { grid-template-columns: 1fr 1fr; }
+.nvg--pay { grid-template-columns: 1.2fr .8fr 1.6fr; align-items: end; }
+.req { color: var(--bad); }
+.nvg__unit { display: flex; align-items: stretch; }
+.nvg__unit input { border-start-end-radius: 0; border-end-end-radius: 0; }
+.nvg__unit i { font-style: normal; display: grid; place-items: center; padding: 0 10px; border: 1px solid var(--line); border-inline-start: 0; border-radius: 0 10px 10px 0; background: #f4f9fa; color: var(--muted); font-size: .85rem; }
+[dir=rtl] .nvg__unit i { border-radius: 10px 0 0 10px; }
+.seg--sm span { padding: 6px; font-size: .88rem; }
+.qgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; }
+.qgrid .check { margin: 0; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; background: #fbfdfd; display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.qgrid .check:has(input:checked) { border-color: var(--tq); background: #E4F4F5; color: var(--tq-4); font-weight: 700; }
+.qgrid .clin__hours { margin: 0; display: flex; align-items: center; gap: 8px; border: 1px dashed var(--tq); border-radius: 10px; padding: 6px 10px; }
+.qgrid .clin__hours input { width: 70px; }
+
+.nvtests { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+.nvcount { margin-inline-start: auto; background: var(--tq); color: #fff; border-radius: 999px; min-width: 28px; padding: 0 9px; text-align: center; font-size: .9rem; }
+.nvtests .tabs3 { margin-bottom: 10px; }
+.nvtests .picker { position: relative; }
+.nvtests .picker__list { position: absolute; inset-inline: 0; top: 100%; z-index: 6; max-height: 320px; overflow: auto; }
+.nvlines { overflow: auto; min-height: 120px; flex: 1; margin-top: 10px; }
+.nvlines .lines { width: 100%; }
+.nvlines .empty { font-size: .9rem; }
+.nvsum { background: linear-gradient(120deg, var(--tq-4), var(--tq)); color: #fff; border-radius: 14px; padding: 14px 16px; display: grid; gap: 8px; box-shadow: 0 10px 24px rgba(7, 76, 85, .2); }
+.nvsum__row { display: flex; justify-content: space-between; align-items: baseline; }
+.nvsum__row span { color: #cdebee; font-weight: 600; }
+.nvsum__row strong { font-size: 1.15rem; }
+.nvsum__net strong { font-size: 1.6rem; color: var(--gold-light); }
+.nvsum__paid { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0; }
+.nvsum__paid span { color: #cdebee; font-weight: 600; }
+.nvsum__paid input { width: 140px; text-align: center; font-weight: 800; }
+.nvsum .alert { margin: 0; }
+.nvsum .btn--primary { background: var(--gold-light); color: #2f1f00; border: 0; width: 100%; justify-content: center; }
+.nvsum .btn--primary svg { stroke: #2f1f00; }
+.nvsum .btn--primary:hover { background: #ffd987; }
+
+@media (max-width: 1180px) {
+  .nvg--patient { grid-template-columns: 1fr 1fr 1fr; }
+  .nvg--patient .nvg__name { grid-column: 1 / -1; }
+}
+@media (max-width: 980px) {
+  .nv { grid-template-columns: minmax(0, 1fr); }
+  .nv__side { position: static; max-height: none; grid-template-rows: auto; }
+  .nvsum { position: sticky; bottom: 8px; z-index: 4; }
+  .nvlines { max-height: 300px; }
+}
+@media (max-width: 640px) {
+  .nvg--patient, .nvg--4, .nvg--2, .nvg--pay { grid-template-columns: 1fr 1fr; }
+  .nvg__wide, .nvg--pay .paybox__code, .nvg--2 label { grid-column: 1 / -1; }
+  .nvhead { padding: 12px 14px; }
+  .nvhead__acts .btn--light { display: none; }
+  .qgrid { grid-template-columns: 1fr 1fr; gap: 6px; }
+  .qgrid .check { font-size: .85rem; padding: 7px 8px; }
+  .qgrid .clin__hours { grid-column: 1 / -1; }
+}
+.nvg--pay .paybox__code { margin: 0; min-width: 0; }
+.nvg--pay .paybox__code label span { display: block; font-weight: 700; font-size: .88rem; color: var(--muted); margin-bottom: 4px; }
+.nvg--pay .paybox__code .row-inline { display: flex; flex-wrap: nowrap; gap: 6px; align-items: stretch; margin: 0; }
+.nvg--pay .paybox__code input { flex: 1; min-width: 0; width: auto; }
+.nvg--pay .paybox__code .btn { flex: none; }

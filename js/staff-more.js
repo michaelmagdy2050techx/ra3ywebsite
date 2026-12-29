@@ -52,6 +52,14 @@
   function logPrint(id, what) { sb.rpc("log_print", { p_order: id, p_what: what }).then(function () {}); }
   L.logPrint = logPrint;
 
+  /* ---- new visit: live count of chosen tests ---- */
+  (function () {
+    var lines = document.getElementById("lines"), cnt = document.getElementById("nvCount");
+    if (!lines || !cnt) return;
+    function upd() { cnt.textContent = lines.querySelectorAll("tr").length; }
+    new MutationObserver(upd).observe(lines, { childList: true }); upd();
+  })();
+
   /* ---- buttons with data-go ---- */
   document.addEventListener("click", function (e) {
     var b = e.target.closest("[data-go]"); if (!b) return;
