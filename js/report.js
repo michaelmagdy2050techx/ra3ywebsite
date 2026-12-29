@@ -138,6 +138,28 @@
     return h("section", { class: "rep__group" }, h("h3", null, g.name), t);
   }
 
+  // written (non-numeric) result: rows of {l, v, u, r, a}
+  function textTable(name, x) {
+    var t = h("table", { class: "rep__table rep__table--text" },
+      h("thead", null, h("tr", null,
+        h("th", { class: "c-name" }, "Test"), h("th", { class: "c-val" }, "Result"), h("th", { class: "c-flag" }, ""),
+        h("th", { class: "c-unit" }, "Unit"), h("th", { class: "c-ref" }, "Reference"))));
+    var b = h("tbody");
+    (x.rows || []).forEach(function (r) {
+      b.appendChild(h("tr", { class: r.a ? "is-abn is-abn-text" : null },
+        h("td", { class: "c-name" }, h("span", null, r.l)),
+        h("td", { class: "c-val" }, r.v),
+        h("td", { class: "c-flag" }, r.a ? h("span", { class: "rep__flag rep__flag--H", title: "غير طبيعي" }, "!") : ""),
+        h("td", { class: "c-unit" }, r.u || ""),
+        h("td", { class: "c-ref" }, r.r || "")));
+    });
+    t.appendChild(b);
+    var sec = h("section", { class: "rep__group" }, h("h3", null, name));
+    if ((x.rows || []).length) sec.appendChild(t);
+    if (x.note) sec.appendChild(h("p", { class: "rep__tnote" }, x.note));
+    return sec;
+  }
+
   function render(data, opts) {
     opts = opts || {};
     if (opts.base == null) opts.base = "";
@@ -145,17 +167,27 @@
     page.appendChild(header(data, opts));
     page.appendChild(h("h2", { class: "rep__title" }, "تقرير نتيجة التحاليل", h("span", null, "Laboratory Report")));
     page.appendChild(info(data));
-    var gs = groups(data);
-    if (!gs.length) page.appendChild(h("p", { class: "rep__empty" }, "مفيش قيم متسجلة للزيارة دي لسه."));
-    gs.forEach(function (g) { page.appendChild(table(g)); });
-    var shown = {}; gs.forEach(function (g) { shown[g.name] = true; });
-    var other = (data.tests || []).filter(function (t) { return !shown[t.name]; });
-    if (gs.length && other.length) {
+    var gs = groups(data), byName = {}, texts = {}, used = {}, blocks = [], anyFlag = false, anyAbn = false;
+    gs.forEach(function (g) { byName[g.name] = g; });
+    (data.texts || []).forEach(function (x) { texts[x.test_key] = x; });
+    (data.tests || []).forEach(function (t) {
+      var g = byName[t.name], x = texts[t.test_key], done = false;
+      if (g && !used[g.name]) { used[g.name] = true; blocks.push(table(g)); done = true; }
+      if (x && !used["t:" + t.test_key] && ((x.rows || []).length || x.note)) { used["t:" + t.test_key] = true; blocks.push(textTable(t.name, x)); done = true; }
+      if (!done) t._missing = true;
+    });
+    gs.forEach(function (g) { if (!used[g.name]) { used[g.name] = true; blocks.push(table(g)); } });
+    gs.forEach(function (g) { if (g.rows.some(function (v) { return flag(v.value, v.ref_low, v.ref_high); })) anyFlag = true; });
+    (data.texts || []).forEach(function (x) { if ((x.rows || []).some(function (r) { return r.a; })) anyAbn = true; });
+    if (!blocks.length) page.appendChild(h("p", { class: "rep__empty" }, "مفيش نتايج متسجلة للزيارة دي لسه."));
+    blocks.forEach(function (b) { page.appendChild(b); });
+    var other = (data.tests || []).filter(function (t) { return t._missing; });
+    if (blocks.length && other.length) {
       page.appendChild(h("p", { class: "rep__other" }, h("b", null, data.has_file ? "نتيجتها في الملف المرفق: " : "لسه ما اتسجلتش: "),
         other.map(function (t) { return t.name; }).join("، ")));
     }
-    if (gs.some(function (g) { return g.rows.some(function (v) { return flag(v.value, v.ref_low, v.ref_high); }); })) {
-      page.appendChild(h("p", { class: "rep__legend" }, "H ▲ أعلى من المعدل الطبيعي  •  L ▼ أقل من المعدل الطبيعي"));
+    if (anyFlag || anyAbn) {
+      page.appendChild(h("p", { class: "rep__legend" }, [anyFlag ? "H ▲ أعلى من المعدل الطبيعي  •  L ▼ أقل من المعدل الطبيعي" : "", anyAbn ? "! نتيجة غير طبيعية" : ""].filter(Boolean).join("  •  ")));
     }
     if (data.comment) page.appendChild(h("div", { class: "rep__comment" }, h("b", null, "ملاحظات: "), data.comment));
     var signer = data.signer;

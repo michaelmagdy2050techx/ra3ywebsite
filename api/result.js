@@ -37,7 +37,7 @@ module.exports = async function handler(req, res) {
   // Values entered in the lab -> the page draws the report itself.
   let report = null;
   const rr = await sb("/rest/v1/rpc/result_report", { method: "POST", body: { p_code: code } });
-  if (rr.ok && rr.data && Array.isArray(rr.data.values) && rr.data.values.length) report = rr.data;
+  if (rr.ok && rr.data && ((rr.data.values || []).length || (rr.data.texts || []).length)) report = rr.data;
 
   let url = null, download = null;
   if (row.result_path) {

@@ -859,10 +859,10 @@
 
   /* ---------------- receipt ---------------- */
   var ORDER_SELECT = "id,code,status,total,discount,net,paid,notes,created_at,result_path,released_at,result_expires_at,doctor_id,clinical,sample_at,print_at,due_at,account_type,account_name," +
-    "patient_id,patients!inner(id,patient_no,full_name,phone,sex,birth_year,email),doctors(name,title),order_tests(id,name,price,test_key,finished_at,verified_at,printed_at,delivered_at),rv:result_values(count)";
+    "patient_id,patients!inner(id,patient_no,full_name,phone,sex,birth_year,email),doctors(name,title),order_tests(id,name,price,test_key,finished_at,verified_at,printed_at,delivered_at),rv:result_values(count),tx:text_results(count)";
 
   // Values entered for the visit -> the report can be drawn from them.
-  function hasValues(o) { return !!(o && o.rv && o.rv[0] && o.rv[0].count > 0); }
+  function hasValues(o) { return !!(o && ((o.rv && o.rv[0] && o.rv[0].count > 0) || (o.tx && o.tx[0] && o.tx[0].count > 0))); }
   function canRelease(o) { return o.status === "ready" || (o.status === "registered" && hasValues(o)); }
   function openReport(o, print) {
     window.open(new URL("report.html?id=" + o.id + (print ? "&print=1" : ""), location.href).href, "_blank", "noopener");
@@ -1077,6 +1077,9 @@
     }
     if (o.status !== "cancelled" && canResults() && (o.status !== "released" || isAdmin())) {
       acts.appendChild(h("button", { type: "button", class: "btn btn--sm btn--ghost", onclick: function () { enterValues(o); } }, "إدخال القيم"));
+      if (window.LabWritten && window.LabWritten.writtenTests(o).length) {
+        acts.appendChild(h("button", { type: "button", class: "btn btn--sm btn--ghost", onclick: function () { window.LabWritten.open(o, loadOrders); } }, "نتايج مكتوبة"));
+      }
     }
     if (o.status !== "cancelled" && (o.order_tests || []).length) acts.appendChild(h("button", { type: "button", class: "btn btn--sm btn--ghost", onclick: function () { openStatus(o); } }, "حالة التحاليل"));
     if (o.status !== "cancelled") acts.appendChild(h("button", { type: "button", class: "btn btn--sm btn--ghost", onclick: function () { printEnvelope(o); } }, "ظرف"));
@@ -1678,6 +1681,11 @@
       }
       ANALYTES.filter(function (a) { return a.active && (a.test_keys || []).some(function (k) { return keys[k]; }); }).forEach(addRow);
       Object.keys(cur).forEach(function (id) { if (ANALYTE[id]) addRow(ANALYTE[id]); });
+      var wt = window.LabWritten ? window.LabWritten.writtenTests(o) : [];
+      if (wt.length) {
+        $("#valuesSub").appendChild(h("span", { class: "wr__hint" }, " التحاليل دي نتيجتها مكتوبة مش أرقام: " + wt.map(function (t) { return t.name; }).join("، ") + ". ",
+          h("button", { type: "button", class: "btn btn--sm btn--ghost", onclick: function () { window.LabWritten.open(o); } }, "اكتب نتيجتها")));
+      }
       if (!tb.children.length) tb.appendChild(h("tr", { class: "vempty" }, h("td", { colspan: 5, class: "muted" }, "التحاليل دي مالهاش قيم رقمية في القايمة. لو عايز تتابع قيمة، ضيفها من تحت.")));
       // one tab per test of the visit
       var tabs = $("#valuesTabs"); tabs.innerHTML = "";

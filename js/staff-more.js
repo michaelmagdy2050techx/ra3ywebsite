@@ -266,6 +266,9 @@
     acts.appendChild(btn("زيارة جديدة", "plus", function () { L.go("new"); }, "btn--primary"));
     if (L.canResults() && o.status !== "cancelled") acts.appendChild(btn("إدخال القيم", "clipboard", function () { L.enterValues(o); }, "btn--green"));
     if (L.canResults() && o.status === "registered") acts.appendChild(btn("رفع ملف النتيجة", "sheet", function () { L.uploadResult(o); }));
+    if (L.canResults() && o.status !== "cancelled" && (o.status !== "released" || L.isAdmin()) && window.LabWritten && window.LabWritten.writtenTests(o).length) {
+      acts.appendChild(btn("نتايج مكتوبة", "clipboard", function () { window.LabWritten.open(o, function () { reloadVisit(o.id); }); }, "btn--green"));
+    }
     if (L.hasValues(o)) acts.appendChild(btn("تقرير النتيجة", "print", function () { L.openReport(o); }, o.status === "released" ? "" : "btn--primary"));
     if (L.canResults() && L.canRelease(o)) acts.appendChild(btn("اعتماد النتيجة", "check", function (e) {
       if (!confirm("اعتماد نتيجة " + p.full_name + "؟ بعد الاعتماد المريض يقدر يفتحها أونلاين.")) return;

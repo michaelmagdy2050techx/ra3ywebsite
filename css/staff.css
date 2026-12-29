@@ -748,3 +748,30 @@ tr.is-off td { opacity: .55; }
 .explain__note { margin: 0; font-size: .82rem; color: var(--muted); }
 .agerow { display: grid; grid-template-columns: repeat(5, 1fr) auto; gap: 8px; align-items: center; }
 @media (max-width: 640px) { .agerow { grid-template-columns: 1fr 1fr; } }
+
+/* النتايج المكتوبة */
+.wr .wr__test { border: 1px solid var(--line, #d6e2e5); border-radius: 12px; padding: 10px 14px 12px; margin: 0 0 14px; }
+.wr legend { font-weight: 800; padding: 0 6px; color: var(--brand, #0c7581); }
+.wr__row { display: grid; grid-template-columns: 170px minmax(0, 1fr) 110px 110px; gap: 10px; align-items: start; padding: 8px 0; border-bottom: 1px solid #edf2f3; }
+.wr__row:last-child { border-bottom: 0; }
+.wr__row.is-abn input:not([type=checkbox]) { border-color: #d64545; color: #b42318; font-weight: 700; }
+.wr__l { font-weight: 700; text-align: left; padding-top: 8px; }
+.wr__l small { color: #6b7f85; font-weight: 500; }
+.wr__in input { width: 100%; }
+.wr__chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; direction: ltr; }
+.wr__chip { font: inherit; font-size: 12.5px; border: 1px solid #cfdde0; background: #f4f9fa; border-radius: 999px; padding: 1px 10px; cursor: pointer; direction: ltr; }
+.wr__chip.is-x { border-color: #f0b8b3; background: #fff4f2; color: #b42318; }
+.wr__chip:hover, .wr__chip:focus-visible { border-color: #0c7581; }
+.wr__ref { color: #6b7f85; font-size: 13px; padding-top: 9px; }
+.wr__abn { display: flex !important; flex-direction: row !important; align-items: center; gap: 6px; font-size: 13px; padding-top: 10px; white-space: nowrap; margin: 0; }
+.wr__abn input { width: 18px; height: 18px; margin: 0; }
+dialog.wr { width: min(1100px, 96vw); max-width: none; }
+.wr__foot { display: flex; gap: 10px; align-items: flex-start; margin-top: 8px; }
+.wr__foot textarea { flex: 1; min-height: 42px; }
+.wr__hint { display: block; margin-top: 6px; color: #7a4b00; }
+@media (max-width: 760px) {
+  .wr__row { grid-template-columns: minmax(0, 1fr) auto; }
+  .wr__l { grid-column: 1 / -1; text-align: right; padding-top: 0; }
+  .wr__in { grid-column: 1 / -1; }
+  .wr__foot { flex-direction: column; align-items: stretch; }
+}
