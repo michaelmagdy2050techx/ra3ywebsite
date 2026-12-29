@@ -859,7 +859,14 @@
 
   /* ---------------- receipt ---------------- */
   var ORDER_SELECT = "id,code,status,total,discount,net,paid,notes,created_at,result_path,released_at,result_expires_at,doctor_id,clinical,sample_at,print_at,due_at,account_type,account_name," +
-    "patient_id,patients!inner(id,patient_no,full_name,phone,sex,birth_year,email),doctors(name,title),order_tests(id,name,price,test_key,finished_at,verified_at,printed_at,delivered_at)";
+    "patient_id,patients!inner(id,patient_no,full_name,phone,sex,birth_year,email),doctors(name,title),order_tests(id,name,price,test_key,finished_at,verified_at,printed_at,delivered_at),rv:result_values(count)";
+
+  // Values entered for the visit -> the report can be drawn from them.
+  function hasValues(o) { return !!(o && o.rv && o.rv[0] && o.rv[0].count > 0); }
+  function canRelease(o) { return o.status === "ready" || (o.status === "registered" && hasValues(o)); }
+  function openReport(o, print) {
+    window.open(new URL("report.html?id=" + o.id + (print ? "&print=1" : ""), location.href).href, "_blank", "noopener");
+  }
 
   function openReceipt(id) {
     sb.from("orders").select(ORDER_SELECT).eq("id", id).single().then(function (r) {
@@ -1055,11 +1062,12 @@
     if (o.status !== "cancelled") acts.appendChild(h("button", { type: "button", class: "btn btn--sm btn--ghost", onclick: function () { openLabels(o); } }, "استيكرات"));
     if (o.status !== "cancelled") {
       if (canResults() && o.status !== "released") {
-        acts.appendChild(h("button", { type: "button", class: "btn btn--sm " + (o.result_path ? "btn--ghost" : "btn--primary"), onclick: function () { uploadResult(o); } },
-          o.result_path ? "تغيير الملف" : "رفع النتيجة"));
+        acts.appendChild(h("button", { type: "button", class: "btn btn--sm " + (o.result_path || hasValues(o) ? "btn--ghost" : "btn--primary"), onclick: function () { uploadResult(o); } },
+          o.result_path ? "تغيير الملف" : hasValues(o) ? "رفع ملف" : "رفع النتيجة"));
       }
       if (o.result_path) acts.appendChild(h("button", { type: "button", class: "btn btn--sm btn--ghost", onclick: function () { viewResult(o); } }, "عرض"));
-      if (canResults() && o.status === "ready") {
+      if (hasValues(o)) acts.appendChild(h("button", { type: "button", class: "btn btn--sm " + (o.status === "released" ? "btn--ghost" : "btn--primary"), onclick: function () { openReport(o); } }, "التقرير"));
+      if (canResults() && canRelease(o)) {
         acts.appendChild(h("button", { type: "button", class: "btn btn--sm btn--primary", onclick: function (e) { releaseResult(o, e.target); } }, "اعتماد"));
       }
       if (o.status === "released") {
@@ -2719,6 +2727,7 @@
     rangeFor: rangeFor, flagOf: flagOf, siteUrl: siteUrl, waTo: waTo, resultWa: resultWa, smsLink: smsLink, sendEmail: sendEmail,
     openReceipt: openReceipt, openLabels: openLabels, printEnvelope: printEnvelope, openStatus: openStatus,
     enterValues: enterValues, collect: collect, orderDetails: orderDetails, releaseResult: releaseResult, uploadResult: uploadResult,
+    hasValues: hasValues, canRelease: canRelease, openReport: openReport,
     setStep: setStep, orderRow: orderRow, isLate: isLate, readyBy: readyBy, lastBackup: lastBackup, refreshRow: refreshRow, openPatient: openPatient, loadOrders: loadOrders, priceOf: priceOf, loadPartners: loadPartners, initials: initials
   };
 })();

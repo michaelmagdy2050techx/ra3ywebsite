@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>تقرير النتيجة – معمل الراعي الصالح</title>
+  <link rel="icon" href="../images/favicon.png" type="image/png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/report.css">
+  <style>
+    body { margin: 0; background: #e9f0f1; font-family: "Cairo", system-ui, sans-serif; color: #10232a; }
+    .bar { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 16px; background: #0f4c56; color: #fff; }
+    .bar h1 { font-size: 16px; margin: 0 0 0 auto; }
+    .bar button, .bar a { font: inherit; font-size: 14px; font-weight: 700; border: 0; border-radius: 8px; padding: 7px 14px; cursor: pointer; background: rgba(255,255,255,.14); color: #fff; text-decoration: none; }
+    .bar .main { background: #fff; color: #0f4c56; }
+    .bar button:disabled { opacity: .5; cursor: default; }
+    .sheet { margin: 18px auto; max-width: 210mm; box-shadow: 0 4px 24px rgba(16,35,42,.12); background: #fff; }
+    .msg { max-width: 520px; margin: 60px auto; text-align: center; background: #fff; border-radius: 12px; padding: 30px; }
+    .note { max-width: 210mm; margin: 12px auto 0; background: #fff7e6; border: 1px solid #f2d49b; color: #7a4b00; border-radius: 10px; padding: 8px 14px; font-size: 14px; }
+    dialog { border: 0; border-radius: 14px; padding: 18px; width: min(520px, 92vw); font-family: inherit; }
+    dialog textarea { width: 100%; min-height: 120px; font: inherit; padding: 8px; border: 1px solid #cfdcdf; border-radius: 8px; box-sizing: border-box; }
+    dialog menu { display: flex; gap: 8px; justify-content: flex-start; padding: 0; margin: 12px 0 0; }
+    dialog button { font: inherit; font-weight: 700; border: 0; border-radius: 8px; padding: 7px 16px; cursor: pointer; background: #e6eef0; }
+    dialog button.main { background: #0c7581; color: #fff; }
+    @media print {
+      body { background: #fff; }
+      .bar, .note, dialog { display: none !important; }
+      .sheet { margin: 0; box-shadow: none; max-width: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="bar" id="bar" hidden>
+    <h1 id="barTitle">تقرير النتيجة</h1>
+    <button type="button" class="main" id="printBtn">طباعة / حفظ PDF</button>
+    <button type="button" id="commentBtn">ملاحظات على التقرير</button>
+    <a id="waBtn" target="_blank" rel="noopener" hidden>ابعت للمريض</a>
+    <button type="button" id="closeBtn">قفل</button>
+  </div>
+  <p class="note" id="note" hidden></p>
+  <div class="sheet" id="sheet"></div>
+  <div class="msg" id="msg">لحظة…</div>
+
+  <dialog id="commentDlg">
+    <form method="dialog" id="commentForm">
+      <h2 style="margin:0 0 8px;font-size:17px">ملاحظات على التقرير</h2>
+      <p style="margin:0 0 8px;color:#5b6f76;font-size:13px">بتظهر للمريض تحت النتايج. سيبها فاضية لو مفيش.</p>
+      <textarea name="comment" maxlength="1000"></textarea>
+      <menu><button class="main" value="save">حفظ</button><button value="cancel" formnovalidate>إلغاء</button></menu>
+    </form>
+  </dialog>
+
+  <script src="../js/config.js"></script>
+  <script src="../js/vendor/supabase.js"></script>
+  <script src="../js/qrcode.js"></script>
+  <script src="../js/report.js"></script>
+  <script>
+  (function () {
+    "use strict";
+    var cfg = (window.LAB && window.LAB.supabase) || {};
+    var msg = document.getElementById("msg");
+    var id = new URLSearchParams(location.search).get("id") || "";
+    function fail(t) { msg.textContent = t; msg.hidden = false; }
+    if (!/^[0-9a-f-]{36}$/i.test(id)) return fail("لينك التقرير ناقص.");
+    if (!cfg.url || !cfg.anonKey) return fail("قاعدة البيانات مش متوصلة.");
+    var sb = window.supabase.createClient(cfg.url, cfg.anonKey, {
+      auth: { persistSession: true, autoRefreshToken: true, storageKey: "lab-staff-auth" }
+    });
+    var data = null, role = null;
+    var site = new URL("../", location.href).href;
+
+    function draw() {
+      var sheet = document.getElementById("sheet");
+      sheet.innerHTML = "";
+      sheet.appendChild(window.LabReport.render(data, { base: "../", qrUrl: site + "result.html?code=" + data.code }));
+      document.title = "تقرير " + data.patient.name + " – " + data.code;
+      document.getElementById("barTitle").textContent = "تقرير " + data.patient.name;
+      var note = document.getElementById("note");
+      var t = data.status === "cancelled" ? "الزيارة دي ملغية." :
+        !data.released_at ? "النتيجة لسه ما اتعتمدتش: التقرير بيطلع مكتوب عليه «مسودة»، والمريض مش هيشوفه لحد ما تتعتمد." :
+        data.has_file ? "الزيارة دي ليها ملف نتيجة مرفوع كمان: المريض هيشوف الاتنين." : "";
+      note.textContent = t; note.hidden = !t;
+    }
+
+    sb.auth.getSession().then(function (s) {
+      if (!s.data.session) return fail("لازم تسجل دخول من صفحة الموظفين الأول.");
+      return sb.from("staff").select("role").eq("id", s.data.session.user.id).maybeSingle().then(function (r) {
+        role = r.data && r.data.role;
+        return sb.rpc("staff_report", { p_order: id });
+      }).then(function (r) {
+        if (r.error) return fail(r.error.code === "42501" ? "مش مسموحلك تشوف التقرير ده." : "حصلت مشكلة: " + r.error.message);
+        if (!r.data) return fail("الزيارة دي مش موجودة.");
+        data = r.data;
+        msg.hidden = true;
+        document.getElementById("bar").hidden = false;
+        document.getElementById("commentBtn").hidden = !(role === "admin" || role === "tech") || data.status === "cancelled";
+        draw();
+        if (new URLSearchParams(location.search).get("print") === "1") setTimeout(doPrint, 400);
+      });
+    }, function () { fail("مفيش اتصال بالإنترنت."); });
+
+    function doPrint() {
+      sb.rpc("log_print", { p_order: id, p_what: "report" }).then(function () {}, function () {});
+      window.print();
+    }
+    document.getElementById("printBtn").addEventListener("click", doPrint);
+    document.getElementById("closeBtn").addEventListener("click", function () {
+      window.close();
+      setTimeout(function () { location.href = "./"; }, 300);
+    });
+    var dlg = document.getElementById("commentDlg");
+    document.getElementById("commentBtn").addEventListener("click", function () {
+      dlg.querySelector("textarea").value = data.comment || "";
+      dlg.showModal();
+    });
+    dlg.addEventListener("close", function () {
+      if (dlg.returnValue !== "save") return;
+      var v = dlg.querySelector("textarea").value.trim() || null;
+      sb.from("orders").update({ report_comment: v }).eq("id", id).select("id").single().then(function (r) {
+        if (r.error) { alert("ما اتحفظتش: " + r.error.message); return; }
+        data.comment = v; draw();
+      });
+    });
+  })();
+  </script>
+</body>
+</html>

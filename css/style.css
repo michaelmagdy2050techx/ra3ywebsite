@@ -654,3 +654,15 @@ html[dir="rtl"] .tray__open { padding: 8px 8px 8px 22px; }
   .nav a.nav__staff { display: block; margin-top: 8px; padding: 12px; text-align: center; border-radius: 999px;
     background: var(--brand-gold); color: var(--tq-4); font-weight: 700; }
 }
+
+/* تقرير النتيجة على صفحة "نتيجتك" */
+.rxrep { padding: 0 0 48px; }
+.rxrep__bar { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-bottom: 14px; }
+.rxrep__sheet { overflow-x: auto; }
+.rxrep__sheet .rep { box-shadow: 0 6px 30px rgba(12, 60, 70, .12); border-radius: 10px; }
+@media print {
+  body.has-report > *:not(main), body.has-report main > *:not(.rxrep), body.has-report .rxrep__bar { display: none !important; }
+  body.has-report { background: #fff !important; }
+  body.has-report .rxrep { padding: 0; }
+  body.has-report .rxrep__sheet .rep { box-shadow: none; border-radius: 0; }
+}

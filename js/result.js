@@ -17,6 +17,7 @@
       not_configured: "الخدمة دي لسه بتتجهز. كلمنا على واتساب ونبعتلك النتيجة.",
       hello: "أهلاً {name}",
       ok: "نتيجتك جاهزة. الرابط ده شغال ١٠ دقايق، ولو قفل افتح الصفحة تاني.",
+      okReport: "نتيجتك جاهزة. اضغط «اعرض التقرير» تشوفها، وتقدر تطبعها أو تحفظها PDF.",
       okUntil: "متاحة أونلاين لحد {date}.",
       not_ready: "نتيجتك لسه بتتجهز. هنبعتلك رسالة على واتساب أول ما تخلص.",
       expired: "مدة النتيجة أونلاين خلصت. كلمنا على واتساب ونبعتهالك تاني.",
@@ -33,6 +34,7 @@
       not_configured: "This service is being set up. Message us on WhatsApp and we'll send your result.",
       hello: "Hello {name}",
       ok: "Your result is ready. This link works for 10 minutes; if it stops, open this page again.",
+      okReport: "Your result is ready. Tap “Show report” to view it, then print it or save it as PDF.",
       okUntil: "Available online until {date}.",
       not_ready: "Your result isn't ready yet. We'll message you on WhatsApp as soon as it is.",
       expired: "Your result is no longer available online. Message us on WhatsApp and we'll resend it.",
@@ -89,7 +91,7 @@
     var j = lastData; if (!j) return;
     var lang = site.lang();
     document.getElementById("rxHello").textContent = s("hello", { name: j.name || "" }).trim();
-    var msg = j.status === "unpaid" ? s("unpaid", { due: site.num(j.due, lang) }) : s(j.status === "ok" ? "ok" : j.status);
+    var msg = j.status === "unpaid" ? s("unpaid", { due: site.num(j.due, lang) }) : s(j.status === "ok" ? (j.url ? "ok" : "okReport") : j.status);
     if (j.status === "ok" && j.expiresAt) {
       msg += " " + s("okUntil", { date: new Date(j.expiresAt).toLocaleDateString(lang === "ar" ? "ar-EG" : "en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Cairo" }) });
     }
@@ -97,12 +99,33 @@
     done.classList.toggle("is-wait", j.status !== "ok");
     document.getElementById("rxActions").hidden = j.status !== "ok";
     if (j.status === "ok") {
-      document.getElementById("rxOpen").href = j.url;
-      document.getElementById("rxDownload").href = j.download;
+      var open = document.getElementById("rxOpen"), dl = document.getElementById("rxDownload");
+      open.hidden = dl.hidden = !j.url;
+      if (j.url) { open.href = j.url; dl.href = j.download; }
+      open.classList.toggle("btn--solid", !j.report); open.classList.toggle("btn--outline", !!j.report);
+      document.getElementById("rxShowReport").hidden = !j.report;
     }
     document.getElementById("rxAsk").href = site.waLink(s("ask", { code: j.code }));
   }
+  var rep = document.getElementById("rxReport");
+  function showReport() {
+    var j = lastData; if (!j || !j.report) return;
+    var sheet = document.getElementById("rxSheet");
+    sheet.innerHTML = "";
+    sheet.appendChild(window.LabReport.render(j.report, { base: "", qrUrl: new URL("result.html?code=" + j.code, location.href).href }));
+    rep.hidden = false;
+    document.body.classList.add("has-report");
+    rep.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+  function hideReport() {
+    rep.hidden = true; document.getElementById("rxSheet").innerHTML = "";
+    document.body.classList.remove("has-report");
+  }
+  document.getElementById("rxShowReport").addEventListener("click", showReport);
+  document.getElementById("rxHide").addEventListener("click", function () { hideReport(); done.scrollIntoView({ block: "center" }); });
+  document.getElementById("rxPrint").addEventListener("click", function () { window.print(); });
   document.getElementById("rxAgain").addEventListener("click", function () {
+    hideReport();
     lastData = null; done.hidden = true; form.hidden = false; form.reset(); form.code.focus();
   });
   document.addEventListener("langchange", function () { render(); if (!err.hidden) err.hidden = true; });

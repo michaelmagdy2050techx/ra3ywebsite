@@ -1,6 +1,7 @@
 // POST /api/result  { code: "12345678", last4: "5678" }
 // Checks the code + last 4 phone digits in the database, then returns a
-// download link that works for 10 minutes only. The results bucket stays private.
+// download link that works for 10 minutes only (the results bucket stays private),
+// and the report data when the lab entered the values.
 const { sb, send, readBody, clientIp, configured, missing, SUPABASE_URL } = require("./_supabase");
 
 const AR_DIGITS = "٠١٢٣٤٥٦٧٨٩";
@@ -31,23 +32,35 @@ module.exports = async function handler(req, res) {
   if (row.status === "not_ready") return send(res, 200, { status: "not_ready", name: row.patient_name });
   if (row.status === "expired") return send(res, 200, { status: "expired", name: row.patient_name });
   if (row.status === "unpaid") return send(res, 200, { status: "unpaid", name: row.patient_name, due: Number(row.due) });
-  if (row.status !== "ok" || !row.result_path) return send(res, 502, { error: "server" });
+  if (row.status !== "ok") return send(res, 502, { error: "server" });
 
-  const path = String(row.result_path).split("/").map(encodeURIComponent).join("/");
-  const s = await sb("/storage/v1/object/sign/results/" + path, {
-    method: "POST",
-    body: { expiresIn: 600 }
-  });
-  const signed = s.ok && s.data && (s.data.signedURL || s.data.signedUrl);
-  if (!signed) return send(res, 502, { error: "file" });
+  // Values entered in the lab -> the page draws the report itself.
+  let report = null;
+  const rr = await sb("/rest/v1/rpc/result_report", { method: "POST", body: { p_code: code } });
+  if (rr.ok && rr.data && Array.isArray(rr.data.values) && rr.data.values.length) report = rr.data;
 
-  const url = /^https?:/.test(signed) ? signed : SUPABASE_URL + "/storage/v1" + signed;
+  let url = null, download = null;
+  if (row.result_path) {
+    const path = String(row.result_path).split("/").map(encodeURIComponent).join("/");
+    const s = await sb("/storage/v1/object/sign/results/" + path, {
+      method: "POST",
+      body: { expiresIn: 600 }
+    });
+    const signed = s.ok && s.data && (s.data.signedURL || s.data.signedUrl);
+    if (signed) {
+      url = /^https?:/.test(signed) ? signed : SUPABASE_URL + "/storage/v1" + signed;
+      download = url + (url.includes("?") ? "&" : "?") + "download=" + encodeURIComponent("result-" + code + ".pdf");
+    }
+  }
+  if (!url && !report) return send(res, 502, { error: "file" });
+
   return send(res, 200, {
     status: "ok",
     name: row.patient_name,
     releasedAt: row.released_at,
     expiresAt: row.expires_at,
     url,
-    download: url + (url.includes("?") ? "&" : "?") + "download=" + encodeURIComponent("result-" + code + ".pdf")
+    download,
+    report
   });
 };

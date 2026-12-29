@@ -266,6 +266,11 @@
     acts.appendChild(btn("زيارة جديدة", "plus", function () { L.go("new"); }, "btn--primary"));
     if (L.canResults() && o.status !== "cancelled") acts.appendChild(btn("إدخال القيم", "clipboard", function () { L.enterValues(o); }, "btn--green"));
     if (L.canResults() && o.status === "registered") acts.appendChild(btn("رفع ملف النتيجة", "sheet", function () { L.uploadResult(o); }));
+    if (L.hasValues(o)) acts.appendChild(btn("تقرير النتيجة", "print", function () { L.openReport(o); }, o.status === "released" ? "" : "btn--primary"));
+    if (L.canResults() && L.canRelease(o)) acts.appendChild(btn("اعتماد النتيجة", "check", function (e) {
+      if (!confirm("اعتماد نتيجة " + p.full_name + "؟ بعد الاعتماد المريض يقدر يفتحها أونلاين.")) return;
+      L.releaseResult(o, e.currentTarget); setTimeout(function () { reloadVisit(o.id); }, 1200);
+    }, "btn--green"));
     acts.appendChild(btn("الزيارات", "list", function () { L.go("orders"); }));
     acts.appendChild(btn("طباعة باركود", "list", function () { L.openLabels(o); }));
     acts.appendChild(btn("إيصال A4", "print", function () { L.openReceipt(o.id); }));
