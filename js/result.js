@@ -21,6 +21,7 @@
       okUntil: "متاحة أونلاين لحد {date}.",
       not_ready: "نتيجتك لسه بتتجهز. هنبعتلك رسالة على واتساب أول ما تخلص.",
       expired: "مدة النتيجة أونلاين خلصت. كلمنا على واتساب ونبعتهالك تاني.",
+      no_file: "نتيجتك اتعتمدت، بس ملفها لسه ما اترفعش على الموقع. كلمنا على واتساب ونبعتهالك على طول.",
       unpaid: "نتيجتك جاهزة، بس فيه مبلغ متبقي {due} جنيه. ادفعه في المعمل، وبعدها تقدر تفتح النتيجة من هنا على طول.",
       ask: "أهلاً، عايز حد يشرحلي نتيجتي. الكود: {code}",
       wait: "لحظة…"
@@ -38,6 +39,7 @@
       okUntil: "Available online until {date}.",
       not_ready: "Your result isn't ready yet. We'll message you on WhatsApp as soon as it is.",
       expired: "Your result is no longer available online. Message us on WhatsApp and we'll resend it.",
+      no_file: "Your result is approved, but its file isn't on the site yet. Message us on WhatsApp and we'll send it right away.",
       unpaid: "Your result is ready, but there is a remaining balance of EGP {due}. Pay it at the lab and you can open your result here straight away.",
       ask: "Hi, could someone explain my result? Code: {code}",
       wait: "One moment…"

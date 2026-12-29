@@ -148,6 +148,12 @@
     var gs = groups(data);
     if (!gs.length) page.appendChild(h("p", { class: "rep__empty" }, "مفيش قيم متسجلة للزيارة دي لسه."));
     gs.forEach(function (g) { page.appendChild(table(g)); });
+    var shown = {}; gs.forEach(function (g) { shown[g.name] = true; });
+    var other = (data.tests || []).filter(function (t) { return !shown[t.name]; });
+    if (gs.length && other.length) {
+      page.appendChild(h("p", { class: "rep__other" }, h("b", null, data.has_file ? "نتيجتها في الملف المرفق: " : "لسه ما اتسجلتش: "),
+        other.map(function (t) { return t.name; }).join("، ")));
+    }
     if (gs.some(function (g) { return g.rows.some(function (v) { return flag(v.value, v.ref_low, v.ref_high); }); })) {
       page.appendChild(h("p", { class: "rep__legend" }, "H ▲ أعلى من المعدل الطبيعي  •  L ▼ أقل من المعدل الطبيعي"));
     }

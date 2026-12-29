@@ -52,7 +52,11 @@ module.exports = async function handler(req, res) {
       download = url + (url.includes("?") ? "&" : "?") + "download=" + encodeURIComponent("result-" + code + ".pdf");
     }
   }
-  if (!url && !report) return send(res, 502, { error: "file" });
+  if (!url && !report) {
+    // Approved, but no values and no file yet: tell the patient to ask the lab.
+    if (!row.result_path) return send(res, 200, { status: "no_file", name: row.patient_name });
+    return send(res, 502, { error: "file" });
+  }
 
   return send(res, 200, {
     status: "ok",
