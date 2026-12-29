@@ -320,7 +320,7 @@
   /* ================= NEW VISIT ================= */
   var lines = [];
   var selectPatient = null;
-  var patientId = null;
+  var patientId = null, newNo = null, reserving = false;
   var newInit = false;
   TESTS.forEach(function (t) { t._n = norm([t.code, t.ar, t.en, (t.aka || []).join(" ")].join(" ")); });
   var TEST_BY = {}; TESTS.forEach(function (t) { TEST_BY[t.id] = t; });
@@ -415,13 +415,31 @@
     if (newInit) return; newInit = true;
     var f = $("#newForm");
 
+    // كود المريض الجديد بيتحجز لوحده أول ما الموبايل يكمل
+    function showNewNo() {
+      if (patientId || !newNo) return;
+      $("#patientNo").textContent = "كود المريض الجديد: " + newNo;
+      $("#patientNo").classList.add("is-set");
+      if (document.activeElement !== f.patient_no) { f.patient_no.value = newNo; f.patient_no.dataset.auto = "1"; }
+    }
+    function reserveNo() {
+      if (newNo) { showNewNo(); return; }
+      if (reserving) return; reserving = true;
+      sb.rpc("reserve_patient_no").then(function (r) {
+        reserving = false;
+        if (r.error || !r.data) return; // لو الخاصية لسه مش متركّبة، يفضل زي الأول
+        newNo = String(r.data); showNewNo();
+      });
+    }
+
     f.phone.addEventListener("input", function () {
       var p = phone(f.phone.value);
       patientId = null; $("#patientHint").hidden = true;
       var box = $("#matches"); box.hidden = true; box.innerHTML = "";
       if (!validPhone(p)) return;
       sb.from("patients").select("id,patient_no,full_name,phone,sex,birth_year").eq("phone", p).order("created_at").then(function (r) {
-        if (phone(f.phone.value) !== p || !r.data || !r.data.length) return;
+        if (phone(f.phone.value) !== p) return;
+        if (!r.data || !r.data.length) { reserveNo(); return; }
         box.appendChild(h("span", { class: "muted" }, "متسجل قبل كده على الرقم ده:"));
         r.data.forEach(function (pt) {
           box.appendChild(h("button", { type: "button", class: "chip", onclick: function () { pickPatient(pt); } }, pt.full_name, h("small", { dir: "ltr" }, " " + pidText(pt))));
@@ -449,7 +467,7 @@
       var hint = $("#patientHint");
       hint.textContent = pt ? "مريض متسجل: " + pt.full_name + " (كود " + pt.patient_no + ") — هتتسجل الزيارة على ملفه." : "";
       hint.hidden = !pt;
-      if (!pt) f.full_name.focus();
+      if (!pt) { if (f.patient_no.dataset.auto || !digits(f.patient_no.value)) { f.patient_no.value = ""; delete f.patient_no.dataset.auto; } if (validPhone(phone(f.phone.value))) reserveNo(); f.full_name.focus(); }
     }
     f.full_name.addEventListener("input", function () { if (patientId) pickPatient(null); });
 
@@ -457,7 +475,9 @@
     var pidTimer;
     f.patient_no.addEventListener("input", function () {
       clearTimeout(pidTimer);
+      delete f.patient_no.dataset.auto;
       var n = digits(f.patient_no.value), err = $("#patientHint");
+      if (n && n === newNo && !patientId) { err.hidden = true; return; }
       if (!n) { if (patientId) { f.phone.value = ""; pickPatient(null); } return; }
       pidTimer = setTimeout(function () {
         sb.from("patients").select("id,patient_no,full_name,phone,sex,birth_year").eq("patient_no", n).maybeSingle().then(function (r) {
@@ -626,7 +646,8 @@
         p_account_name: (acc === "lab" || acc === "contract") ? f.account_name.value.trim() : null,
         p_extra: {
           weight: f.weight.value, height: f.height.value, address: f.address.value.trim(),
-          pay_method: f.pay_method.value, discount_code: codeApplied ? codeApplied.code : ""
+          pay_method: f.pay_method.value, discount_code: codeApplied ? codeApplied.code : "",
+          patient_no: patientId ? "" : newNo || ""
         }
       }).then(function (r) {
         if (r.error) { busy(btn, false); showErr(err, r.error); return; }
@@ -636,8 +657,9 @@
           busy(btn, false);
           var paidNow = free ? 0 : f.paid.value === "" ? total - disc : num(f.paid.value);
           document.dispatchEvent(new CustomEvent("lab:visit-saved", { detail: { order_id: row.order_id } }));
+          var savedNo = patientId ? null : newNo; if (!patientId) newNo = null;
           resetNew();
-          okPop("تم حفظ الزيارة", [["كود الزيارة", row.order_code], ["الصافي", money(Math.max(total - disc, 0))], ["المدفوع", money(paidNow)]], 1300);
+          okPop("تم حفظ الزيارة", [["كود الزيارة", row.order_code]].concat(savedNo ? [["كود المريض", savedNo]] : []).concat([ ["الصافي", money(Math.max(total - disc, 0))], ["المدفوع", money(paidNow)]]), 1300);
           go("visit/" + row.order_id);
           setTimeout(function () { openReceipt(row.order_id); }, 1300);
         });
@@ -853,7 +875,7 @@
     $("#accountNameWrap").hidden = true; $("#priceListHint").hidden = true; $("#codeHint").hidden = true;
     listPrices = null; codeApplied = null;
     $("#patientNo").textContent = "مريض جديد — الكود بيطلع بعد التسجيل"; $("#patientNo").classList.remove("is-set");
-    $("#matches").hidden = true; $("#patientHint").hidden = true;
+    $("#matches").hidden = true; $("#patientHint").hidden = true; delete f.patient_no.dataset.auto;
     fillDoctorSelect(""); renderLines();
   }
 
