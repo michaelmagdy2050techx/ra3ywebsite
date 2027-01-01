@@ -36,6 +36,8 @@ public class MainActivity extends Activity {
 
     private static final String HOST = "ra3ywebsite.vercel.app";
     private static final String HOME = "https://" + HOST + "/";
+    private static final String STAFF = HOME + "staff/";
+    private static final String PREFS = "ra3y", PREF_STAFF = "staffDevice";
     private static final int FILE_REQUEST = 1001;
 
     private WebView web;
@@ -43,6 +45,7 @@ public class MainActivity extends Activity {
     private ValueCallback<Uri[]> fileCallback;
     private boolean showingOffline = false;
     private String lastUrl = HOME;
+    private boolean clearHistoryNext = false;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -69,7 +72,7 @@ public class MainActivity extends Activity {
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setJavaScriptCanOpenWindowsAutomatically(true);
         s.setSupportMultipleWindows(true);
-        s.setUserAgentString(s.getUserAgentString() + " Ra3yLabApp/1.0");
+        s.setUserAgentString(s.getUserAgentString() + " Ra3yLabApp/1.1");
         CookieManager.getInstance().setAcceptCookie(true);
         if (Build.VERSION.SDK_INT >= 21) CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);
 
@@ -98,7 +101,7 @@ public class MainActivity extends Activity {
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         Uri d = intent.getData();
-        if (d != null && HOST.equals(d.getHost())) web.loadUrl(d.toString());
+        if (d != null && HOST.equals(d.getHost())) { showingOffline = false; web.loadUrl(d.toString()); }
     }
 
     @Override
@@ -181,17 +184,22 @@ public class MainActivity extends Activity {
         @Override
         public void onPageFinished(WebView view, String url) {
             bar.setVisibility(View.GONE);
+            // Android also reports "finished" for a page that failed to load.
+            if (showingOffline || !isStaff(url)) return;
+            // This phone is used by the lab's staff: with no internet, open the dashboard.
+            getSharedPreferences(PREFS, MODE_PRIVATE).edit().putBoolean(PREF_STAFF, true).apply();
+            if (clearHistoryNext) { clearHistoryNext = false; view.clearHistory(); }
         }
 
         @Override
         @SuppressWarnings("deprecation")
         public void onReceivedError(WebView view, int code, String desc, String failingUrl) {
-            if (failingUrl != null && failingUrl.equals(view.getUrl())) showOffline(failingUrl);
+            if (failingUrl != null && failingUrl.equals(view.getUrl())) pageFailed(failingUrl);
         }
 
         @Override
         public void onReceivedError(WebView view, WebResourceRequest req, android.webkit.WebResourceError err) {
-            if (req.isForMainFrame()) showOffline(req.getUrl().toString());
+            if (req.isForMainFrame()) pageFailed(req.getUrl().toString());
         }
     }
 
@@ -252,6 +260,27 @@ public class MainActivity extends Activity {
 
     /* ---------- offline page ---------- */
 
+    private boolean isStaff(String url) {
+        if (url == null) return false;
+        Uri u = Uri.parse(url);
+        String p = u.getPath();
+        return HOST.equals(u.getHost()) && ("/staff".equals(p) || "/staff/".equals(p) || "/staff/index.html".equals(p));
+    }
+
+    /**
+     * A page could not load. The staff dashboard keeps its own copy on the phone
+     * (sw.js) and can register visits with no internet, so a staff phone goes
+     * there. If the dashboard itself failed, there is no copy yet: show the message.
+     */
+    private void pageFailed(final String url) {
+        boolean staffPhone = getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(PREF_STAFF, false);
+        if (!staffPhone || isStaff(url)) { clearHistoryNext = false; showOffline(url); return; }
+        clearHistoryNext = true; // so Back leaves the app instead of retrying the failed page
+        web.post(new Runnable() {
+            @Override public void run() { web.loadUrl(STAFF); }
+        });
+    }
+
     private void showOffline(String url) {
         if (url != null && url.startsWith("http")) lastUrl = url;
         showingOffline = true;
@@ -263,7 +292,9 @@ public class MainActivity extends Activity {
             + "button{font-size:17px;font-weight:700;padding:12px 30px;border:0;border-radius:999px;background:#fff;color:#0C7581}</style>"
             + "</head><body><div><h1>مفيش اتصال بالإنترنت</h1>"
             + "<p>اتأكد إن النت شغال وجرب تاني.<br>No internet connection.</p>"
-            + "<button onclick='Ra3yApp.retry()'>حاول تاني</button></div></body></html>";
+            + "<button onclick='Ra3yApp.retry()'>حاول تاني</button>"
+            + "<p style='margin:22px 0 0;font-size:14px'>لموظفي المعمل: افتح لوحة المعمل مرة والنت شغال، وبعدها هتفتح من غير نت.</p>"
+            + "</div></body></html>";
         web.loadDataWithBaseURL(null, html, "text/html", "utf-8", null);
     }
 
