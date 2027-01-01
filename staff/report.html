@@ -25,6 +25,12 @@
     dialog menu { display: flex; gap: 8px; justify-content: flex-start; padding: 0; margin: 12px 0 0; }
     dialog button { font: inherit; font-weight: 700; border: 0; border-radius: 8px; padding: 7px 16px; cursor: pointer; background: #e6eef0; }
     dialog button.main { background: #0c7581; color: #fff; }
+    #commentForm textarea { unicode-bidi: plaintext; }
+    .cm__head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 6px; font-size: 14px; }
+    .cm__head button, .cm__chips button { font: inherit; font-size: 13px; padding: 5px 10px; border: 1px solid #cfdfe3; border-radius: 99px; background: #fff; color: #17414a; cursor: pointer; }
+    .cm__head [aria-pressed=true], .cm__chips .is-mine { background: #e2f3f4; border-color: #1a8c99; }
+    .cm__chips { display: flex; flex-wrap: wrap; gap: 6px; max-height: 150px; overflow: auto; margin-bottom: 8px; }
+    .cm__full { color: #a4261d; margin: 0 0 8px; font-size: 13px; }
     @media print {
       body { background: #fff; }
       .bar, .note, dialog { display: none !important; }
@@ -48,6 +54,7 @@
     <form method="dialog" id="commentForm">
       <h2 style="margin:0 0 8px;font-size:17px">ملاحظات على التقرير</h2>
       <p style="margin:0 0 8px;color:#5b6f76;font-size:13px">بتظهر للمريض تحت النتايج. سيبها فاضية لو مفيش.</p>
+      <div id="commentPick"></div>
       <textarea name="comment" maxlength="1000"></textarea>
       <menu><button class="main" value="save">حفظ</button><button value="cancel" formnovalidate>إلغاء</button></menu>
     </form>
@@ -57,6 +64,7 @@
   <script src="../js/vendor/supabase.js"></script>
   <script src="../js/qrcode.js"></script>
   <script src="../js/report.js"></script>
+  <script src="../js/comments.js"></script>
   <script>
   (function () {
     "use strict";
@@ -114,6 +122,8 @@
     var dlg = document.getElementById("commentDlg");
     document.getElementById("commentBtn").addEventListener("click", function () {
       dlg.querySelector("textarea").value = data.comment || "";
+      var pick = document.getElementById("commentPick"); pick.innerHTML = "";
+      pick.appendChild(window.LabComments.picker(sb, (data.tests || []).map(function (t) { return t.test_key; }), dlg.querySelector("textarea")));
       dlg.showModal();
     });
     dlg.addEventListener("close", function () {

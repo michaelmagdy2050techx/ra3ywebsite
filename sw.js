@@ -2,9 +2,9 @@
    أي طلب لقاعدة البيانات أو /api بيعدّي زي ما هو ومش بيتخزّن.
    شغال على /staff/ بس، وموقع المرضى مالوش علاقة بيه. */
 "use strict";
-var CACHE = "lab-staff-v1";
+var CACHE = "lab-staff-v2";
 var SHELL = ["/staff/", "/css/staff.css", "/js/config.js", "/js/tests-data.js", "/js/vendor/supabase.js", "/js/xlsx-lite.js",
-  "/js/barcode.js", "/js/qrcode.js", "/js/offline.js", "/js/staff.js", "/js/written.js", "/js/staff-more.js", "/js/culture.js",
+  "/js/barcode.js", "/js/qrcode.js", "/js/offline.js", "/js/staff.js", "/js/written.js", "/js/staff-more.js", "/js/culture.js", "/js/units.js", "/js/comments.js",
   "/images/favicon.png", "/images/brand/emblem.png"];
 
 self.addEventListener("install", function (e) {

@@ -107,7 +107,7 @@
   function info(data) {
     var p = data.patient || {};
     var cells = [
-      ["اسم المريض", p.name || "—"],
+      ["اسم المريض", (p.title ? p.title + " / " : "") + (p.name || "—")],
       ["كود المريض", p.patient_no ? String(p.patient_no) : "—"],
       ["السن / النوع", [age(p, data.sample_at || data.created_at), sex(p)].filter(Boolean).join(" • ") || "—"],
       ["الطبيب المحوّل", data.doctor ? drName(data.doctor) : "—"],

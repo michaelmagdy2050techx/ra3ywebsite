@@ -739,6 +739,7 @@ tr.is-off td { opacity: .55; }
   body.printing-quote .quote-sheet { box-shadow: none; padding: 0; }
 }
 .vtabs { margin: 0 0 10px; }
+.dlg form > .vtabs:not([hidden]) { display: flex; gap: 6px; }
 .agetag { color: var(--tq); font-weight: 700; font-size: .72rem; }
 .explain { display: grid; gap: 10px; min-width: min(560px, 82vw); }
 .explain__item { border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; }
@@ -925,3 +926,20 @@ tr.is-off td { opacity: .5; } tr.is-off td:last-child { opacity: 1; }
 .nvg__unit input { -moz-appearance: textfield; appearance: textfield; min-width: 0; }
 .nvg__unit input::-webkit-inner-spin-button { display: none; }
 .nvg__unit select { width: 84px; flex: none; border-start-start-radius: 0; border-end-start-radius: 0; border-inline-start: 0; background-color: #f4f9fa; padding-inline: 8px 24px; }
+.nvg--4.has-title { grid-template-columns: .8fr 2fr .8fr .8fr; }
+.unit--btn { border: 0; background: none; padding: 4px 2px; font: inherit; color: var(--tq-3); text-decoration: underline dotted; text-underline-offset: 4px; cursor: pointer; }
+.uc__row { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; }
+.uc__row label { flex: 1 1 200px; min-width: 0; margin: 0; }
+.uc__row label > span:first-child { display: block; font-weight: 700; font-size: .88rem; color: var(--muted); margin-bottom: 4px; }
+.uc__in { display: flex; gap: 6px; align-items: center; }
+.uc__in input { flex: 1 1 90px; min-width: 0; width: 100%; }
+.uc__in select { flex: 0 1 auto; width: auto; max-width: 60%; }
+.uc__in i { font-style: normal; color: var(--muted); white-space: nowrap; }
+.uc__eq { padding-bottom: 10px; color: var(--muted); }
+.uc__ref { margin: 10px 0; }
+.uc__list { display: grid; gap: 8px; }
+.uc__item { padding: 0 14px; margin: 0; }
+.uc__item summary { cursor: pointer; padding: 12px 0; }
+.uc__item summary small { display: inline-block; margin: 0 10px; color: var(--muted); }
+.uc__item .uc { padding: 4px 0 14px; max-width: 620px; }
+@media (max-width: 700px) { .nvg--4.has-title { grid-template-columns: 1fr 1fr; } .uc__eq { display: none; } .uc__item summary small { display: block; margin: 2px 0 0; } }

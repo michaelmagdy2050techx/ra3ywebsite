@@ -178,7 +178,9 @@
       loadAll().then(function () { go(location.hash.slice(1) || "home"); checkBackup(); OFF.probe(); });
     });
   }
-  function loadAll() { return checkBirth().then(function () { return Promise.all([loadDoctors(), loadAnalytes(), loadPrices()]); }); }
+  function loadAll() { return Promise.all([checkBirth(), checkTitle()]).then(function () {
+    $("#titleField").hidden = !hasTitle; $("#titleField").parentNode.classList.toggle("has-title", hasTitle);
+    return Promise.all([loadDoctors(), loadAnalytes(), loadPrices()]); }); }
   // تاريخ الميلاد اتضاف في ملف 035: بنطلبه بس لو موجود، وبنفتكر ده عشان يشتغل من غير نت
   var hasBirth = false;
   try { hasBirth = localStorage.getItem("ra3y.birth") === "1"; } catch (e) { /* ignore */ }
@@ -190,7 +192,23 @@
       try { localStorage.setItem("ra3y.birth", "1"); } catch (e) { /* ignore */ }
     }, function () { /* offline */ });
   }
-  function withBirth(sel) { return hasBirth ? sel.replace("birth_year", "birth_year,birth_date") : sel; }
+  function withBirth(sel) { return sel.replace("birth_year", "birth_year" + (hasBirth ? ",birth_date" : "") + (hasTitle ? ",title" : "")); }
+  // اللقب (ملف 036): الخانة بتظهر بس لما العمود يبقى موجود
+  var hasTitle = false;
+  try { hasTitle = localStorage.getItem("ra3y.title") === "1"; } catch (e) { /* ignore */ }
+  function checkTitle() {
+    if (hasTitle) return Promise.resolve();
+    return sb.from("patients").select("title").limit(1).then(function (r) {
+      if (r.error) return;
+      hasTitle = true;
+      try { localStorage.setItem("ra3y.title", "1"); } catch (e) { /* ignore */ }
+    }, function () { /* offline */ });
+  }
+  var TITLES = [["السيد", "m"], ["السيدة", "f"], ["الآنسة", "f"], ["الطفل", "m"], ["الطفلة", "f"], ["الحاج", "m"], ["الحاجة", "f"], ["الأستاذ", "m"], ["الأستاذة", "f"],
+    ["الدكتور", "m"], ["الدكتورة", "f"], ["المهندس", "m"], ["المهندسة", "f"], ["القس", "m"]];
+  function titleOptions() { return [["", "—"]].concat(TITLES.map(function (t) { return [t[0], t[0]]; })); }
+  function titleSex(t) { var x = TITLES.filter(function (y) { return y[0] === t; })[0]; return x ? x[1] : ""; }
+  function titled(p) { return (p.title ? p.title + " / " : "") + p.full_name; }
   function enter(row) {
     me = row;
     $("#login").hidden = true; $("#app").hidden = false;
@@ -521,12 +539,15 @@
       $("#pregWrap").hidden = f.sex.value === "m";
       var ap = pt && ageParts(pt);
       f.age.value = ap ? ap.n : ""; f.age_unit.value = ap ? ap.unit : "y";
-      [f.full_name, f.sex, f.age, f.age_unit].forEach(function (x) { x.disabled = !!pt; });
+      f.title.value = (pt && pt.title) || "";
+      [f.full_name, f.sex, f.age, f.age_unit, f.title].forEach(function (x) { x.disabled = !!pt; });
       var hint = $("#patientHint");
       hint.textContent = pt ? "مريض متسجل: " + pt.full_name + " (كود " + pt.patient_no + ") — هتتسجل الزيارة على ملفه." : "";
       hint.hidden = !pt;
       if (!pt) { if (f.patient_no.dataset.auto || !digits(f.patient_no.value)) { f.patient_no.value = ""; delete f.patient_no.dataset.auto; } if (validPhone(phone(f.phone.value))) reserveNo(); f.full_name.focus(); }
     }
+    titleOptions().forEach(function (o) { f.title.appendChild(h("option", { value: o[0] }, o[1])); });
+    f.title.addEventListener("change", function () { var s = titleSex(f.title.value); if (s) f.sex.value = s; });
     f.full_name.addEventListener("input", function () { if (patientId) pickPatient(null); });
 
     // patient ID lookup
@@ -697,7 +718,7 @@
       if (tP && at > tP) at = tP;
       var args = {
         p_patient_id: patientId,
-        p_patient: { full_name: f.full_name.value.trim(), phone: p, sex: f.sex.value, birth_year: born.year ? String(born.year) : "", birth_date: born.date || "" },
+        p_patient: { full_name: f.full_name.value.trim(), phone: p, sex: f.sex.value, birth_year: born.year ? String(born.year) : "", birth_date: born.date || "", title: f.title.value },
         p_doctor_id: doctorId,
         p_discount: disc,
         p_paid: free ? 0 : f.paid.value === "" ? total - disc : num(f.paid.value),
@@ -957,7 +978,7 @@
     var f = $("#newForm");
     f.reset(); delete f.paid.dataset.touched; delete f.due_at.dataset.touched; delete f.print_at.dataset.touched; delete f.sample_at.dataset.touched; patientId = null; lines = [];
     $("#fastHoursWrap").hidden = true; $("#pregWrap").hidden = false; $("#outsideWrap").hidden = true;
-    [f.full_name, f.sex, f.age, f.age_unit, f.discount, f.paid].forEach(function (x) { x.disabled = false; });
+    [f.full_name, f.sex, f.age, f.age_unit, f.title, f.discount, f.paid].forEach(function (x) { x.disabled = false; });
     delete f.discount.dataset.free;
     $("#accountNameWrap").hidden = true; $("#priceListHint").hidden = true; $("#codeHint").hidden = true;
     listPrices = null; codeApplied = null;
@@ -1754,6 +1775,13 @@
       var prev = {};
       r[1].data.sort(function (a, b) { return a.orders.created_at < b.orders.created_at ? -1 : 1; })
         .forEach(function (x) { prev[x.analyte_id] = x; });
+      // الوحدة زرار لو ليها تحويل: القيمة بتتكتب في الخانة بوحدة المعمل
+      function unitEl(a, rg, input) {
+        if (!window.LabUnits || !window.LabUnits.altsOf(a).length) return h("span", { class: "unit", dir: "ltr" }, a.unit || "");
+        return h("button", { type: "button", class: "unit unit--btn", dir: "ltr", tabindex: "-1", title: "حوّل من وحدة تانية", "aria-label": "حوّل " + a.code + " من وحدة تانية", onclick: function () {
+          window.LabUnits.open(a, { lo: rg.lo, hi: rg.hi }, function (v) { input.value = v; input.dispatchEvent(new Event("input", { bubbles: true })); if (CALC[a.id]) input.dataset.manual = "1"; input.focus(); });
+        } }, a.unit);
+      }
       var shown = {};
       function addRow(a) {
         if (shown[a.id]) { var ex = tb.querySelector('[name="' + a.id + '"]'); if (ex) ex.focus(); return; }
@@ -1783,7 +1811,7 @@
         if (CALC[a.id]) input.dataset.calc = "1";
         tb.appendChild(h("tr", { "data-tests": (a.test_keys || []).join(" ") },
           h("td", null, h("b", { dir: "ltr" }, a.code), " ", a.name_ar),
-          h("td", null, h("div", { class: "vin" }, input, h("span", { class: "unit", dir: "ltr" }, a.unit || ""))),
+          h("td", null, h("div", { class: "vin" }, input, unitEl(a, rg, input))),
           h("td", { class: "muted", dir: "ltr" }, rangeText(rg.lo, rg.hi), rg.age ? h("small", { class: "agetag", dir: "rtl" }, " حسب السن") : null),
           h("td", null, p ? h("span", null, flagCell(p.value, p.ref_low, p.ref_high, a.decimals), h("small", null, fmtDate(p.orders.created_at))) : h("span", { class: "muted" }, "—")),
           cmp));
@@ -2240,18 +2268,21 @@
     var ap = ageParts(pt);
     formDialog("تعديل بيانات " + pt.full_name, [
       { name: "full_name", label: "الاسم", value: pt.full_name, required: true },
+      hasTitle ? { name: "title", label: "اللقب", type: "select", value: pt.title || "", options: titleOptions() } : null,
       { name: "phone", label: "الموبايل", value: pt.phone, type: "tel", attrs: { dir: "ltr" } },
       { name: "sex", label: "النوع", type: "select", value: pt.sex || "", options: [["", "—"], ["m", "ذكر"], ["f", "أنثى"]] },
       { name: "age", label: "السن", type: "number", value: ap ? ap.n : "", attrs: { min: 0, max: 120 } },
       { name: "age_unit", label: "السن ده بالـ", type: "select", value: ap ? ap.unit : "y", options: [["y", "سنة"], ["m", "شهر"], ["d", "يوم"]] },
       { name: "note", type: "note", label: "النوع مهم: المعدلات الطبيعية لبعض التحاليل بتختلف بين الرجال والستات." }
-    ], function (d) {
+    ].filter(Boolean), function (d) {
       var p = phone(d.phone);
       if (!validPhone(p)) return "رقم الموبايل لازم يكون ١١ رقم ويبدأ بـ 01.";
       if (d.full_name.length < 2) return "اكتب الاسم.";
       var same = d.age_unit === (ap ? ap.unit : "y") && String(d.age) === String(ap ? ap.n : ""), b = birthFrom(d.age, d.age_unit), bad = same ? "" : badAge(d.age, d.age_unit);
       if (bad) return bad;
+      if (d.title && d.sex && titleSex(d.title) !== d.sex) return "اللقب مش ماشي مع النوع.";
       var row = { full_name: d.full_name, phone: p, sex: d.sex || null };
+      if (hasTitle) row.title = d.title || null;
       if (!same) { row.birth_year = b.year; if (hasBirth) row.birth_date = b.date; } // السن ما اتغيّرش: سيب تاريخ الميلاد زي ما هو
       return sb.from("patients").update(row)
         .eq("id", pt.id).select("id").single().then(function (r) { if (r.error) throw r.error; toast("اتحفظ."); openPatient(pt.id); });
@@ -2930,10 +2961,10 @@
     toast: toast, errText: errText, showErr: showErr, money: money, num: num, digits: digits,
     fmtDate: fmtDate, fmtNum: fmtNum, fmtDue: fmtDue, toLocalInput: toLocalInput, busy: busy,
     formDialog: formDialog, infoDialog: infoDialog, okPop: okPop,
-    drName: drName, pidText: pidText, accountText: accountText, ageText: ageText, withBirth: withBirth, sexText: sexText,
+    drName: drName, pidText: pidText, accountText: accountText, ageText: ageText, withBirth: withBirth, titled: titled, sexText: sexText,
     clinicalText: clinicalText, datesList: datesList, tubesOf: tubesOf, shortName: shortName,
     rangeFor: rangeFor, flagOf: flagOf, siteUrl: siteUrl, waTo: waTo, resultWa: resultWa, smsLink: smsLink, sendEmail: sendEmail,
-    norm: norm, uploadRx: uploadRx, openReceipt: openReceipt, openLabels: openLabels, printEnvelope: printEnvelope, openStatus: openStatus,
+    norm: norm, parseNum: parseNum, uploadRx: uploadRx, openReceipt: openReceipt, openLabels: openLabels, printEnvelope: printEnvelope, openStatus: openStatus,
     enterValues: enterValues, collect: collect, orderDetails: orderDetails, releaseResult: releaseResult, uploadResult: uploadResult,
     hasValues: hasValues, canRelease: canRelease, openReport: openReport,
     setStep: setStep, orderRow: orderRow, isLate: isLate, readyBy: readyBy, lastBackup: lastBackup, refreshRow: refreshRow, openPatient: openPatient, loadOrders: loadOrders, priceOf: priceOf, loadPartners: loadPartners, initials: initials

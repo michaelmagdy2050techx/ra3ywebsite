@@ -88,6 +88,8 @@
             <button type="button" data-view="groups" data-role="admin"><i aria-hidden="true"><svg><use href="#i-layers"/></svg></i><span><b>التحاليل والمجموعات</b><small>أسعار التحاليل والمجموعات</small></span></button>
             <button type="button" data-view="ranges" data-role="admin"><i aria-hidden="true"><svg><use href="#i-ruler"/></svg></i><span><b>المعدلات الطبيعية</b><small>حسب النوع والسن</small></span></button>
             <button type="button" data-view="antibiotics"><i aria-hidden="true"><svg><use href="#i-flask"/></svg></i><span><b>المضادات الحيوية</b><small>دليل المزارع ونسب الحساسية</small></span></button>
+            <button type="button" data-view="units"><i aria-hidden="true"><svg><use href="#i-swap"/></svg></i><span><b>تحويل الوحدات</b><small>mg/dL و mmol/L وغيرهم</small></span></button>
+            <button type="button" data-view="comments" data-role="admin"><i aria-hidden="true"><svg><use href="#i-list"/></svg></i><span><b>تعليقات التقرير</b><small>جمل جاهزة للملاحظات</small></span></button>
           </div>
           <div class="mega__col">
             <p class="mega__h">التسعير</p>
@@ -216,6 +218,8 @@
     <section class="view" id="v-samples" hidden><div class="view__body" id="samplesBody"></div></section>
     <section class="view" id="v-followup" hidden><div class="view__body" id="followupBody"></div></section>
     <section class="view" id="v-antibiotics" hidden><div class="view__body" id="antibioticsBody"></div></section>
+    <section class="view" id="v-units" hidden><div class="view__body" id="unitsBody"></div></section>
+    <section class="view" id="v-comments" hidden><div class="view__body" id="commentsBody"></div></section>
     <section class="view" id="v-offers" hidden><div class="view__body" id="offersBody"></div></section>
     <section class="view" id="v-pricelists" hidden><div class="view__body" id="pricelistsBody"></div></section>
     <section class="view" id="v-codes" hidden><div class="view__body" id="codesBody"></div></section>
@@ -255,6 +259,7 @@
             <div class="matches" id="matches" hidden></div>
             <p class="hint" id="patientHint" hidden></p>
             <div class="nvg nvg--4">
+              <label id="titleField" hidden><span>اللقب</span><select name="title"></select></label>
               <label class="nvg__wide"><span>العنوان <small class="muted">(مهم للسحب المنزلي)</small></span><input name="address" autocomplete="off"></label>
               <label><span>الوزن (كجم)</span><input name="weight" type="number" min="1" max="300" step="0.1" inputmode="decimal"></label>
               <label><span>الطول (سم)</span><input name="height" type="number" min="30" max="250" step="0.1" inputmode="decimal"></label>
@@ -721,5 +726,7 @@
   <script src="../js/written.js"></script>
   <script src="../js/staff-more.js"></script>
   <script src="../js/culture.js"></script>
+  <script src="../js/units.js"></script>
+  <script src="../js/comments.js"></script>
 </body>
 </html>

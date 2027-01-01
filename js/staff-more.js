@@ -300,7 +300,7 @@
 
     // patient card
     var info = [
-      ["اسم المريض", p.full_name], ["كود المريض", String(p.patient_no || "—")], ["السن / النوع", [L.ageText(p), L.sexText(p)].filter(Boolean).join(" • ") || "—"],
+      ["اسم المريض", L.titled(p)], ["كود المريض", String(p.patient_no || "—")], ["السن / النوع", [L.ageText(p), L.sexText(p)].filter(Boolean).join(" • ") || "—"],
       ["الطبيب المحوّل", o.doctors ? L.drName(o.doctors) : "جاي لوحده"], ["نوع الحساب", L.accountText(o) || "فردي (Individual)"], ["الموبايل", p.phone],
       ["تاريخ الطلب", fmtDate(o.created_at, true)], ["استلام العينة", fmtDate(o.sample_at || o.created_at, true)],
       ["الطباعة", o.print_at ? fmtDate(o.print_at, true) : "—"], ["استلام النتيجة", o.due_at ? L.fmtDue(o.due_at) : "—"]
@@ -471,7 +471,7 @@
       h("div", { class: "th__lab" }, h("strong", null, "معمل الراعي الصالح للتحاليل الطبية"), h("small", null, (L.LAB.address && L.LAB.address.ar) || ""), h("small", { dir: "ltr" }, L.LAB.phone || "")),
       h("div", { class: "th__box" }, h("small", null, "استلام النتايج — كود الزيارة"), h("b", { dir: "ltr" }, o.code), barcodeEl(o.code)),
       h("dl", { class: "th__meta" },
-        [["الاسم", p.full_name], ["كود المريض", String(p.patient_no || "")], ["السن / النوع", [L.ageText(p), L.sexText(p)].filter(Boolean).join(" • ")],
+        [["الاسم", L.titled(p)], ["كود المريض", String(p.patient_no || "")], ["السن / النوع", [L.ageText(p), L.sexText(p)].filter(Boolean).join(" • ")],
           ["الطبيب", o.doctors ? L.drName(o.doctors) : "—"], ["التاريخ", fmtDate(o.created_at, true)], ["طريقة الدفع", PAY_AR[o.pay_method] || "نقدي"],
           o.due_at ? ["استلام النتيجة", L.fmtDue(o.due_at)] : null, o.account_type !== "individual" ? ["الحساب", L.accountText(o)] : null]
           .filter(Boolean).map(function (x) { return h("div", null, h("dt", null, x[0] + ":"), h("dd", null, x[1])); })),
