@@ -178,7 +178,19 @@
       loadAll().then(function () { go(location.hash.slice(1) || "home"); checkBackup(); OFF.probe(); });
     });
   }
-  function loadAll() { return Promise.all([loadDoctors(), loadAnalytes(), loadPrices()]); }
+  function loadAll() { return checkBirth().then(function () { return Promise.all([loadDoctors(), loadAnalytes(), loadPrices()]); }); }
+  // تاريخ الميلاد اتضاف في ملف 035: بنطلبه بس لو موجود، وبنفتكر ده عشان يشتغل من غير نت
+  var hasBirth = false;
+  try { hasBirth = localStorage.getItem("ra3y.birth") === "1"; } catch (e) { /* ignore */ }
+  function checkBirth() {
+    if (hasBirth) return Promise.resolve();
+    return sb.from("patients").select("birth_date").limit(1).then(function (r) {
+      if (r.error) return;
+      hasBirth = true;
+      try { localStorage.setItem("ra3y.birth", "1"); } catch (e) { /* ignore */ }
+    }, function () { /* offline */ });
+  }
+  function withBirth(sel) { return hasBirth ? sel.replace("birth_year", "birth_year,birth_date") : sel; }
   function enter(row) {
     me = row;
     $("#login").hidden = true; $("#app").hidden = false;
@@ -482,7 +494,7 @@
       patientId = null; $("#patientHint").hidden = true;
       var box = $("#matches"); box.hidden = true; box.innerHTML = "";
       if (!validPhone(p)) return;
-      sb.from("patients").select("id,patient_no,full_name,phone,sex,birth_year").eq("phone", p).order("created_at").then(function (r) {
+      sb.from("patients").select(withBirth("id,patient_no,full_name,phone,sex,birth_year")).eq("phone", p).order("created_at").then(function (r) {
         if (phone(f.phone.value) !== p) return;
         if (!r.data || !r.data.length) { reserveNo(); return; }
         box.appendChild(h("span", { class: "muted" }, "متسجل قبل كده على الرقم ده:"));
@@ -507,8 +519,9 @@
       f.full_name.value = pt ? pt.full_name : "";
       f.sex.value = pt && pt.sex || "";
       $("#pregWrap").hidden = f.sex.value === "m";
-      f.age.value = pt && pt.birth_year ? new Date().getFullYear() - pt.birth_year : "";
-      [f.full_name, f.sex, f.age].forEach(function (x) { x.disabled = !!pt; });
+      var ap = pt && ageParts(pt);
+      f.age.value = ap ? ap.n : ""; f.age_unit.value = ap ? ap.unit : "y";
+      [f.full_name, f.sex, f.age, f.age_unit].forEach(function (x) { x.disabled = !!pt; });
       var hint = $("#patientHint");
       hint.textContent = pt ? "مريض متسجل: " + pt.full_name + " (كود " + pt.patient_no + ") — هتتسجل الزيارة على ملفه." : "";
       hint.hidden = !pt;
@@ -525,7 +538,7 @@
       if (n && n === newNo && !patientId) { err.hidden = true; return; }
       if (!n) { if (patientId) { f.phone.value = ""; pickPatient(null); } return; }
       pidTimer = setTimeout(function () {
-        sb.from("patients").select("id,patient_no,full_name,phone,sex,birth_year").eq("patient_no", n).maybeSingle().then(function (r) {
+        sb.from("patients").select(withBirth("id,patient_no,full_name,phone,sex,birth_year")).eq("patient_no", n).maybeSingle().then(function (r) {
           if (digits(f.patient_no.value) !== n) return;
           if (OFF.isNetErr(r)) { err.textContent = "البحث بالكود محتاج نت. اكتب الاسم والموبايل."; err.hidden = false; return; }
           if (r.error || !r.data) {
@@ -659,6 +672,8 @@
       var p = phone(f.phone.value);
       if (!validPhone(p)) { showErr(err, "رقم الموبايل لازم يكون ١١ رقم ويبدأ بـ 01."); f.phone.focus(); return; }
       if (!patientId && f.full_name.value.trim().length < 2) { showErr(err, "اكتب اسم المريض."); f.full_name.focus(); return; }
+      var ageBad = patientId ? "" : badAge(f.age.value, f.age_unit.value);
+      if (ageBad) { showErr(err, ageBad); f.age.focus(); return; }
       if (!lines.length) { showErr(err, "اختار تحليل واحد على الأقل."); search.focus(); return; }
       var total = sumTotal(), acc = f.account_type.value, free = acc === "free";
       var disc = free ? total : num(f.discount.value);
@@ -673,7 +688,7 @@
       if (f.sample_at.dataset.touched && tS > new Date(Date.now() + 10 * 60000)) { showErr(err, "تاريخ استلام العينة لسه مجاش."); f.sample_at.focus(); return; }
       if (tP && tP < tS) { showErr(err, "تاريخ الطباعة لازم يكون بعد استلام العينة."); f.print_at.focus(); return; }
       if (tD && tD < (tP || tS)) { showErr(err, "تاريخ استلام النتيجة لازم يكون بعد الطباعة."); f.due_at.focus(); return; }
-      var age = parseInt(digits(f.age.value), 10);
+      var born = birthFrom(f.age.value, f.age_unit.value);
       var btn = f.querySelector('button[type="submit"]'); busy(btn, true);
       var doctorId = f.doctor_id.value || null;
       var auto = !(f.sample_at.dataset.touched && f.sample_at.value);
@@ -682,7 +697,7 @@
       if (tP && at > tP) at = tP;
       var args = {
         p_patient_id: patientId,
-        p_patient: { full_name: f.full_name.value.trim(), phone: p, sex: f.sex.value, birth_year: isFinite(age) && age > 0 ? String(new Date().getFullYear() - age) : "" },
+        p_patient: { full_name: f.full_name.value.trim(), phone: p, sex: f.sex.value, birth_year: born.year ? String(born.year) : "", birth_date: born.date || "" },
         p_doctor_id: doctorId,
         p_discount: disc,
         p_paid: free ? 0 : f.paid.value === "" ? total - disc : num(f.paid.value),
@@ -942,7 +957,7 @@
     var f = $("#newForm");
     f.reset(); delete f.paid.dataset.touched; delete f.due_at.dataset.touched; delete f.print_at.dataset.touched; delete f.sample_at.dataset.touched; patientId = null; lines = [];
     $("#fastHoursWrap").hidden = true; $("#pregWrap").hidden = false; $("#outsideWrap").hidden = true;
-    [f.full_name, f.sex, f.age, f.discount, f.paid].forEach(function (x) { x.disabled = false; });
+    [f.full_name, f.sex, f.age, f.age_unit, f.discount, f.paid].forEach(function (x) { x.disabled = false; });
     delete f.discount.dataset.free;
     $("#accountNameWrap").hidden = true; $("#priceListHint").hidden = true; $("#codeHint").hidden = true;
     listPrices = null; codeApplied = null;
@@ -963,7 +978,7 @@
   }
 
   function openReceipt(id) {
-    sb.from("orders").select(ORDER_SELECT).eq("id", id).single().then(function (r) {
+    sb.from("orders").select(withBirth(ORDER_SELECT)).eq("id", id).single().then(function (r) {
       if (r.error) { toast(errText(r.error), true); return; }
       var o = r.data, link = siteUrl("result.html?code=" + o.code);
       var b = $("#receiptBody"); b.innerHTML = "";
@@ -1016,7 +1031,7 @@
       $("#oRefresh").addEventListener("click", loadOrders);
     }
     var step = $("#oStep").value;
-    var q = sb.from("orders").select(ORDER_SELECT + (step ? ",pend:order_tests!inner(id)" : "")).order("created_at", { ascending: false }).limit(200);
+    var q = sb.from("orders").select(withBirth(ORDER_SELECT) + (step ? ",pend:order_tests!inner(id)" : "")).order("created_at", { ascending: false }).limit(200);
     if (step) {
       var prevStep = STEPS[STEPS.indexOf(step) - 1];
       q = q.is("pend." + step + "_at", null).neq("status", "cancelled");
@@ -1302,7 +1317,7 @@
 
   function releaseResult(o, btn) {
     busy(btn, true);
-    sb.from("orders").update({ status: "released" }).eq("id", o.id).select(ORDER_SELECT).single().then(function (r) {
+    sb.from("orders").update({ status: "released" }).eq("id", o.id).select(withBirth(ORDER_SELECT)).single().then(function (r) {
       busy(btn, false);
       if (r.error) { toast(errText(r.error), true); return; }
       var due = Number(r.data.net) - Number(r.data.paid);
@@ -1722,14 +1737,16 @@
       sb.from("result_values").select("analyte_id,value").eq("order_id", o.id),
       sb.from("result_values").select("analyte_id,value,ref_low,ref_high,orders!inner(patient_id,created_at,code)")
         .eq("orders.patient_id", o.patient_id).lt("orders.created_at", o.created_at),
-      sb.from("analyte_ranges").select("analyte_id,sex,age_min,age_max,ref_low,ref_high")
+      sb.from("analyte_ranges").select("*"),
+      sb.from("patients").select("birth_date").eq("id", o.patient_id).maybeSingle() // العمود من ملف 035
     ]).then(function (r) {
       if (r[0].error || r[1].error) { toast(errText(r[0].error || r[1].error), true); return; }
       // age-specific ranges (most specific match wins)
-      var age = o.patients.birth_year ? new Date(o.created_at).getFullYear() - Number(o.patients.birth_year) : null, AR = {};
+      var ages = agesAt({ birth_year: o.patients.birth_year, birth_date: r[3].data && r[3].data.birth_date }, o.sample_at || o.created_at), AR = {};
       (r[2].data || []).forEach(function (x) {
+        var unit = x.age_unit || "y", age = ages[unit];
         if (age == null || age < x.age_min || age > x.age_max || (x.sex && x.sex !== sex)) return;
-        var w = (x.sex ? 0 : 1000) + (x.age_max - x.age_min), old = AR[x.analyte_id];
+        var w = { d: 0, m: 10000, y: 20000 }[unit] + (x.sex ? 0 : 1000) + (x.age_max - x.age_min), old = AR[x.analyte_id];
         if (!old || w < old.w) AR[x.analyte_id] = { lo: x.ref_low, hi: x.ref_high, w: w };
       });
       function rangeOf(a) { var g = AR[a.id]; return g ? { lo: g.lo, hi: g.hi, age: true } : rangeFor(a, sex); }
@@ -1896,7 +1913,37 @@
 
   /* ---- patients list ---- */
   var patientsInit = false, pTimer;
-  function ageOf(by) { return by ? new Date().getFullYear() - by : null; }
+  // السن بالشهور أو الأيام بيتحفظ كتاريخ ميلاد تقريبي، والسنين كسنة ميلاد
+  function birthFrom(v, unit) {
+    var n = parseInt(digits(v), 10), d = new Date();
+    if (!isFinite(n) || n < 0) return { year: null, date: null };
+    if (unit !== "m" && unit !== "d") return { year: n > 0 ? d.getFullYear() - n : null, date: null };
+    if (unit === "d") d.setDate(d.getDate() - n);
+    else { var day = d.getDate(); d.setDate(1); d.setMonth(d.getMonth() - n); d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate())); }
+    return { year: d.getFullYear(), date: d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0") };
+  }
+  function badAge(v, unit) {
+    var s = digits(v).trim(), n = parseInt(s, 10); if (!s) return "";
+    if (unit === "y" && n === 0) return "الطفل أقل من سنة: اكتب سنه بالشهور أو الأيام.";
+    return n > 120 ? "راجع السن." : "";
+  }
+  // السن يوم الزيارة بالوحدات التلاتة (null لو مش معروف)
+  function agesAt(p, when) {
+    var at = new Date(when || Date.now()), a = { y: p.birth_year ? at.getFullYear() - Number(p.birth_year) : null, m: null, d: null };
+    if (p.birth_date) {
+      var b = String(p.birth_date).split("-").map(Number), t = [at.getFullYear(), at.getMonth() + 1, at.getDate()];
+      a.m = (t[0] - b[0]) * 12 + t[1] - b[1] - (t[2] < b[2] ? 1 : 0); a.y = Math.floor(a.m / 12);
+      a.d = Math.round((Date.UTC(t[0], t[1] - 1, t[2]) - Date.UTC(b[0], b[1] - 1, b[2])) / 864e5);
+    }
+    return a;
+  }
+  function yearsText(y) { return y > 0 ? y + " سنة" : "أقل من سنة"; }
+  // السن للعرض والتعديل: الرضيع باليوم أو الشهر، واللي أكبر بالسنين
+  function ageParts(p) {
+    var a = agesAt(p);
+    if (a.m != null) return a.m < 1 ? { n: a.d, unit: "d" } : a.m < 24 ? { n: a.m, unit: "m" } : { n: a.y, unit: "y" };
+    return a.y != null ? { n: a.y, unit: "y" } : null;
+  }
   function loadPatients() {
     if (!patientsInit) {
       patientsInit = true;
@@ -1907,7 +1954,7 @@
     var adv = advFilters();
     var pre = adv.needOrders ? patientIdsFromOrders(adv) : Promise.resolve(null);
     pre.then(function (ids) {
-    var q = sb.from("patients").select("id,patient_no,full_name,phone,sex,birth_year,created_at").order("created_at", { ascending: false }).limit(adv.any ? 500 : 100);
+    var q = sb.from("patients").select(withBirth("id,patient_no,full_name,phone,sex,birth_year,created_at")).order("created_at", { ascending: false }).limit(adv.any ? 500 : 100);
     if (ids) q = q.in("id", ids.length ? ids.slice(0, 1000) : ["00000000-0000-0000-0000-000000000000"]);
     if (adv.sex) q = q.eq("sex", adv.sex);
     var yr = new Date().getFullYear();
@@ -1938,7 +1985,7 @@
             h("td", { dir: "ltr", class: "mono" }, p.patient_no),
             h("td", null, h("a", { class: "plink", href: "#patient/" + p.id, onclick: function (e) { e.preventDefault(); } }, p.full_name)),
             h("td", { dir: "ltr" }, p.phone),
-            h("td", null, ageOf(p.birth_year) != null ? ageOf(p.birth_year) + " سنة" : "—"),
+            h("td", null, ageText(p) || "—"),
             h("td", null, s.n),
             h("td", null, s.last ? fmtDate(s.last) : "—")));
         });
@@ -2006,7 +2053,7 @@
     box.innerHTML = ""; box.appendChild(h("p", { class: "empty" }, "بيحمّل…"));
     Promise.all([
       sb.from("patients").select("*").eq("id", id).maybeSingle(),
-      sb.from("orders").select("id,code,status,net,paid,created_at,released_at,result_path,doctors(name,title),order_tests(id,name,test_key,finished_at,verified_at,printed_at,delivered_at),patient_id,patients!inner(id,patient_no,full_name,phone,sex,birth_year,email)").eq("patient_id", id).order("created_at"),
+      sb.from("orders").select(withBirth("id,code,status,net,paid,created_at,released_at,result_path,doctors(name,title),order_tests(id,name,test_key,finished_at,verified_at,printed_at,delivered_at),patient_id,patients!inner(id,patient_no,full_name,phone,sex,birth_year,email)")).eq("patient_id", id).order("created_at"),
       sb.from("result_values").select("order_id,analyte_id,value,ref_low,ref_high,orders!inner(patient_id)").eq("orders.patient_id", id)
     ]).then(function (r) {
       var err = r[0].error || r[1].error || r[2].error;
@@ -2020,7 +2067,7 @@
     var visits = orders.filter(function (o) { return o.status !== "cancelled"; });
     var byOrder = {}; values.forEach(function (v) { (byOrder[v.order_id] = byOrder[v.order_id] || {})[v.analyte_id] = v; });
     var withVals = visits.filter(function (o) { return byOrder[o.id]; });
-    var age = ageOf(pt.birth_year);
+    var age = ageText(pt);
 
     // print-only header
     box.appendChild(h("header", { class: "print-head" },
@@ -2033,7 +2080,7 @@
         h("a", { class: "back no-print", href: "#patients", onclick: function (e) { e.preventDefault(); go("patients"); } }, "← المرضى"),
         h("h1", { class: "view__title" }, pt.full_name),
         h("p", { class: "muted" }, h("b", { class: "pid is-set" }, "كود المريض: " + pt.patient_no), " · ", h("span", { dir: "ltr" }, pt.phone),
-          pt.sex ? " · " + (pt.sex === "m" ? "ذكر" : "أنثى") : "", age != null ? " · " + age + " سنة" : "",
+          pt.sex ? " · " + (pt.sex === "m" ? "ذكر" : "أنثى") : "", age ? " · " + age : "",
           " · " + visits.length + " زيارة", visits.length ? " · أول زيارة " + fmtDate(visits[0].created_at) : "")),
       h("div", { class: "acts no-print" },
         h("button", { type: "button", class: "btn btn--primary", onclick: function () {
@@ -2190,18 +2237,23 @@
   }
 
   function editPatient(pt) {
+    var ap = ageParts(pt);
     formDialog("تعديل بيانات " + pt.full_name, [
       { name: "full_name", label: "الاسم", value: pt.full_name, required: true },
       { name: "phone", label: "الموبايل", value: pt.phone, type: "tel", attrs: { dir: "ltr" } },
       { name: "sex", label: "النوع", type: "select", value: pt.sex || "", options: [["", "—"], ["m", "ذكر"], ["f", "أنثى"]] },
-      { name: "age", label: "السن", type: "number", value: ageOf(pt.birth_year) != null ? ageOf(pt.birth_year) : "", attrs: { min: 0, max: 120 } },
+      { name: "age", label: "السن", type: "number", value: ap ? ap.n : "", attrs: { min: 0, max: 120 } },
+      { name: "age_unit", label: "السن ده بالـ", type: "select", value: ap ? ap.unit : "y", options: [["y", "سنة"], ["m", "شهر"], ["d", "يوم"]] },
       { name: "note", type: "note", label: "النوع مهم: المعدلات الطبيعية لبعض التحاليل بتختلف بين الرجال والستات." }
     ], function (d) {
       var p = phone(d.phone);
       if (!validPhone(p)) return "رقم الموبايل لازم يكون ١١ رقم ويبدأ بـ 01.";
       if (d.full_name.length < 2) return "اكتب الاسم.";
-      var age = parseInt(digits(d.age), 10);
-      return sb.from("patients").update({ full_name: d.full_name, phone: p, sex: d.sex || null, birth_year: isFinite(age) && age > 0 ? new Date().getFullYear() - age : null })
+      var same = d.age_unit === (ap ? ap.unit : "y") && String(d.age) === String(ap ? ap.n : ""), b = birthFrom(d.age, d.age_unit), bad = same ? "" : badAge(d.age, d.age_unit);
+      if (bad) return bad;
+      var row = { full_name: d.full_name, phone: p, sex: d.sex || null };
+      if (!same) { row.birth_year = b.year; if (hasBirth) row.birth_date = b.date; } // السن ما اتغيّرش: سيب تاريخ الميلاد زي ما هو
+      return sb.from("patients").update(row)
         .eq("id", pt.id).select("id").single().then(function (r) { if (r.error) throw r.error; toast("اتحفظ."); openPatient(pt.id); });
     });
   }
@@ -2251,13 +2303,14 @@
 
   function ageRanges(a) {
     sb.from("analyte_ranges").select("*").eq("analyte_id", a.id).order("age_min").then(function (r) {
+      var UN = { y: "سنة", m: "شهر", d: "يوم" }, UO = { d: 0, m: 1, y: 2 };
       if (r.error) { toast(errText(r.error), true); return; }
       var SX = { "": "الاتنين", m: "ذكر", f: "أنثى" };
       var box = h("div", { class: "explain" },
         h("p", { class: "hint" }, "لو المريض سنه داخل في واحدة من دول، بتتطبق بدل المعدل العادي (" + rangeText(a.ref_low, a.ref_high) + ")."));
       var tb = h("tbody");
-      r.data.forEach(function (x) {
-        tb.appendChild(h("tr", null, h("td", null, x.age_min + " – " + x.age_max + " سنة"), h("td", null, SX[x.sex || ""]), h("td", { dir: "ltr" }, rangeText(x.ref_low, x.ref_high)),
+      r.data.sort(function (p, q) { return UO[p.age_unit || "y"] - UO[q.age_unit || "y"] || p.age_min - q.age_min; }).forEach(function (x) {
+        tb.appendChild(h("tr", null, h("td", null, (x.age_min === x.age_max ? x.age_min : x.age_min + " – " + x.age_max) + " " + UN[x.age_unit || "y"]), h("td", null, SX[x.sex || ""]), h("td", { dir: "ltr" }, rangeText(x.ref_low, x.ref_high)),
           h("td", null, h("button", { type: "button", class: "x", "aria-label": "امسح", onclick: function () {
             sb.from("analyte_ranges").delete().eq("id", x.id).then(function (d) { if (d.error) toast(errText(d.error), true); else ageRanges(a); });
           } }, "×"))));
@@ -2265,13 +2318,16 @@
       if (!r.data.length) tb.appendChild(h("tr", null, h("td", { colspan: 4, class: "muted" }, "مفيش معدلات حسب السن لسه.")));
       box.appendChild(h("div", { class: "table-wrap" }, h("table", { class: "table" }, h("thead", null, h("tr", null, h("th", null, "السن"), h("th", null, "النوع"), h("th", null, "الطبيعي"), h("th", null, ""))), tb)));
       var f = { min: h("input", { type: "number", min: 0, max: 120, placeholder: "من سن", "aria-label": "من سن" }), max: h("input", { type: "number", min: 0, max: 120, placeholder: "لحد سن", "aria-label": "لحد سن" }),
+        unit: h("select", { "aria-label": "وحدة السن" }, h("option", { value: "y" }, "سنة"), h("option", { value: "m" }, "شهر"), h("option", { value: "d" }, "يوم")),
         sex: h("select", { "aria-label": "النوع" }, h("option", { value: "" }, "الاتنين"), h("option", { value: "m" }, "ذكر"), h("option", { value: "f" }, "أنثى")),
         lo: h("input", { inputmode: "decimal", dir: "ltr", placeholder: "أقل", "aria-label": "الحد الأدنى" }), hi: h("input", { inputmode: "decimal", dir: "ltr", placeholder: "أعلى", "aria-label": "الحد الأعلى" }) };
-      box.appendChild(h("div", { class: "agerow" }, f.min, f.max, f.sex, f.lo, f.hi, h("button", { type: "button", class: "btn btn--primary btn--sm", onclick: function () {
+      box.appendChild(h("div", { class: "agerow" }, f.min, f.max, f.unit, f.sex, f.lo, f.hi, h("button", { type: "button", class: "btn btn--primary btn--sm", onclick: function () {
         var mn = parseInt(f.min.value, 10), mx = parseInt(f.max.value, 10), lo = parseNum(f.lo.value), hi = parseNum(f.hi.value);
         if (!(mn >= 0) || !(mx >= mn) || mx > 120) { toast("اكتب السن صح (من ٠ لـ ١٢٠).", true); return; }
         if (lo == null && hi == null) { toast("اكتب حد واحد على الأقل.", true); return; }
-        sb.from("analyte_ranges").insert({ analyte_id: a.id, age_min: mn, age_max: mx, sex: f.sex.value || null, ref_low: lo, ref_high: hi }).then(function (d) {
+        var row = { analyte_id: a.id, age_min: mn, age_max: mx, sex: f.sex.value || null, ref_low: lo, ref_high: hi };
+        if (f.unit.value !== "y") row.age_unit = f.unit.value;
+        sb.from("analyte_ranges").insert(row).then(function (d) {
           if (d.error) toast(errText(d.error), true); else { toast("اتضاف المعدل."); ageRanges(a); }
         });
       } }, "إضافة")));
@@ -2399,7 +2455,7 @@
 
   /* ================= BARCODE LABELS ================= */
   var LABEL_KEY = "lab-label-size";
-  function ageText(p) { return p && p.birth_year ? (new Date().getFullYear() - p.birth_year) + " سنة" : ""; }
+  function ageText(p) { var a = p ? ageParts(p) : null; return a ? (a.unit === "y" ? yearsText(a.n) : a.n + (a.unit === "m" ? " شهر" : " يوم")) : ""; }
   function sexText(p) { return p && p.sex === "m" ? "ذكر" : p && p.sex === "f" ? "أنثى" : ""; }
   function openLabels(o) {
     var list = $("#labelsList"); list.innerHTML = "";
@@ -2477,7 +2533,7 @@
     var start = new Date(from + "T00:00:00"), end = new Date(to + "T00:00:00"); end.setDate(end.getDate() + 1);
     var key = from + "|" + to + "|" + $("#wPending").checked;
     if (key !== wKey) { wSkip = {}; wKey = key; }
-    var q = sb.from("orders").select(ORDER_SELECT).gte("created_at", start.toISOString()).lt("created_at", end.toISOString())
+    var q = sb.from("orders").select(withBirth(ORDER_SELECT)).gte("created_at", start.toISOString()).lt("created_at", end.toISOString())
       .neq("status", "cancelled").order("created_at");
     if ($("#wPending").checked) q = q.in("status", ["registered", "ready"]);
     q.then(function (r) {
@@ -2874,7 +2930,7 @@
     toast: toast, errText: errText, showErr: showErr, money: money, num: num, digits: digits,
     fmtDate: fmtDate, fmtNum: fmtNum, fmtDue: fmtDue, toLocalInput: toLocalInput, busy: busy,
     formDialog: formDialog, infoDialog: infoDialog, okPop: okPop,
-    drName: drName, pidText: pidText, accountText: accountText, ageText: ageText, sexText: sexText,
+    drName: drName, pidText: pidText, accountText: accountText, ageText: ageText, withBirth: withBirth, sexText: sexText,
     clinicalText: clinicalText, datesList: datesList, tubesOf: tubesOf, shortName: shortName,
     rangeFor: rangeFor, flagOf: flagOf, siteUrl: siteUrl, waTo: waTo, resultWa: resultWa, smsLink: smsLink, sendEmail: sendEmail,
     norm: norm, uploadRx: uploadRx, openReceipt: openReceipt, openLabels: openLabels, printEnvelope: printEnvelope, openStatus: openStatus,

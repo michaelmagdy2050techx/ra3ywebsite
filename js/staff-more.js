@@ -212,7 +212,7 @@
         h("td", { class: "muted" }, time(o.created_at)),
         h("td", null, h("button", { type: "button", class: "btn btn--sm btn--ghost", onclick: function (e) {
           e.stopPropagation();
-          if (b === "enter" && L.canResults()) { sb.from("orders").select(L.ORDER_SELECT).eq("id", o.id).single().then(function (r) { if (!r.error) L.enterValues(r.data); }); }
+          if (b === "enter" && L.canResults()) { sb.from("orders").select(L.withBirth(L.ORDER_SELECT)).eq("id", o.id).single().then(function (r) { if (!r.error) L.enterValues(r.data); }); }
           else L.go("visit/" + o.id);
         } }, act))));
     });
@@ -260,7 +260,7 @@
     var box = $("#visitBody"); box.innerHTML = "";
     if (!id) { L.go("orders"); return; }
     box.appendChild(h("p", { class: "muted" }, "بنحمّل الزيارة…"));
-    sb.from("orders").select(VISIT_SELECT).eq("id", id).single().then(function (r) {
+    sb.from("orders").select(L.withBirth(VISIT_SELECT)).eq("id", id).single().then(function (r) {
       box.innerHTML = "";
       if (r.error) { box.appendChild(h("p", { class: "alert" }, errText(r.error))); return; }
       renderVisit(box, r.data);
@@ -581,7 +581,7 @@
     st.addEventListener("change", function () { sFilter = st.value; L.VIEWS.samples(); });
     var wrap = h("div"); box.appendChild(wrap);
     var from = new Date(sDay + "T00:00:00"), to = new Date(from.getTime() + 86400000);
-    sb.from("orders").select(VISIT_SELECT).gte("created_at", from.toISOString()).lt("created_at", to.toISOString()).neq("status", "cancelled").eq("hidden", false).order("created_at").then(function (r) {
+    sb.from("orders").select(L.withBirth(VISIT_SELECT)).gte("created_at", from.toISOString()).lt("created_at", to.toISOString()).neq("status", "cancelled").eq("hidden", false).order("created_at").then(function (r) {
       if (r.error) { wrap.appendChild(h("p", { class: "alert" }, errText(r.error))); return; }
       function stage(o) {
         if (o.status === "released") return "approved";

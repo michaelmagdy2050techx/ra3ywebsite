@@ -56,12 +56,18 @@
     film: [row("RBCs", ["Normocytic normochromic"], ["Microcytic hypochromic", "Macrocytic", "Anisopoikilocytosis"]),
       row("WBCs", ["Normal count and morphology"], ["Leucocytosis", "Leucopenia", "Atypical lymphocytes", "Blast cells seen"]),
       row("Platelets", ["Adequate"], ["Decreased", "Increased", "Giant platelets"]), row("Comment")],
+    rosewaaler: [row("Rose-Waaler", ["Negative"], ["Positive 1/16", "Positive 1/32", "Positive 1/64"], "", "Negative")],
+    rhtitre: [row("Rh antibody titre", ["Negative"], ["1/2", "1/4", "1/8", "1/16", "1/32", "1/64"], "", "Negative")],
+    prostfluid: [row("Pus cells", ["0-5", "5-10"], ["10-20", "Many"], "/HPF", "< 10"), row("RBCs", ["Nil"], ["Few", "Many"], "/HPF", "Nil"), row("Lecithin bodies", ["Abundant"], ["Decreased"]), row("Bacteria", ["Nil"], ["Seen"], "", "Nil")],
+    bonemarrow: [row("Cellularity", ["Normocellular"], ["Hypocellular", "Hypercellular"]), row("M:E ratio", [], [], "", "2 – 4"), row("Erythropoiesis", ["Normoblastic"], ["Megaloblastic", "Micronormoblastic", "Depressed"]),
+      row("Granulopoiesis", ["Normal maturation"], ["Left shift", "Depressed"]), row("Megakaryocytes", ["Adequate"], ["Increased", "Decreased"]), row("Blasts", [], [], "%", "< 5"), row("Iron stores", ["Present"], ["Absent", "Increased"]), row("Conclusion")],
+    lbc: [row("Result", ["Negative for intraepithelial lesion"], ["ASC-US", "LSIL", "HSIL", "Unsatisfactory"])],
     malaria: [row("Blood film for malaria", ["Not seen"], ["P. falciparum seen", "P. vivax seen"], "", "Not seen")],
     uhcg: [row("Pregnancy test (urine hCG)", ["Negative", "Positive"])]
   };
   var GENE = [row("Result", ["Not detected", "Normal"], ["Detected", "Heterozygous", "Homozygous"])];
   var GENERIC = [row("Result", ["Negative", "Non-reactive", "Not detected", "Normal"], ["Positive", "Reactive", "Detected", "Abnormal"])];
-  ["hbsag", "hcv", "hiv", "hbcab", "hbcigm", "hbeag", "havigm", "hevigm", "occult", "hpylori", "sickling", "dct", "ict", "rota", "giardia", "cdiff", "uschisto", "udrug", "tramadol", "ucannabis", "uopiates", "ucocaine", "uamphet"]
+  ["hbsag", "hcv", "hiv", "hbcab", "hbcigm", "hbeag", "havigm", "hevigm", "occult", "hpylori", "sickling", "dct", "ict", "rota", "giardia", "cdiff", "uschisto", "udrug", "tramadol", "ucannabis", "uopiates", "ucocaine", "uamphet", "ubarb", "umdma", "hpbiopsy", "antikeratin"]
     .forEach(function (k) { T[k] = [pm("Result")]; });
 
   function template(key) {

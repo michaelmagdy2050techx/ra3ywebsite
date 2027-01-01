@@ -57,10 +57,16 @@
     if (!d) return "";
     return (d.title === "prof" ? "أ.د. " : "د. ") + String(d.name || "").replace(TITLE_RE, "").trim();
   }
-  function age(p) {
+  function age(p, at) {
     if (!p || !p.birth_year) return "";
+    if (p.birth_date) { // baby: age in days or months on the day of the visit
+      var c = new Date(at || Date.now()).toLocaleDateString("en-CA", { timeZone: "Africa/Cairo" }).split("-").map(Number), b = p.birth_date.split("-").map(Number);
+      var m = (c[0] - b[0]) * 12 + c[1] - b[1] - (c[2] < b[2] ? 1 : 0);
+      if (m < 1) return Math.round((Date.UTC(c[0], c[1] - 1, c[2]) - Date.UTC(b[0], b[1] - 1, b[2])) / 864e5) + " يوم";
+      return m < 24 ? m + " شهر" : Math.floor(m / 12) + " سنة";
+    }
     var y = Number(new Date().toLocaleString("en-US", { year: "numeric", timeZone: "Africa/Cairo" })) - p.birth_year;
-    return y + " سنة";
+    return y > 0 ? y + " سنة" : "أقل من سنة";
   }
   function sex(p) { return p && p.sex === "m" ? "ذكر" : p && p.sex === "f" ? "أنثى" : ""; }
 
@@ -103,7 +109,7 @@
     var cells = [
       ["اسم المريض", p.name || "—"],
       ["كود المريض", p.patient_no ? String(p.patient_no) : "—"],
-      ["السن / النوع", [age(p), sex(p)].filter(Boolean).join(" • ") || "—"],
+      ["السن / النوع", [age(p, data.sample_at || data.created_at), sex(p)].filter(Boolean).join(" • ") || "—"],
       ["الطبيب المحوّل", data.doctor ? drName(data.doctor) : "—"],
       ["كود الزيارة", data.code],
       ["تاريخ السحب", date(data.sample_at || data.created_at, true)],

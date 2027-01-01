@@ -117,7 +117,7 @@
     tip: ["Catheter tip", "طرف قسطرة", [CN, SA, K, PS, CA]], skin: ["Skin / nail", "جلد أو ضفر", [CA]], other: ["Other", "عينة تانية", [E, K, PS, SA]]
   };
   var TEST_SPEC = { ucult: "urine", ufungi: "urine", scult: "stool", cholera: "stool", bcult: "blood", bcfungal: "blood", swab: "wound", anaerobe: "wound", sputumcult: "resp", sputfungi: "resp",
-    throat: "throat", earswab: "ear", eyeswab: "eye", nasal: "nasal", hvs: "genital", gbs: "genital", urethral: "genital", semencult: "semen", fluidcult: "fluid", tipcult: "tip", milkcult: "milk", fungal: "skin" };
+    throat: "throat", earswab: "ear", eyeswab: "eye", nasal: "nasal", hvs: "genital", gbs: "genital", urethral: "genital", semencult: "semen", fluidcult: "fluid", tipcult: "tip", milkcult: "milk", fungal: "skin", prostcult: "semen", gumcult: "wound" };
   var FUNGAL = { ufungi: 1, bcfungal: 1, sputfungi: 1, fungal: 1 };
   function isCulture(key) { return !!TEST_SPEC[key]; }
 

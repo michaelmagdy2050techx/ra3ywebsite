@@ -799,7 +799,7 @@ dialog.wr { width: min(1100px, 96vw); max-width: none; }
 .nvg label { margin: 0; min-width: 0; }
 .nvg label > span:first-child { display: block; font-weight: 700; font-size: .88rem; color: var(--muted); margin-bottom: 4px; }
 .nvg input, .nvg select { width: 100%; }
-.nvg--patient { grid-template-columns: 2fr 1fr .8fr 1.3fr 1.1fr; }
+.nvg--patient { grid-template-columns: 1.7fr .9fr 148px 1.25fr .9fr; }
 .nvg--4 { grid-template-columns: 2fr 1fr 1fr; }
 .nvg--2 { grid-template-columns: 1fr 1fr; }
 .nvg--pay { grid-template-columns: 1.2fr .8fr 1.6fr; align-items: end; }
@@ -922,3 +922,6 @@ tr.is-off td { opacity: .5; } tr.is-off td:last-child { opacity: 1; }
 .wr fieldset { min-width: 0; }
 @media (max-width: 560px) { .cu__chips { min-width: 0; } .cu__chips select, .cu__cc input { width: 100%; } .wr .wr__test { padding-inline: 8px; } .cu__iso { padding: 8px; } .cu__sir { gap: 2px; } }
 @media (max-width: 560px) { .cu__row { grid-template-columns: 1fr auto; } .cu__n { grid-column: 1 / -1; } }
+.nvg__unit input { -moz-appearance: textfield; appearance: textfield; min-width: 0; }
+.nvg__unit input::-webkit-inner-spin-button { display: none; }
+.nvg__unit select { width: 84px; flex: none; border-start-start-radius: 0; border-end-start-radius: 0; border-inline-start: 0; background-color: #f4f9fa; padding-inline: 8px 24px; }
