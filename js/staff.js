@@ -783,7 +783,7 @@
         if (seen[x.group]) return; seen[x.group] = 1;
         var g = groups.filter(function (y) { return y.id === x.group; })[0];
         if (g) out = out.concat(expandItems(g.items, seen));
-      } else out.push(x);
+      } else out.push(num(x.price) || !prices[x.key] ? x : { key: x.key, name: x.name, price: prices[x.key] }); // من غير سعر خاص: سعر التحليل نفسه
     });
     return out;
   }
@@ -2622,6 +2622,7 @@
     if (!groupsInit) {
       groupsInit = true;
       $("#addGroup").addEventListener("click", function () { editGroup(null); });
+      $("#readyGroups").addEventListener("click", openReady);
       $$("#groupTabs [data-gk]").forEach(function (b) {
         b.addEventListener("click", function () { gKind = b.dataset.gk; loadGroupsView(); });
       });
@@ -2632,7 +2633,7 @@
     $$("#groupTabs [data-gk]").forEach(function (b) { b.setAttribute("aria-selected", b.dataset.gk === gKind ? "true" : "false"); });
     $("#groupsHint").textContent = KIND_HINT[gKind];
     $("#tmBox").hidden = gKind !== "tm";
-    $("#addGroup").hidden = gKind === "tm";
+    $("#addGroup").hidden = $("#readyGroups").hidden = gKind === "tm";
     $("#groupsGrid").hidden = gKind === "tm";
     if (gKind === "tm") { $("#groupsEmpty").hidden = true; loadPrices().then(renderTM); return; }
     loadGroups().then(function () {
@@ -2650,6 +2651,55 @@
       });
       renderGroupChips();
     });
+  }
+
+  /* ---- مجموعات جاهزة: المدير يختار اللي عايزه، والأسعار من أسعار التحاليل ---- */
+  var READY = [
+    ["tg", "أملاح الدم", "naonly konly cl ca mg phos"],
+    ["tg", "سيولة", "pt ptt fib btct"],
+    ["tg", "إنزيمات القلب", "trop ck ckmb ldh"],
+    ["tg", "الحديد", "iron ferritin transferrin"],
+    ["tg", "فيروسات الكبد", "havigm hbsag hbsab hbcab hcv"],
+    ["tg", "حمى وروماتيزم", "widal brucella crp asot rf"],
+    ["tg", "TORCH للحمل", "toxo rubella cmv hsv"],
+    ["tg", "هرمونات الخصوبة", "fsh lh prl e2 prog testo amh"],
+    ["tg", "هرمونات الغدة الكظرية", "acth cortisol aldo renin"],
+    ["tg", "دلالات الأورام", "cea afp psa ca125 ca153 ca199"],
+    ["tg", "أمراض المناعة", "ana dsdna ccp anca"],
+    ["tg", "فيتامينات", "vitd b12 folate"],
+    ["tg", "مخدرات", "ucannabis uopiates ucocaine uamphet tramadol"],
+    ["cg", "Checkup شامل", "cbc urine stool fbs alt ast bili alb creat urea uric chol tg hbsag hcv"]
+  ];
+  function openReady() {
+    var have = {}; groups.forEach(function (g) { have[norm(g.name)] = 1; });
+    var left = READY.filter(function (r) { return !have[norm(r[1])]; });
+    if (!left.length) { toast("كل المجموعات الجاهزة متضافة بالفعل."); return; }
+    var err = h("p", { class: "alert", role: "alert", hidden: true });
+    var boxes = left.map(function (r) {
+      var ts = r[2].split(" ").map(function (k) { return TEST_BY[k]; }).filter(Boolean);
+      var none = ts.filter(function (t) { return !prices[t.id]; }).length;
+      var inp = h("input", { type: "checkbox", checked: true });
+      return { r: r, ts: ts, inp: inp, el: h("label", { class: "ready" }, inp, h("span", null, h("b", null, h("span", { class: "kind kind--" + r[0] }, r[0].toUpperCase()), " ", r[1]),
+        h("small", null, ts.map(function (t) { return t.code; }).join("، ")),
+        none ? h("small", { class: "ready__np" }, none === ts.length ? "لسه مفيش سعر لتحاليلها" : none + " منهم من غير سعر") : null)) };
+    });
+    var ok = h("button", { type: "button", class: "btn btn--primary", onclick: function () {
+      var pick = boxes.filter(function (b) { return b.inp.checked; });
+      if (!pick.length) { showErr(err, "اختار مجموعة واحدة على الأقل."); return; }
+      var top = groups.reduce(function (m, g) { return Math.max(m, g.sort_order || 0); }, 0);
+      busy(ok, true);
+      sb.from("test_groups").insert(pick.map(function (b, i) {
+        return { kind: b.r[0], name: b.r[1], active: true, sort_order: top + i + 1,
+          items: b.ts.map(function (t) { return { key: t.id, name: t.code + " – " + t.ar, price: 0 }; }) };
+      })).then(function (r) {
+        busy(ok, false);
+        if (r.error) { showErr(err, r.error); return; }
+        $("#infoDlg").close(); toast("اتضاف " + pick.length + " مجموعة."); loadGroupsView();
+      });
+    } }, "ضيف المختار");
+    infoDialog("مجموعات جاهزة", h("div", null,
+      h("p", { class: "hint" }, "شيل العلامة من اللي مش عايزه. الأسعار بتتاخد من أسعار التحاليل في TM، ولو غيّرت سعر تحليل بيتغيّر في المجموعة لوحده."),
+      h("div", { class: "readylist" }, boxes.map(function (b) { return b.el; })), err, ok));
   }
 
   /* ---- TM price list ---- */
@@ -2694,7 +2744,7 @@
         var g = groups.filter(function (y) { return y.id === l.group; })[0];
         cell = h("span", { class: "muted" }, g ? money(groupTotal(g)) + " (من أسعار TG)" : "المجموعة اتحذفت");
       } else {
-        cell = h("input", { type: "number", min: 0, step: 1, inputmode: "numeric", value: l.price, "aria-label": "سعر " + l.name });
+        cell = h("input", { type: "number", min: 0, step: 1, inputmode: "numeric", value: num(l.price) || "", placeholder: prices[l.key] || "0", "aria-label": "سعر " + l.name });
         cell.addEventListener("input", function () { l.price = cell.value; groupSum(); });
       }
       tb.appendChild(h("tr", null, h("td", null, l.group ? h("span", { class: "kind kind--tg" }, "TG") : null, l.group ? " " : null, l.name), h("td", null, cell),

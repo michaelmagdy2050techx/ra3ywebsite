@@ -66,7 +66,7 @@
   ];
   var GENE = [row("Result", ["Not detected", "Normal"], ["Detected", "Heterozygous", "Homozygous"])];
   var GENERIC = [row("Result", ["Negative", "Non-reactive", "Not detected", "Normal"], ["Positive", "Reactive", "Detected", "Abnormal"])];
-  ["hbsag", "hcv", "hiv", "hbcab", "hbcigm", "hbeag", "havigm", "hevigm", "occult", "hpylori", "sickling", "dct", "ict", "rota", "giardia", "cdiff", "uschisto"]
+  ["hbsag", "hcv", "hiv", "hbcab", "hbcigm", "hbeag", "havigm", "hevigm", "occult", "hpylori", "sickling", "dct", "ict", "rota", "giardia", "cdiff", "uschisto", "udrug", "tramadol", "ucannabis", "uopiates", "ucocaine", "uamphet"]
     .forEach(function (k) { T[k] = [pm("Result")]; });
 
   function template(key) {

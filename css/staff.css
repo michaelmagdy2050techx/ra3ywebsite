@@ -872,3 +872,10 @@ dialog.wr { width: min(1100px, 96vw); max-width: none; }
 #receipt.is-slip #receiptLabels, #receipt.is-slip #receiptWa { display: none; }
 #v-offline .row-acts { white-space: nowrap; }
 @media print { .netbar { display: none !important; } }
+
+/* ---- مجموعات جاهزة ---- */
+.readylist { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; margin: 10px 0 14px; max-height: 58vh; overflow: auto; }
+.ready { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; }
+.ready input { margin-top: 5px; width: auto; flex: none; }
+.ready small { display: block; color: var(--muted); font-size: .8rem; }
+.ready .ready__np { color: var(--warn); font-weight: 700; }
