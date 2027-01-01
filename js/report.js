@@ -139,13 +139,41 @@
   }
 
   // written (non-numeric) result: rows of {l, v, u, r, a}
+  // culture: one sensitivity box per organism, antibiotics split into S / I / R
+  function sensBox(rows) {
+    var cols = [["Sensitive", "S", "حساس"], ["Intermediate", "I", "متوسط"], ["Resistant", "R", "مقاوم"]].map(function (c) {
+      var list = rows.filter(function (r) { return r.v === c[0]; });
+      return list.length ? h("div", { class: "rep__sir rep__sir--" + c[1] }, h("h4", null, c[0] + " (" + c[1] + ")", h("span", { dir: "rtl" }, c[2])),
+        h("ul", null, list.map(function (r) { return h("li", null, h("b", null, r.l), r.z ? h("i", null, r.z + " mm") : null, r.b ? h("small", null, r.b) : null); }))) : null;
+    });
+    return h("div", { class: "rep__sens" }, cols);
+  }
+  function cultureRows(x) {
+    var rows = x.rows || [], ab = rows.filter(function (r) { return r.k === "ab"; });
+    if (!ab.length) return null;
+    var orgs = rows.filter(function (r) { return r.k === "org"; }), box = h("div", null);
+    orgs.forEach(function (o) {
+      var mine = ab.filter(function (r) { return (r.iso || 0) === (o.iso || 0); });
+      if (!mine.length) return;
+      box.appendChild(h("div", { class: "rep__iso" }, h("h5", null, "Antibiotic sensitivity: ", h("em", null, o.v)), sensBox(mine)));
+    });
+    return box;
+  }
+
   function textTable(name, x) {
+    var sens = cultureRows(x);
     var t = h("table", { class: "rep__table rep__table--text" },
       h("thead", null, h("tr", null,
         h("th", { class: "c-name" }, "Test"), h("th", { class: "c-val" }, "Result"), h("th", { class: "c-flag" }, ""),
         h("th", { class: "c-unit" }, "Unit"), h("th", { class: "c-ref" }, "Reference"))));
     var b = h("tbody");
     (x.rows || []).forEach(function (r) {
+      if (r.k === "ab") return;
+      if (r.k) { // culture rows have no unit/reference columns to fill
+        b.appendChild(h("tr", { class: r.a ? "is-abn is-abn-text" : null }, h("td", { class: "c-name" }, h("span", null, r.l)),
+          h("td", { class: "c-val", colspan: 4 }, r.v, r.u ? h("small", null, " " + r.u) : null)));
+        return;
+      }
       b.appendChild(h("tr", { class: r.a ? "is-abn is-abn-text" : null },
         h("td", { class: "c-name" }, h("span", null, r.l)),
         h("td", { class: "c-val" }, r.v),
@@ -156,7 +184,8 @@
     t.appendChild(b);
     var sec = h("section", { class: "rep__group" }, h("h3", null, name));
     if ((x.rows || []).length) sec.appendChild(t);
-    if (x.note) sec.appendChild(h("p", { class: "rep__tnote" }, x.note));
+    if (sens) sec.appendChild(sens);
+    if (x.note) sec.appendChild(h("p", { class: "rep__tnote", dir: "auto" }, x.note));
     return sec;
   }
 
@@ -178,7 +207,7 @@
     });
     gs.forEach(function (g) { if (!used[g.name]) { used[g.name] = true; blocks.push(table(g)); } });
     gs.forEach(function (g) { if (g.rows.some(function (v) { return flag(v.value, v.ref_low, v.ref_high); })) anyFlag = true; });
-    (data.texts || []).forEach(function (x) { if ((x.rows || []).some(function (r) { return r.a; })) anyAbn = true; });
+    (data.texts || []).forEach(function (x) { if ((x.rows || []).some(function (r) { return r.a && !r.k; })) anyAbn = true; });
     if (!blocks.length) page.appendChild(h("p", { class: "rep__empty" }, "مفيش نتايج متسجلة للزيارة دي لسه."));
     blocks.forEach(function (b) { page.appendChild(b); });
     var other = (data.tests || []).filter(function (t) { return t._missing; });

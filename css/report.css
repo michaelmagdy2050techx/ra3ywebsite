@@ -81,3 +81,19 @@
   .rep__qr { display: block !important; }
   .rep * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+
+/* المزارع: الحساسية للمضادات */
+.rep__iso { direction: ltr; text-align: left; margin: 8px 0 0; break-inside: avoid; }
+.rep__iso h5 { margin: 0 0 5px; font-size: 12.5px; }
+.rep__sens { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: start; }
+.rep__table .c-val small { font-weight: 500; font-size: 12px; color: var(--rep-muted); }
+.rep__sir { flex: 1; min-width: 0; border: 1px solid var(--c); border-radius: 6px; overflow: hidden; }
+.rep__sir h4 { margin: 0; padding: 3px 8px; font-size: 12px; background: var(--c); color: #fff; display: flex; justify-content: space-between; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.rep__sir ul { list-style: none; margin: 0; padding: 2px 8px; }
+.rep__sir li { padding: 2px 0; font-size: 12px; border-bottom: 1px solid #edf2f3; overflow: hidden; }
+.rep__sir li:last-child { border-bottom: 0; }
+.rep__sir li b { font-weight: 600; }
+.rep__sir li i { float: right; font-style: normal; color: var(--rep-muted); font-size: 11px; }
+.rep__sir li small { display: block; color: var(--rep-muted); font-size: 10px; }
+.rep__sir--S { --c: #1d7a46; } .rep__sir--I { --c: #97650a; } .rep__sir--R { --c: #b42318; }
+@media (max-width: 640px) { .rep__sens { grid-template-columns: 1fr; } }

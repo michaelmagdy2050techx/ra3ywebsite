@@ -4,7 +4,7 @@
 "use strict";
 var CACHE = "lab-staff-v1";
 var SHELL = ["/staff/", "/css/staff.css", "/js/config.js", "/js/tests-data.js", "/js/vendor/supabase.js", "/js/xlsx-lite.js",
-  "/js/barcode.js", "/js/qrcode.js", "/js/offline.js", "/js/staff.js", "/js/written.js", "/js/staff-more.js",
+  "/js/barcode.js", "/js/qrcode.js", "/js/offline.js", "/js/staff.js", "/js/written.js", "/js/staff-more.js", "/js/culture.js",
   "/images/favicon.png", "/images/brand/emblem.png"];
 
 self.addEventListener("install", function (e) {

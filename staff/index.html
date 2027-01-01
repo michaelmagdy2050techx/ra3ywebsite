@@ -83,10 +83,11 @@
         <button type="button" class="mnav__top" aria-expanded="false" aria-controls="mega-tests"><svg aria-hidden="true"><use href="#i-flask"/></svg>التحاليل والأسعار<svg class="mnav__caret" aria-hidden="true"><use href="#i-caret"/></svg></button>
         <div class="mega" id="mega-tests" hidden>
           <div class="mega__cols">
-          <div class="mega__col" data-role="admin">
+          <div class="mega__col">
             <p class="mega__h">دليل التحاليل</p>
             <button type="button" data-view="groups" data-role="admin"><i aria-hidden="true"><svg><use href="#i-layers"/></svg></i><span><b>التحاليل والمجموعات</b><small>أسعار التحاليل والمجموعات</small></span></button>
             <button type="button" data-view="ranges" data-role="admin"><i aria-hidden="true"><svg><use href="#i-ruler"/></svg></i><span><b>المعدلات الطبيعية</b><small>حسب النوع والسن</small></span></button>
+            <button type="button" data-view="antibiotics"><i aria-hidden="true"><svg><use href="#i-flask"/></svg></i><span><b>المضادات الحيوية</b><small>دليل المزارع ونسب الحساسية</small></span></button>
           </div>
           <div class="mega__col">
             <p class="mega__h">التسعير</p>
@@ -214,6 +215,7 @@
     <section class="view" id="v-hidden" hidden><div class="view__body" id="hiddenBody"></div></section>
     <section class="view" id="v-samples" hidden><div class="view__body" id="samplesBody"></div></section>
     <section class="view" id="v-followup" hidden><div class="view__body" id="followupBody"></div></section>
+    <section class="view" id="v-antibiotics" hidden><div class="view__body" id="antibioticsBody"></div></section>
     <section class="view" id="v-offers" hidden><div class="view__body" id="offersBody"></div></section>
     <section class="view" id="v-pricelists" hidden><div class="view__body" id="pricelistsBody"></div></section>
     <section class="view" id="v-codes" hidden><div class="view__body" id="codesBody"></div></section>
@@ -718,5 +720,6 @@
   <script src="../js/staff.js"></script>
   <script src="../js/written.js"></script>
   <script src="../js/staff-more.js"></script>
+  <script src="../js/culture.js"></script>
 </body>
 </html>

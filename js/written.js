@@ -57,13 +57,8 @@
       row("WBCs", ["Normal count and morphology"], ["Leucocytosis", "Leucopenia", "Atypical lymphocytes", "Blast cells seen"]),
       row("Platelets", ["Adequate"], ["Decreased", "Increased", "Giant platelets"]), row("Comment")],
     malaria: [row("Blood film for malaria", ["Not seen"], ["P. falciparum seen", "P. vivax seen"], "", "Not seen")],
-    uhcg: [row("Pregnancy test (urine hCG)", ["Negative", "Positive"])],
-    ucult: null
+    uhcg: [row("Pregnancy test (urine hCG)", ["Negative", "Positive"])]
   };
-  var CULTURE = [
-    row("Organism", ["No growth after 48 h"], ["E. coli", "Klebsiella", "Staph. aureus", "Pseudomonas", "Proteus", "Candida"]),
-    row("Colony count", [], [], "CFU/mL"), row("Sensitive to"), row("Resistant to")
-  ];
   var GENE = [row("Result", ["Not detected", "Normal"], ["Detected", "Heterozygous", "Homozygous"])];
   var GENERIC = [row("Result", ["Negative", "Non-reactive", "Not detected", "Normal"], ["Positive", "Reactive", "Detected", "Abnormal"])];
   ["hbsag", "hcv", "hiv", "hbcab", "hbcigm", "hbeag", "havigm", "hevigm", "occult", "hpylori", "sickling", "dct", "ict", "rota", "giardia", "cdiff", "uschisto", "udrug", "tramadol", "ucannabis", "uopiates", "ucocaine", "uamphet"]
@@ -72,7 +67,6 @@
   function template(key) {
     if (T[key]) return T[key];
     var t = L.TEST_BY && L.TEST_BY[key];
-    if (t && t.cat === "micro") return CULTURE;
     if (t && t.cat === "genetic") return GENE;
     return GENERIC;
   }
@@ -107,7 +101,13 @@
   }
 
   function open(o, done) {
-    var tests = writtenTests(o);
+    var C = window.LabCulture;
+    if (C && (o.order_tests || []).some(function (t) { return C.isCulture(t.test_key); })) {
+      C.load().then(function () { show(o, done); }, function (e) { L.toast(L.errText(e), true); });
+    } else show(o, done);
+  }
+  function show(o, done) {
+    var tests = writtenTests(o), C = window.LabCulture;
     sb.from("text_results").select("test_key,rows,note").eq("order_id", o.id).then(function (res) {
       if (res.error) { L.toast(L.errText(res.error), true); return; }
       var saved = {}; (res.data || []).forEach(function (x) { saved[x.test_key] = x; });
@@ -121,6 +121,13 @@
       var blocks = [];
       tests.forEach(function (t) {
         var prev = saved[t.test_key], tpl = template(t.test_key);
+        if (C && C.isCulture(t.test_key)) {
+          var cn = h("textarea", { rows: 2, dir: "auto", placeholder: "ملاحظة على المزرعة (اختياري)" }); cn.value = prev && prev.note || "";
+          var cb = C.block(o, t, prev, cn);
+          form.appendChild(h("fieldset", { class: "wr__test" }, h("legend", null, t.name), cb.el, h("div", { class: "wr__foot" }, cn)));
+          blocks.push({ t: t, culture: cb, note: cn, had: !!prev });
+          return;
+        }
         var rowsData = tpl.map(function (r) { return { r: r, v: "", a: false }; });
         if (prev) {
           (prev.rows || []).forEach(function (pr) {
@@ -170,11 +177,15 @@
       var save = h("button", { type: "submit", class: "btn btn--primary" }, "حفظ");
       form.appendChild(err);
       form.appendChild(h("div", { class: "dlg__actions" }, save, h("button", { type: "button", class: "btn btn--ghost", onclick: function () { d.close(); } }, "إلغاء")));
+      form.addEventListener("click", function () { err.hidden = true; });
       form.addEventListener("submit", function (e) {
-        e.preventDefault(); err.hidden = true; L.busy(save, true);
+        e.preventDefault(); err.hidden = true;
+        var miss = blocks.map(function (b) { return b.culture ? b.culture.error() : ""; }).filter(Boolean)[0];
+        if (miss) { err.textContent = miss; err.hidden = false; return; }
+        L.busy(save, true);
         var ups = [], dels = [];
         blocks.forEach(function (b) {
-          var rows = b.rows.filter(function (x) { return x.v; }).map(function (x) {
+          var rows = b.culture ? b.culture.rows() : b.rows.filter(function (x) { return x.v; }).map(function (x) {
             return { l: x.r.l, v: x.v, u: x.r.u || "", r: x.r.r || "", a: !!x.a };
           });
           var note = b.note.value.trim() || null;
