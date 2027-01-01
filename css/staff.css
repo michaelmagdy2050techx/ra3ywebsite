@@ -860,3 +860,15 @@ dialog.wr { width: min(1100px, 96vw); max-width: none; }
 .nvg--pay .paybox__code .row-inline { display: flex; flex-wrap: nowrap; gap: 6px; align-items: stretch; margin: 0; }
 .nvg--pay .paybox__code input { flex: 1; min-width: 0; width: auto; }
 .nvg--pay .paybox__code .btn { flex: none; }
+
+/* ---- من غير نت ---- */
+.netbar { display: flex; align-items: center; justify-content: center; gap: 14px; flex-wrap: wrap; padding: 9px 16px; background: #8A4B08; color: #fff; font-weight: 700; font-size: .92rem; }
+.netbar[hidden] { display: none; }
+.netbar--up { background: #0F6B4A; }
+.netbar--bad { background: #A32626; }
+.netbar__err { display: block; margin-top: 4px; color: var(--bad); }
+.nvoff { margin: 0 0 12px; padding: 10px 14px; border-radius: 10px; background: var(--warn-bg); color: var(--warn); font-weight: 700; font-size: .88rem; }
+.nvoff[hidden] { display: none; }
+#receipt.is-slip #receiptLabels, #receipt.is-slip #receiptWa { display: none; }
+#v-offline .row-acts { white-space: nowrap; }
+@media print { .netbar { display: none !important; } }

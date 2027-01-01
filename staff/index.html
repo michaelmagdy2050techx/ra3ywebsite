@@ -158,6 +158,10 @@
       </div>
     </nav>
 
+    <div class="netbar" id="netBar" role="status" aria-live="polite" hidden>
+      <span id="netBarText"></span>
+      <button class="btn btn--sm btn--light" type="button" id="netBarBtn" hidden></button>
+    </div>
     <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
     <div class="banner" id="backupNag" hidden>
       <span id="backupNagText"></span>
@@ -219,7 +223,9 @@
     <section class="view" id="v-partners" hidden><div class="view__body" id="partnersBody"></div></section>
     <section class="view" id="v-inventory" hidden><div class="view__body" id="inventoryBody"></div></section>
     <section class="view" id="v-keys" hidden><div class="view__body" id="keysBody"></div></section>
+    <section class="view" id="v-offline" hidden></section>
     <section class="view" id="v-new" hidden>
+      <p class="nvoff" id="nvOffline" hidden>من غير نت: لو المريض متسجل قبل كده، اكتب نفس الاسم والموبايل وهيتضاف على ملفه وقت الرفع. اكتب الرقم المؤقت على الأنبوبة.</p>
       <div class="nvhead">
         <div class="nvhead__t">
           <span class="nvhead__ic" aria-hidden="true"><svg><use href="#i-plus"/></svg></span>
@@ -705,6 +711,7 @@
   <script src="../js/xlsx-lite.js"></script>
   <script src="../js/barcode.js"></script>
   <script src="../js/qrcode.js"></script>
+  <script src="../js/offline.js"></script>
   <script src="../js/staff.js"></script>
   <script src="../js/written.js"></script>
   <script src="../js/staff-more.js"></script>

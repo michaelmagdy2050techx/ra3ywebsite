@@ -14,8 +14,10 @@
 
   if (!cfg.url || !cfg.anonKey) { $("#setup").hidden = false; return; }
 
+  var OFF = window.LabOffline;
   var sb = window.supabase.createClient(cfg.url, cfg.anonKey, {
-    auth: { persistSession: true, autoRefreshToken: true, storageKey: "lab-staff-auth" }
+    auth: { persistSession: true, autoRefreshToken: true, storageKey: "lab-staff-auth" },
+    global: { fetch: OFF.fetch }
   });
 
   var ROLE_AR = { admin: "المدير", reception: "استقبال", tech: "أخصائي / فني" };
@@ -152,39 +154,80 @@
     });
   });
   $("#logout").addEventListener("click", function () {
-    sb.auth.signOut().then(function () { location.reload(); });
+    var n = OFF.waiting().length;
+    if (n && !confirm("فيه " + n + " زيارة على الجهاز لسه ما اترفعتش. هتفضل محفوظة، وهتترفع لما أي موظف يدخل من الجهاز ده.\nتخرج؟")) return;
+    var out = function () { OFF.forget(); location.reload(); };
+    if (!OFF.online()) { out(); return; }
+    sb.auth.signOut().then(out, out);
   });
 
   function showLogin() { $("#app").hidden = true; $("#login").hidden = false; $("#loginForm").email.focus(); }
 
   function start(user) {
     sb.from("staff").select("*").eq("id", user.id).maybeSingle().then(function (r) {
+      if (OFF.isNetErr(r)) { OFF.down(); startOffline(user); return; }
       if (r.error || !r.data || !r.data.active) {
         sb.auth.signOut();
+        OFF.forget();
         showLogin();
         showErr($("#loginError"), r.data && !r.data.active ? "الحساب ده موقوف. كلم مدير المعمل." : "الحساب ده مش متسجل كموظف. كلم مدير المعمل.");
         return;
       }
-      me = r.data;
-      $("#login").hidden = true; $("#app").hidden = false;
-      $("#meName").textContent = me.full_name;
-      $("#meAvatar").textContent = initials(me.full_name);
-      var hr = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Cairo", hour: "numeric", hour12: false }).format(new Date()));
-      $("#hello").textContent = (hr < 12 ? "صباح الخير، " : "مساء الخير، ") + me.full_name.split(" ").filter(function (w) { return !/^(د|أ\.?د|دكتور)\.?$/.test(w); })[0];
-      $("#meRole").textContent = ROLE_AR[me.role];
-      document.body.dataset.role = me.role;
-      Promise.all([loadDoctors(), loadAnalytes(), loadPrices()]).then(function () { go(location.hash.slice(1) || "home"); checkBackup(); });
+      OFF.save("me", r.data);
+      enter(r.data);
+      loadAll().then(function () { go(location.hash.slice(1) || "home"); checkBackup(); OFF.probe(); });
+    });
+  }
+  function loadAll() { return Promise.all([loadDoctors(), loadAnalytes(), loadPrices()]); }
+  function enter(row) {
+    me = row;
+    $("#login").hidden = true; $("#app").hidden = false;
+    $("#meName").textContent = me.full_name;
+    $("#meAvatar").textContent = initials(me.full_name);
+    var hr = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Cairo", hour: "numeric", hour12: false }).format(new Date()));
+    $("#hello").textContent = (hr < 12 ? "صباح الخير، " : "مساء الخير، ") + me.full_name.split(" ").filter(function (w) { return !/^(د|أ\.?د|دكتور)\.?$/.test(w); })[0];
+    $("#meRole").textContent = ROLE_AR[me.role];
+    document.body.dataset.role = me.role;
+    OFF.render();
+  }
+  // من غير نت: ندخل بآخر موظف كان داخل على الجهاز، للتسجيل بس. السيرفر بيراجع صلاحيته وقت الرفع.
+  function startOffline(user) {
+    var row = OFF.load("me");
+    if (me) return;
+    if (!row || row.id !== user.id) { showLogin(); showErr($("#loginError"), "مفيش اتصال بالإنترنت. أول دخول على الجهاز لازم يكون والنت شغال."); return; }
+    enter(row);
+    loadAll().then(function () { go(location.hash === "#offline" ? "offline" : "new"); });
+  }
+  // النت رجع: نتأكد من الحساب ونحدّث الأسعار والدكاترة من غير ما نلمس الفورم المفتوحة
+  function backOnline() {
+    sb.from("staff").select("*").eq("id", me.id).maybeSingle().then(function (r) {
+      if (OFF.isNetErr(r)) return;
+      if (r.error && /jwt/i.test(r.error.message || "")) return;
+      if (!r.error && (!r.data || !r.data.active)) { OFF.forget(); location.reload(); return; }
+      if (r.data) { me = r.data; OFF.save("me", me); }
+      loadAll(); loadPartners(); loadGroups().then(renderGroupChips);
     });
   }
 
-  sb.auth.getSession().then(function (r) {
-    var s = r.data && r.data.session;
-    if (s) start(s.user); else showLogin();
-  });
+  function boot() {
+    var user = OFF.storedUser(), settled = false;
+    // لو مفيش نت، تجديد الدخول ممكن يفضل يحاول نص دقيقة. منستناش.
+    if (user) OFF.probe().then(function (ok) { if (!ok && !settled) { settled = true; startOffline(user); } });
+    sb.auth.getSession().then(function (r) {
+      if (settled) return; settled = true;
+      var s = r.data && r.data.session, u = OFF.storedUser();
+      if (s) start(s.user); else if (u && OFF.isNetErr(r)) { OFF.down(); startOffline(u); } else showLogin();
+    });
+  }
+  document.addEventListener("DOMContentLoaded", function () { OFF.init(window.LabApp, backOnline).then(boot, boot); });
 
   /* ---------------- navigation ---------------- */
   var VIEWS = { new: initNew, orders: loadOrders, work: loadWork, groups: loadGroupsView, patients: loadPatients, doctors: renderDoctors, report: loadReport, staff: loadStaff, ranges: loadRanges, me: initMe };
   function go(view) {
+    if (!OFF.online() && view !== "new" && view !== "offline") {
+      OFF.probe().then(function (ok) { if (ok) go(view); else toast("الصفحة دي محتاجة نت. التسجيل شغال عادي.", true); });
+      return;
+    }
     var pm = /^patient\/([0-9a-f-]{36})$/.exec(view || "");
     if (pm) {
       $$(".view").forEach(function (v) { v.hidden = v.id !== "v-patient"; });
@@ -288,6 +331,7 @@
   var prices = {};
   function loadPrices() {
     return sb.from("test_prices").select("test_key,price").then(function (r) {
+      r = OFF.keep("prices", r);
       if (r.error) { console.warn(r.error); return; }
       prices = {}; (r.data || []).forEach(function (x) { prices[x.test_key] = Number(x.price); });
       TESTS.forEach(function (t) { t.price = prices[t.id] || 0; });
@@ -298,8 +342,9 @@
   function loadDoctors() {
     var q = sb.from("doctors").select("*").order("name");
     return q.then(function (r) {
+      r = OFF.keep("doctors", r);
       doctors = r.data || [];
-      if (!isAdmin()) return;
+      if (!isAdmin() || r.cached) return;
       return sb.from("doctor_rates").select("doctor_id,percent").then(function (rr) {
         var map = {}; (rr.data || []).forEach(function (x) { map[x.doctor_id] = x.percent; });
         doctors.forEach(function (d) { d.percent = map[d.id]; });
@@ -482,6 +527,7 @@
       pidTimer = setTimeout(function () {
         sb.from("patients").select("id,patient_no,full_name,phone,sex,birth_year").eq("patient_no", n).maybeSingle().then(function (r) {
           if (digits(f.patient_no.value) !== n) return;
+          if (OFF.isNetErr(r)) { err.textContent = "البحث بالكود محتاج نت. اكتب الاسم والموبايل."; err.hidden = false; return; }
           if (r.error || !r.data) {
             if (patientId) { f.phone.value = ""; pickPatient(null); f.patient_no.focus(); }
             err.textContent = "مفيش مريض بالكود " + n + "."; err.hidden = false; return;
@@ -630,7 +676,11 @@
       var age = parseInt(digits(f.age.value), 10);
       var btn = f.querySelector('button[type="submit"]'); busy(btn, true);
       var doctorId = f.doctor_id.value || null;
-      sb.rpc("register_visit", {
+      var auto = !(f.sample_at.dataset.touched && f.sample_at.value);
+      // وقت الاستلام بالملّي ثانية هو اللي بيمنع تسجيل نفس الزيارة مرتين لو النت قطع في النص
+      var at = new Date(auto ? Date.now() : tS.getTime() + Math.floor(Math.random() * 1000));
+      if (tP && at > tP) at = tP;
+      var args = {
         p_patient_id: patientId,
         p_patient: { full_name: f.full_name.value.trim(), phone: p, sex: f.sex.value, birth_year: isFinite(age) && age > 0 ? String(new Date().getFullYear() - age) : "" },
         p_doctor_id: doctorId,
@@ -640,7 +690,7 @@
         p_tests: lines.map(function (l) { return { key: l.key, name: l.name, price: num(l.price) }; }),
         p_clinical: readClinical(f),
         p_due_at: f.due_at.value ? new Date(f.due_at.value).toISOString() : null,
-        p_sample_at: f.sample_at.dataset.touched && f.sample_at.value ? new Date(f.sample_at.value).toISOString() : null,
+        p_sample_at: at.toISOString(),
         p_print_at: f.print_at.value ? new Date(f.print_at.value).toISOString() : null,
         p_account_type: acc,
         p_account_name: (acc === "lab" || acc === "contract") ? f.account_name.value.trim() : null,
@@ -649,7 +699,17 @@
           pay_method: f.pay_method.value, discount_code: codeApplied ? codeApplied.code : "",
           patient_no: patientId ? "" : newNo || ""
         }
-      }).then(function (r) {
+      };
+      function saveHere() {
+        return OFF.enqueue(args, f.rx.files && f.rx.files[0], { auto: auto }).then(function (it) {
+          busy(btn, false); if (!patientId) newNo = null; resetNew();
+          okPop("اتحفظت على الجهاز", [["رقم مؤقت", it.tmp], ["المدفوع", money(args.p_paid)], ["الرفع", "لوحده لما النت يرجع"]], 1300);
+          setTimeout(function () { OFF.slip(it); }, 1300);
+        }, function (e) { console.warn(e); busy(btn, false); showErr(err, "مفيش نت، والجهاز مرضيش يحفظ الزيارة. متقفلش الصفحة، واكتبها على ورق."); });
+      }
+      if (!OFF.online()) { saveHere(); return; }
+      OFF.send(sb, args, auto).then(function (r) {
+        if (OFF.isNetErr(r)) { OFF.down(); saveHere(); return; }
         if (r.error) { busy(btn, false); showErr(err, r.error); return; }
         var row = r.data && r.data[0], file = f.rx.files && f.rx.files[0];
         var up = file ? uploadRx(row.order_id, file) : Promise.resolve();
@@ -671,12 +731,12 @@
   }
 
   function uploadRx(orderId, file) {
-    if (file.size > 8 * 1024 * 1024) { toast("صورة الروشتة أكبر من ٨ ميجا، ما اترفعتش.", true); return Promise.resolve(); }
+    if (file.size > 8 * 1024 * 1024) { toast("صورة الروشتة أكبر من ٨ ميجا، ما اترفعتش.", true); return Promise.resolve(true); }
     var ext = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 5) || "jpg";
     var path = orderId + "/rx-" + Date.now() + "." + ext;
     return sb.storage.from("prescriptions").upload(path, file, { contentType: file.type || "application/octet-stream" }).then(function (r) {
-      if (r.error) { toast("الزيارة اتسجلت، بس الروشتة ما اترفعتش: " + errText(r.error), true); return; }
-      return sb.from("orders").update({ prescription_path: path }).eq("id", orderId).then(function () {});
+      if (r.error) { toast("الزيارة اتسجلت، بس الروشتة ما اترفعتش: " + errText(r.error), true); return false; }
+      return sb.from("orders").update({ prescription_path: path }).eq("id", orderId).then(function (x) { return !x.error; });
     });
   }
   /* ---- success popup ---- */
@@ -709,6 +769,7 @@
 
   function loadGroups() {
     return sb.from("test_groups").select("*").order("sort_order").order("name").then(function (r) {
+      r = OFF.keep("groups", r);
       if (r.error) { console.warn(r.error); return; }
       groups = r.data || [];
     });
@@ -776,8 +837,10 @@
   }
   function loadPartners() {
     return sb.from("partners").select("id,kind,name,price_list_id,terms,active").eq("active", true).order("name").then(function (r) {
+      r = OFF.keep("partners", r);
       partners = r.error ? [] : r.data;
-      if (r.error) {
+      if (!r.error && !r.cached) keepPriceLists();
+      if (r.error && !OFF.isNetErr(r)) {
         // before migration 029: fall back to names typed on old visits
         return sb.from("orders").select("account_type,account_name").not("account_name", "is", null).limit(500).then(function (o) {
           var seen = {};
@@ -785,6 +848,14 @@
         });
       }
     }).then(function () { var f = $("#newForm"); if (f) fillPartnerList(f.account_type.value); });
+  }
+  // أسعار الجهات بتتحفظ على الجهاز عشان السعر يطلع صح من غير نت
+  function keepPriceLists() {
+    var ids = partners.map(function (p) { return p.price_list_id; }).filter(function (x, i, a) { return x && a.indexOf(x) === i; });
+    ids.reduce(function (p, id) { return p.then(function () { return priceList(id); }); }, Promise.resolve());
+  }
+  function priceList(id) {
+    return sb.from("price_list_items").select("test_key,price").eq("list_id", id).then(function (r) { return OFF.keep("list:" + id, r); });
   }
   function fillPartnerList(acc) {
     var dl = $("#accountNames"); dl.innerHTML = "";
@@ -799,8 +870,8 @@
       if (listPrices) { listPrices = null; repriceLines(); }
       return;
     }
-    sb.from("price_list_items").select("test_key,price").eq("list_id", id).then(function (r) {
-      if (r.error) return;
+    priceList(id).then(function (r) {
+      if (r.error) { toast("أسعار الجهة دي مش متاحة من غير نت. راجع الأسعار بنفسك.", true); return; }
       listPrices = {}; r.data.forEach(function (x) { listPrices[x.test_key] = Number(x.price); });
       repriceLines();
       hint.hidden = false;
@@ -820,6 +891,7 @@
     var f = $("#newForm"), code = f.discount_code.value.trim().toUpperCase(), hint = $("#codeHint");
     if (!code) { codeApplied = null; hint.hidden = true; return Promise.resolve(); }
     return sb.from("discount_codes").select("*").eq("code", code).maybeSingle().then(function (r) {
+      if (r.error) { codeApplied = null; hint.hidden = false; hint.classList.add("is-bad"); hint.textContent = OFF.isNetErr(r) ? "كود الخصم محتاج نت. تقدر تكتب الخصم بإيدك." : errText(r.error); return; }
       var c = r.data, today = toLocalInput(new Date()).slice(0, 10);
       var bad = !c ? "الكود ده مش موجود." : !c.active ? "الكود ده موقوف." : c.valid_until && c.valid_until < today ? "الكود ده انتهى." :
         c.max_uses && c.uses >= c.max_uses ? "الكود ده اتستخدم العدد المسموح." : null;
@@ -2749,13 +2821,13 @@
     doctors: function () { return doctors; }, analytes: function () { return ANALYTES; }, ANALYTE: ANALYTE,
     TESTS: TESTS, TEST_BY: TEST_BY, CAT_AR: CAT_AR, TUBES: TUBES, ACCOUNT_AR: ACCOUNT_AR, STATUS_AR: STATUS_AR,
     ORDER_SELECT: ORDER_SELECT, STEPS: STEPS, STEP_AR: STEP_AR,
-    toast: toast, errText: errText, showErr: showErr, money: money, num: num, digits: digits, norm: norm,
+    toast: toast, errText: errText, showErr: showErr, money: money, num: num, digits: digits,
     fmtDate: fmtDate, fmtNum: fmtNum, fmtDue: fmtDue, toLocalInput: toLocalInput, busy: busy,
     formDialog: formDialog, infoDialog: infoDialog, okPop: okPop,
     drName: drName, pidText: pidText, accountText: accountText, ageText: ageText, sexText: sexText,
     clinicalText: clinicalText, datesList: datesList, tubesOf: tubesOf, shortName: shortName,
     rangeFor: rangeFor, flagOf: flagOf, siteUrl: siteUrl, waTo: waTo, resultWa: resultWa, smsLink: smsLink, sendEmail: sendEmail,
-    openReceipt: openReceipt, openLabels: openLabels, printEnvelope: printEnvelope, openStatus: openStatus,
+    norm: norm, uploadRx: uploadRx, openReceipt: openReceipt, openLabels: openLabels, printEnvelope: printEnvelope, openStatus: openStatus,
     enterValues: enterValues, collect: collect, orderDetails: orderDetails, releaseResult: releaseResult, uploadResult: uploadResult,
     hasValues: hasValues, canRelease: canRelease, openReport: openReport,
     setStep: setStep, orderRow: orderRow, isLate: isLate, readyBy: readyBy, lastBackup: lastBackup, refreshRow: refreshRow, openPatient: openPatient, loadOrders: loadOrders, priceOf: priceOf, loadPartners: loadPartners, initials: initials
