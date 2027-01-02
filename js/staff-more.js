@@ -358,6 +358,20 @@
       }))));
     box.appendChild(acc);
 
+    // معمل تاني: قاعدة البيانات بترجّع المخزن لو اتعلّم عليه، وبتخصم لو اتشال
+    function outToggle(t) {
+      var oc = h("input", { type: "checkbox", "aria-label": "بيتعمل في معمل تاني: " + t.name }); oc.checked = !!t.outsourced;
+      oc.addEventListener("change", function () {
+        oc.disabled = true;
+        sb.from("order_tests").update({ outsourced: oc.checked }).eq("id", t.id).then(function (x) {
+          oc.disabled = false;
+          if (x.error) { toast(errText(x.error), true); oc.checked = !oc.checked; return; }
+          t.outsourced = oc.checked;
+          toast(oc.checked ? "اتسجل إنه في معمل تاني، واللي كان اتخصم من المخزن رجع." : "اتسجل إنه عندنا، واتخصم من المخزن.");
+        });
+      });
+      return h("label", { class: "check check--sm outlab" }, oc, h("span", null, "في معمل تاني"));
+    }
     // tests
     var tp = h("div", { class: "panel" }, h("div", { class: "panel__head" }, h("h2", null, icon("flaskbig"), "تحاليل الزيارة ", h("span", { class: "countb" }, String(o.order_tests.length)))));
     var recv = {}; (o.order_samples || []).forEach(function (s) { recv[s.tube] = s.received_at; });
@@ -367,7 +381,7 @@
         h("td", null, String(i + 1)),
         h("td", null, h("b", null, t.name), t.not_drawn ? h("span", { class: "pill pill--bad" }, "لم تُسحب العينة") : null),
         h("td", null, money(t.price)),
-        h("td", null, h("label", { class: "check check--sm" }, cb, h("span", null, "لم تُسحب العينة"))),
+        h("td", null, h("label", { class: "check check--sm" }, cb, h("span", null, "لم تُسحب العينة")), L.hasOut() ? outToggle(t) : null),
         h("td", null, h("span", { class: "fvpd" }, L.STEPS.map(function (s) { return h("b", { class: t[s + "_at"] ? "is-done" : null, title: L.STEP_AR[s] }, s[0].toUpperCase()); }))));
       cb.addEventListener("change", function () {
         sb.from("order_tests").update({ not_drawn: cb.checked }).eq("id", t.id).then(function (x) {
@@ -1040,7 +1054,7 @@
   /* ================= INVENTORY ================= */
   L.VIEWS.inventory = function () {
     var box = body("inventory");
-    pageHead(box, "المخزن", "الكواشف والمستهلكات. الكمية بتنقص لوحدها مع كل تحليل مربوط بيها.", [
+    pageHead(box, "المخزن", "الكواشف والمستهلكات. الكمية بتنقص لوحدها مع كل تحليل مربوط بيها، إلا اللي بيتعمل في معمل تاني.", [
       btn("وارد / صرف", "swap", function () { moveDialog(); }, "btn--primary"),
       L.isAdmin() ? btn("صنف جديد", "plus", function () { itemDialog(); }) : null]);
     var kp = h("div", { class: "kpis" }), wrap = h("div"); box.appendChild(kp); box.appendChild(wrap);

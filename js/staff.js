@@ -178,7 +178,7 @@
       loadAll().then(function () { go(location.hash.slice(1) || "home"); checkBackup(); OFF.probe(); });
     });
   }
-  function loadAll() { return Promise.all([checkBirth(), checkTitle()]).then(function () {
+  function loadAll() { return Promise.all([checkBirth(), checkTitle(), loadOutsourced()]).then(function () {
     $("#titleField").hidden = !hasTitle; $("#titleField").parentNode.classList.toggle("has-title", hasTitle);
     return Promise.all([loadDoctors(), loadAnalytes(), loadPrices()]); }); }
   // تاريخ الميلاد اتضاف في ملف 035: بنطلبه بس لو موجود، وبنفتكر ده عشان يشتغل من غير نت
@@ -192,7 +192,8 @@
       try { localStorage.setItem("ra3y.birth", "1"); } catch (e) { /* ignore */ }
     }, function () { /* offline */ });
   }
-  function withBirth(sel) { return sel.replace("birth_year", "birth_year" + (hasBirth ? ",birth_date" : "") + (hasTitle ? ",title" : "")); }
+  function withBirth(sel) { return sel.replace("birth_year", "birth_year" + (hasBirth ? ",birth_date" : "") + (hasTitle ? ",title" : ""))
+      .replace("order_tests(id,name,price,test_key,", "order_tests(id,name,price,test_key," + (hasOut ? "outsourced," : "")); }
   // اللقب (ملف 036): الخانة بتظهر بس لما العمود يبقى موجود
   var hasTitle = false;
   try { hasTitle = localStorage.getItem("ra3y.title") === "1"; } catch (e) { /* ignore */ }
@@ -202,6 +203,18 @@
       if (r.error) return;
       hasTitle = true;
       try { localStorage.setItem("ra3y.title", "1"); } catch (e) { /* ignore */ }
+    }, function () { /* offline */ });
+  }
+  // تحليل بيتعمل في معمل تاني (ملف 037): مايخصمش من المخزن. OUT = التحاليل اللي دايمًا بتتعمل برّه
+  var hasOut = false, OUT = {};
+  try { hasOut = localStorage.getItem("ra3y.out") === "1"; } catch (e) { /* ignore */ }
+  function loadOutsourced() {
+    return sb.from("test_outsource").select("test_key").then(function (r) {
+      r = OFF.keep("outsource", r);
+      if (r.error) return;
+      hasOut = true; OUT = {};
+      (r.data || []).forEach(function (x) { OUT[x.test_key] = true; });
+      try { localStorage.setItem("ra3y.out", "1"); } catch (e) { /* ignore */ }
     }, function () { /* offline */ });
   }
   var TITLES = [["السيد", "m"], ["السيدة", "f"], ["الآنسة", "f"], ["الطفل", "m"], ["الطفلة", "f"], ["الحاج", "m"], ["الحاجة", "f"], ["الأستاذ", "m"], ["الأستاذة", "f"],
@@ -723,7 +736,7 @@
         p_discount: disc,
         p_paid: free ? 0 : f.paid.value === "" ? total - disc : num(f.paid.value),
         p_notes: f.notes.value,
-        p_tests: lines.map(function (l) { return { key: l.key, name: l.name, price: num(l.price) }; }),
+        p_tests: lines.map(function (l) { return { key: l.key, name: l.name, price: num(l.price), out: isOut(l) }; }),
         p_clinical: readClinical(f),
         p_due_at: f.due_at.value ? new Date(f.due_at.value).toISOString() : null,
         p_sample_at: at.toISOString(),
@@ -960,13 +973,19 @@
     if (!f.paid.dataset.touched) f.paid.placeholder = String(net);
     updateDue();
   }
+  function isOut(l) { return l.out != null ? l.out : !!OUT[l.key]; }
+  function outCheck(l) {
+    var cb = h("input", { type: "checkbox", "aria-label": "بيتعمل في معمل تاني: " + l.name }); cb.checked = isOut(l);
+    cb.addEventListener("change", function () { l.out = cb.checked; });
+    return h("label", { class: "check check--sm outlab", title: "مش هيخصم من المخزن" }, cb, h("span", null, "في معمل تاني"));
+  }
   function renderLines(focusLast) {
     var tb = $("#lines"); tb.innerHTML = "";
     lines.forEach(function (l, i) {
       var price = h("input", { type: "number", min: 0, step: 1, inputmode: "numeric", value: l.price, "aria-label": "سعر " + l.name });
       price.addEventListener("input", function () { l.price = price.value; sums(); });
       tb.appendChild(h("tr", null,
-        h("td", null, l.name),
+        h("td", null, l.name, hasOut ? outCheck(l) : null),
         h("td", null, price),
         h("td", null, h("button", { type: "button", class: "x", "aria-label": "شيل " + l.name, onclick: function () { lines.splice(i, 1); renderLines(); } }, "×"))));
       if (focusLast && i === lines.length - 1 && !l.price) setTimeout(function () { price.focus(); price.select(); });
@@ -1110,7 +1129,7 @@
   function setStep(o, ids, step, on) {
     return sb.rpc("set_test_status", { p_order: o.id, p_tests: ids, p_step: step, p_on: on }).then(function (r) {
       if (r.error) throw r.error;
-      return sb.from("order_tests").select("id,name,price,test_key,finished_at,verified_at,printed_at,delivered_at").eq("order_id", o.id).order("id");
+      return sb.from("order_tests").select("id,name,price,test_key," + (hasOut ? "outsourced," : "") + "finished_at,verified_at,printed_at,delivered_at").eq("order_id", o.id).order("id");
     }).then(function (r) { if (r.error) throw r.error; o.order_tests = r.data; return o; });
   }
   function openStatus(o) {
@@ -2791,12 +2810,25 @@
 
   /* ---- TM price list ---- */
   var tmTimer;
+  function outDefault(t) {
+    var cb = h("input", { type: "checkbox", "aria-label": t.code + " دايمًا في معمل تاني" }); cb.checked = !!OUT[t.id];
+    cb.addEventListener("change", function () {
+      var on = cb.checked;
+      (on ? sb.from("test_outsource").upsert({ test_key: t.id }) : sb.from("test_outsource").delete().eq("test_key", t.id)).then(function (r) {
+        if (r.error) { toast(errText(r.error), true); cb.checked = !on; return; }
+        if (on) OUT[t.id] = true; else delete OUT[t.id];
+        toast(t.code + (on ? " بقى بيتعمل في معمل تاني، ومش هيخصم من المخزن." : " رجع يتعمل عندنا."));
+      });
+    });
+    return h("label", { class: "check check--sm" }, cb, h("span", null, "معمل تاني"));
+  }
   function renderTM() {
     var q = norm($("#tmSearch").value), onlyPriced = $("#tmPriced").checked, words = q ? q.split(" ") : [];
     var list = TESTS.filter(function (t) {
       if (onlyPriced && !prices[t.id]) return false;
       return words.every(function (w) { return t._n.indexOf(w) > -1; });
     });
+    $("#tmOutHead").hidden = !hasOut;
     var tb = $("#tmTable tbody"); tb.innerHTML = "";
     list.slice(0, 60).forEach(function (t) {
       var inp = h("input", { type: "number", min: 0, step: 1, inputmode: "numeric", value: prices[t.id] || "", placeholder: "—", class: "pct", "aria-label": "سعر " + t.code });
@@ -2811,9 +2843,9 @@
           tmCount();
         });
       });
-      tb.appendChild(h("tr", null, h("td", { dir: "ltr", class: "mono" }, t.code), h("td", null, t.ar), h("td", null, CAT_AR[t.cat] || ""), h("td", null, inp)));
+      tb.appendChild(h("tr", null, h("td", { dir: "ltr", class: "mono" }, t.code), h("td", null, t.ar), h("td", null, CAT_AR[t.cat] || ""), h("td", null, inp), hasOut ? h("td", null, outDefault(t)) : null));
     });
-    if (!list.length) tb.appendChild(h("tr", null, h("td", { colspan: 4, class: "muted" }, "مفيش تحاليل بالبحث ده.")));
+    if (!list.length) tb.appendChild(h("tr", null, h("td", { colspan: 5, class: "muted" }, "مفيش تحاليل بالبحث ده.")));
     tmCount(list.length);
   }
   function tmCount(shown) {
@@ -2961,7 +2993,7 @@
     toast: toast, errText: errText, showErr: showErr, money: money, num: num, digits: digits,
     fmtDate: fmtDate, fmtNum: fmtNum, fmtDue: fmtDue, toLocalInput: toLocalInput, busy: busy,
     formDialog: formDialog, infoDialog: infoDialog, okPop: okPop,
-    drName: drName, pidText: pidText, accountText: accountText, ageText: ageText, withBirth: withBirth, titled: titled, sexText: sexText,
+    drName: drName, pidText: pidText, accountText: accountText, ageText: ageText, withBirth: withBirth, hasOut: function () { return hasOut; }, titled: titled, sexText: sexText,
     clinicalText: clinicalText, datesList: datesList, tubesOf: tubesOf, shortName: shortName,
     rangeFor: rangeFor, flagOf: flagOf, siteUrl: siteUrl, waTo: waTo, resultWa: resultWa, smsLink: smsLink, sendEmail: sendEmail,
     norm: norm, parseNum: parseNum, uploadRx: uploadRx, openReceipt: openReceipt, openLabels: openLabels, printEnvelope: printEnvelope, openStatus: openStatus,
