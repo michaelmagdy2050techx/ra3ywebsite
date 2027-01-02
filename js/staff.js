@@ -977,7 +977,7 @@
   function outCheck(l) {
     var cb = h("input", { type: "checkbox", "aria-label": "بيتعمل في معمل تاني: " + l.name }); cb.checked = isOut(l);
     cb.addEventListener("change", function () { l.out = cb.checked; });
-    return h("label", { class: "check check--sm outlab", title: "مش هيخصم من المخزن" }, cb, h("span", null, "في معمل تاني"));
+    return h("label", { class: "check check--sm outlab", title: "مش هيخصم محاليل. الأنابيب والسرنجات بتتخصم" }, cb, h("span", null, "في معمل تاني"));
   }
   function renderLines(focusLast) {
     var tb = $("#lines"); tb.innerHTML = "";
@@ -2817,7 +2817,7 @@
       (on ? sb.from("test_outsource").upsert({ test_key: t.id }) : sb.from("test_outsource").delete().eq("test_key", t.id)).then(function (r) {
         if (r.error) { toast(errText(r.error), true); cb.checked = !on; return; }
         if (on) OUT[t.id] = true; else delete OUT[t.id];
-        toast(t.code + (on ? " بقى بيتعمل في معمل تاني، ومش هيخصم من المخزن." : " رجع يتعمل عندنا."));
+        toast(t.code + (on ? " بقى بيتعمل في معمل تاني، ومش هيخصم محاليل من المخزن." : " رجع يتعمل عندنا."));
       });
     });
     return h("label", { class: "check check--sm" }, cb, h("span", null, "معمل تاني"));

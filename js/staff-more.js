@@ -358,7 +358,7 @@
       }))));
     box.appendChild(acc);
 
-    // معمل تاني: قاعدة البيانات بترجّع المخزن لو اتعلّم عليه، وبتخصم لو اتشال
+    // معمل تاني: قاعدة البيانات بترجّع المحاليل لو اتعلّم عليه، وبتخصم لو اتشال
     function outToggle(t) {
       var oc = h("input", { type: "checkbox", "aria-label": "بيتعمل في معمل تاني: " + t.name }); oc.checked = !!t.outsourced;
       oc.addEventListener("change", function () {
@@ -367,7 +367,7 @@
           oc.disabled = false;
           if (x.error) { toast(errText(x.error), true); oc.checked = !oc.checked; return; }
           t.outsourced = oc.checked;
-          toast(oc.checked ? "اتسجل إنه في معمل تاني، واللي كان اتخصم من المخزن رجع." : "اتسجل إنه عندنا، واتخصم من المخزن.");
+          toast(oc.checked ? "اتسجل إنه في معمل تاني، والمحاليل رجعت المخزن." : "اتسجل إنه عندنا، والمحاليل اتخصمت.");
         });
       });
       return h("label", { class: "check check--sm outlab" }, oc, h("span", null, "في معمل تاني"));
@@ -1054,7 +1054,7 @@
   /* ================= INVENTORY ================= */
   L.VIEWS.inventory = function () {
     var box = body("inventory");
-    pageHead(box, "المخزن", "الكواشف والمستهلكات. الكمية بتنقص لوحدها مع كل تحليل مربوط بيها، إلا اللي بيتعمل في معمل تاني.", [
+    pageHead(box, "المخزن", "الكواشف والمستهلكات. الكمية بتنقص لوحدها مع كل تحليل مربوط بيها، واللي بيتعمل في معمل تاني بيخصم المستهلكات بس.", [
       btn("وارد / صرف", "swap", function () { moveDialog(); }, "btn--primary"),
       L.isAdmin() ? btn("صنف جديد", "plus", function () { itemDialog(); }) : null]);
     var kp = h("div", { class: "kpis" }), wrap = h("div"); box.appendChild(kp); box.appendChild(wrap);
@@ -1066,9 +1066,9 @@
       var items = r[0].data, low = items.filter(function (x) { return x.active && Number(x.qty) <= Number(x.min_qty); });
       kp.appendChild(kpi("الأصناف", items.length, "", "blue", "box"));
       kp.appendChild(kpi("قرّب يخلص", low.length, low.slice(0, 2).map(function (x) { return x.name; }).join("، "), low.length ? "pink" : "green", "alert"));
-      wrap.appendChild(h("div", { class: "panel" }, items.length ? tableOf(["الصنف", "الكمية", "حد الطلب", "مربوط بـ", ""], items.map(function (it) {
+      wrap.appendChild(h("div", { class: "panel" }, items.length ? tableOf(["الصنف"].concat(L.hasOut() ? ["النوع"] : [], ["الكمية", "حد الطلب", "مربوط بـ", ""]), items.map(function (it) {
         var isLow = Number(it.qty) <= Number(it.min_qty);
-        return h("tr", { class: it.active ? null : "is-off" }, h("td", null, h("b", null, it.name)),
+        return h("tr", { class: it.active ? null : "is-off" }, h("td", null, h("b", null, it.name)), it.kind ? h("td", null, h("span", { class: "pill pill--" + (it.kind === "supply" ? "info" : "ok") }, KIND_AR[it.kind])) : L.hasOut() ? h("td", null, "—") : null,
           h("td", { class: isLow ? "neg" : null }, L.fmtNum ? L.fmtNum(it.qty) + " " + it.unit : it.qty + " " + it.unit, isLow ? h("span", { class: "pill pill--bad" }, "اطلب") : null),
           h("td", null, it.min_qty + " " + it.unit),
           h("td", { class: "tests-cell" }, (it.test_consumption || []).map(function (c) { var t = L.TEST_BY[c.test_key]; return (t ? t.code : c.test_key) + " × " + c.qty; }).join("، ") || "—"),
@@ -1083,11 +1083,13 @@
       }))));
     });
   };
+  var KIND_AR = { reagent: "محلول", supply: "مستهلك" };
   function itemDialog(it) {
     it = it || {};
     var cons = (it.test_consumption || []).map(function (c) { var t = L.TEST_BY[c.test_key]; return (t ? t.code : c.test_key) + "=" + c.qty; }).join(", ");
     L.formDialog(it.id ? "تعديل " + it.name : "صنف جديد", [
       { name: "name", label: "اسم الصنف", required: true, value: it.name },
+      L.hasOut() ? { name: "kind", label: "النوع", type: "select", value: it.kind || "", options: (it.kind ? [] : [["", "— اختار —"]]).concat([["reagent", "محلول / كاشف (مايتخصمش لو التحليل في معمل تاني)"], ["supply", "مستهلك: أنابيب، سرنجات… (بيتخصم دايمًا)"]]) } : null,
       { name: "unit", label: "الوحدة", value: it.unit || "قطعة" },
       it.id ? null : { name: "qty", label: "الكمية الموجودة دلوقتي", type: "number", value: 0, attrs: { min: 0, step: "any" } },
       { name: "min_qty", label: "حد الطلب (نبّهني لما يوصل لـ)", type: "number", value: it.min_qty || 0, attrs: { min: 0, step: "any" } },
@@ -1101,7 +1103,9 @@
         if (!t) bad.push(code); else pairs.push({ test_key: t.id, qty: m ? Number(m[2]) : 1 });
       });
       if (bad.length) return "مش لاقي التحاليل دي: " + bad.join("، ");
+      if (L.hasOut() && !d.kind) return "اختار نوع الصنف: محلول ولا مستهلك.";
       var row = { name: d.name, unit: d.unit || "قطعة", min_qty: num(d.min_qty), active: d.active };
+      if (L.hasOut()) row.kind = d.kind;
       var q = it.id ? sb.from("inventory_items").update(row).eq("id", it.id).select("id").single() : sb.from("inventory_items").insert(row).select("id").single();
       return q.then(errOr).then(function (r) {
         var id = r.data.id, jobs = [sb.from("test_consumption").delete().eq("item_id", id)];

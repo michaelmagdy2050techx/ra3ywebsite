@@ -1,4 +1,4 @@
--- 037: التحليل اللي بيتعمل في معمل تاني مايخصمش من المخزن. لازم 036 يتشغل قبله.
+-- 037: التحليل اللي بيتعمل في معمل تاني مايخصمش المحاليل، والأنابيب والسرنجات بتتخصم عادي. لازم 036 يتشغل قبله.
 -- آمن لو اتشغل أكتر من مرة.
 do $$ begin
   if not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'patients' and column_name = 'title') then
@@ -22,12 +22,23 @@ grant select, insert, update, delete on public.test_outsource to authenticated, 
 alter table public.inventory_moves add column if not exists order_test_id bigint;
 create index if not exists inventory_moves_test_idx on public.inventory_moves (order_test_id) where order_test_id is not null;
 
+-- نوع الصنف: محلول (reagent) أو مستهلك زي الأنابيب والسرنجات (supply).
+-- أول مرة بس: بنخمّن النوع من الاسم، وبعدها المدير يعدّله من «المخزن».
+do $$ begin
+  if not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'inventory_items' and column_name = 'kind') then
+    alter table public.inventory_items add column kind text not null default 'reagent' check (kind in ('reagent', 'supply'));
+    update public.inventory_items set kind = 'supply'
+     where name ~* '(أنبوب|انبوب|أنابيب|انابيب|سرنج|سرنجة|حقن|إبر|ابره|ابرة|قطن|شاش|جوانت|قفاز|بلاستر|لاصق|استيكر|كوب|علبة عينة|شريحة|شرائح|مسحة|tube|vacutainer|syringe|needle|butterfly|cannula|lancet|glove|cotton|gauze|plaster|sticker|label|\mcups?\M|container|swab|slide|edta)';
+  end if;
+end $$;
+
+-- محلي: كل حاجة بتتخصم. في معمل تاني: المستهلكات بس بتتخصم، والمحاليل لأ.
 create or replace function public.tg_test_consume() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
   if new.test_key is null then return null; end if;
-  if tg_op = 'UPDATE' and new.outsourced then
-    -- بقى في معمل تاني: رجّع اللي اتخصم للتحليل ده. الزيارات القديمة خصمها مش مربوط بالتحليل، فبنربطه الأول
+  if tg_op = 'UPDATE' then
+    -- الزيارات القديمة خصمها مش مربوط بالتحليل، فبنربطه الأول
     if not exists (select 1 from public.inventory_moves m where m.order_test_id = new.id) then
       update public.inventory_moves set order_test_id = new.id
        where id in (select distinct on (c.item_id) m.id
@@ -36,16 +47,20 @@ begin
                        and m.reason = 'use' and m.order_test_id is null and m.delta = -round(c.qty, 2)
                      where c.test_key = new.test_key order by c.item_id, m.id);
     end if;
-    insert into public.inventory_moves (item_id, delta, reason, order_id, order_test_id, by_staff, note)
-    select m.item_id, -sum(m.delta), 'use', new.order_id, new.id, auth.uid(), 'رجع: ' || new.name || ' في معمل تاني'
-      from public.inventory_moves m where m.order_test_id = new.id
-     group by m.item_id having sum(m.delta) <> 0;
-  elsif not new.outsourced then
-    insert into public.inventory_moves (item_id, delta, reason, order_id, order_test_id, by_staff)
-    select c.item_id, -c.qty, 'use', new.order_id, new.id, auth.uid()
-      from public.test_consumption c join public.inventory_items i on i.id = c.item_id and i.active
-     where c.test_key = new.test_key;
+    if new.outsourced then
+      insert into public.inventory_moves (item_id, delta, reason, order_id, order_test_id, by_staff, note)
+      select m.item_id, -sum(m.delta), 'use', new.order_id, new.id, auth.uid(), 'رجع: ' || new.name || ' في معمل تاني'
+        from public.inventory_moves m join public.inventory_items i on i.id = m.item_id and i.kind = 'reagent'
+       where m.order_test_id = new.id
+       group by m.item_id having sum(m.delta) <> 0;
+    end if;
   end if;
+  -- اخصم اللي المفروض يتخصم ولسه ما اتخصمش
+  insert into public.inventory_moves (item_id, delta, reason, order_id, order_test_id, by_staff)
+  select c.item_id, -c.qty, 'use', new.order_id, new.id, auth.uid()
+    from public.test_consumption c join public.inventory_items i on i.id = c.item_id and i.active
+   where c.test_key = new.test_key and (not new.outsourced or i.kind = 'supply')
+     and coalesce((select sum(m.delta) from public.inventory_moves m where m.order_test_id = new.id and m.item_id = c.item_id), 0) = 0;
   return null;
 end $$;
 drop trigger if exists order_tests_consume on public.order_tests;
